@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import IndoorMap from "@/components/equipment/IndoorMap";
+import { INDOOR_FLOORS } from "@/constants/indoorVenue";
 
 // The real package is native ESM that Jest can't load; plain Views keep the props we check.
 jest.mock("@rnmapbox/maps", () => {
@@ -24,12 +25,15 @@ jest.mock("@rnmapbox/maps", () => {
 });
 
 const camera = () => screen.getByTestId("camera").props;
+const bench = { id: 1, code: "M1", name: "Bench", status: "Available", exercise: "" };
+const placed = [{ machine: bench, floorId: "l1", at: [60, 10] as [number, number] }];
+const bounds = (id: string) => INDOOR_FLOORS.find((f) => f.id === id)!.bounds;
 const map = () => screen.getByTestId("map").props;
 
 it("starts in 3D facing north, and the toggles switch to 2D and allow rotation", () => {
   render(
     <IndoorMap
-      machines={[{ id: 1, code: "M1", name: "Bench", status: "Available", exercise: "" }]}
+      placed={placed}
       floorId="l1"
       insets={{ top: 100, bottom: 80 }}
       onSelectEquipment={jest.fn()}
@@ -40,6 +44,9 @@ it("starts in 3D facing north, and the toggles switch to 2D and allow rotation",
   expect(screen.getByTestId("layer:indoor-walls")).toBeTruthy();
   expect(screen.getByTestId("layer:equipment-boxes")).toBeTruthy();
   expect(screen.getByTestId("layer:equipment-boxes-dim")).toBeTruthy();
+  // These sit in a fragment, which ShapeSource doesn't hand its id to; without it they draw nothing.
+  for (const id of ["equipment-boxes", "equipment-boxes-dim", "equipment-selected"])
+    expect(screen.getByTestId(`layer:${id}`).props.sourceID).toBe("equipment");
   expect(screen.queryByTestId("layer:equipment-dots")).toBeNull();
 
   fireEvent.press(screen.getByRole("switch", { name: "3D view", checked: true }));
@@ -62,7 +69,7 @@ it("starts in 3D facing north, and the toggles switch to 2D and allow rotation",
 it("hides and shows the machines, in 3D and in 2D", () => {
   render(
     <IndoorMap
-      machines={[{ id: 1, code: "M1", name: "Bench", status: "Available", exercise: "" }]}
+      placed={placed}
       floorId="l1"
       insets={{ top: 100, bottom: 80 }}
       onSelectEquipment={jest.fn()}
@@ -81,4 +88,23 @@ it("hides and shows the machines, in 3D and in 2D", () => {
   fireEvent.press(machinesToggle());
   expect(machinesToggle().props.accessibilityState.checked).toBe(true);
   expect(screen.getByTestId("layer:equipment-dots")).toBeTruthy();
+});
+
+it("fits the shown floor and filters every layer to it", () => {
+  const props = { placed, insets: { top: 100, bottom: 80 }, onSelectEquipment: jest.fn() };
+  render(<IndoorMap {...props} floorId="l1" />);
+  expect(camera().bounds).toBe(bounds("l1"));
+  screen.rerender(<IndoorMap {...props} floorId="l4" />);
+  expect(camera().bounds).toBe(bounds("l4"));
+  expect(JSON.stringify(screen.getByTestId("layer:indoor-rooms").props.filter)).toContain('"l4"');
+  expect(JSON.stringify(screen.getByTestId("layer:indoor-walls").props.filter)).toContain('"l4"');
+  expect(JSON.stringify(screen.getByTestId("layer:equipment-boxes").props.filter)).toContain('"l4"');
+});
+
+it("focuses a selected machine only on its own floor", () => {
+  const props = { placed, insets: { top: 100, bottom: 80 }, onSelectEquipment: jest.fn() };
+  render(<IndoorMap {...props} floorId="l1" highlightedEquipmentId={1} />);
+  expect(camera().bounds).not.toBe(bounds("l1")); // zoomed in on the bench
+  screen.rerender(<IndoorMap {...props} floorId="l5" highlightedEquipmentId={1} />);
+  expect(camera().bounds).toBe(bounds("l5"));
 });

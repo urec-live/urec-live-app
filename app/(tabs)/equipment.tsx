@@ -35,6 +35,7 @@ import websocketService from "@/services/websocketService";
 import FloorMap from "@/components/FloorMap";
 import IndoorMap, { indoorMapEnabled } from "@/components/equipment/IndoorMap";
 import { INDOOR_FLOORS, LEVEL_1 } from "@/constants/indoorVenue";
+import { placeEquipment } from "@/utils/indoorPlacement";
 import EquipmentFilters from "@/components/equipment/EquipmentFilters";
 import MapTopPanel from "@/components/equipment/MapTopPanel";
 import ResultsSheet from "@/components/equipment/ResultsSheet";
@@ -143,7 +144,18 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
       }),
     [raw, legacy],
   );
-  // The Mapbox map draws its own Level 1, so the backend's floor plans are left out there.
+  // Mapbox mode lays every machine out on the venue's Fitness floors.
+  const placed = useMemo(
+    () => (indoorMapEnabled ? placeEquipment(machines) : []),
+    [machines],
+  );
+  const floorOf = useMemo(
+    () => new Map(placed.map((e) => [e.machine.id, e.floorId])),
+    [placed],
+  );
+  const floorName = (id?: string) =>
+    INDOOR_FLOORS.find((f) => f.id === id)?.name;
+  // The Mapbox map draws its own floors, so the backend's floor plans are left out there.
   const floors = useMemo(
     () =>
       (indoorMapEnabled ? [] : (floorResource.data ?? []))
@@ -201,6 +213,8 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   );
   const choose = (r: MapResult) => {
     if (r.floor) setFloorId(r.floor.id);
+    const indoorFloor = r.machine && floorOf.get(r.machine.id);
+    if (indoorFloor) setIndoorFloorId(indoorFloor);
     setSelectedKey(r.key);
     setSheetOpen(false);
   };
@@ -220,7 +234,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   const statuses = [...new Set(machines.map((m) => m.status))].sort();
   const meta = (r: MapResult) =>
     r.machine
-      ? `${r.floor?.name ?? ""}${r.area ? ` · ${r.area.name}` : ""}${indoorMapEnabled ? LEVEL_1.name : !isPositioned(r.machine, r.floor) ? " · Location not mapped" : ""}`.replace(
+      ? `${r.floor?.name ?? ""}${r.area ? ` · ${r.area.name}` : ""}${indoorMapEnabled ? (floorName(floorOf.get(r.machine.id)) ?? "") : !isPositioned(r.machine, r.floor) ? " · Location not mapped" : ""}`.replace(
           /^ · /,
           "",
         )
@@ -292,7 +306,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
       <View style={StyleSheet.absoluteFill}>
         {indoorMapEnabled ? (
           <IndoorMap
-            machines={machines}
+            placed={placed}
             floorId={indoorFloorId}
             insets={{ top: topCover, bottom: peek }}
             matchingEquipmentIds={active ? matchingIds : undefined}
@@ -329,7 +343,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
         open={topOpen}
         onOpenChange={setTopOpen}
         onCoverChange={setTopCover}
-        collapsedLabel={[floor?.name ?? (indoorMapEnabled ? LEVEL_1.name : "Search"), query && `“${query}”`]
+        collapsedLabel={[floor?.name ?? (indoorMapEnabled ? floorName(indoorFloorId) : "Search"), query && `“${query}”`]
           .filter(Boolean)
           .join(" · ")}
       >
@@ -429,7 +443,10 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
               accessibilityRole="button"
               accessibilityState={{ selected: f.id === indoorFloorId }}
               key={f.id}
-              onPress={() => setIndoorFloorId(f.id)}
+              onPress={() => {
+                setIndoorFloorId(f.id);
+                setSelectedKey(null);
+              }}
               style={[s.floorTab, f.id === indoorFloorId && s.floorActive]}
             >
               <Text
@@ -438,7 +455,15 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
                   f.id === indoorFloorId && { color: "white" },
                 ]}
               >
-                {f.name} <Text style={{ opacity: 0.7 }}> {matchingIds.size}</Text>
+                {f.name}{" "}
+                <Text style={{ opacity: 0.7 }}>
+                  {" "}
+                  {
+                    matches.filter(
+                      (r) => r.machine && floorOf.get(r.machine.id) === f.id,
+                    ).length
+                  }
+                </Text>
               </Text>
             </Pressable>
           ))}

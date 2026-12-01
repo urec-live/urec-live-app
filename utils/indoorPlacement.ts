@@ -5,18 +5,18 @@ const cells = (zones: Zone[], step: number) =>
   zones.flatMap((z) => {
     const cols = Math.floor(z.width / step),
       rows = Math.floor(z.height / step);
-    return Array.from(
-      { length: cols * rows },
-      (_, i) =>
-        [
-          z.x + ((i % cols) + 0.5) * (z.width / cols),
-          z.y + (Math.floor(i / cols) + 0.5) * (z.height / rows),
-        ] as [number, number],
-    );
+    return Array.from({ length: cols * rows }, (_, i) => ({
+      floorId: z.floorId,
+      at: [
+        z.x + ((i % cols) + 0.5) * (z.width / cols),
+        z.y + (Math.floor(i / cols) + 0.5) * (z.height / rows),
+      ] as [number, number],
+    }));
   });
 
-// shortcut: lays every machine out in rows across the Fitness zones (grouped by first muscle
-// group, then name) instead of using real positions; replace once staff can place machines.
+// shortcut: lays every machine out in rows across the Fitness zones of Levels 1, 4 and 5 (grouped
+// by first muscle group, then name; each floor gets a share by area) instead of using real
+// positions; replace once staff can place machines. Rows stay north-up in the turned east wing.
 export function placeEquipment(machines: MachineDto[], zones = FITNESS_ZONES) {
   const group = (m: MachineDto) => m.muscleGroups?.[0];
   const sorted = [...machines].sort(
@@ -30,8 +30,14 @@ export function placeEquipment(machines: MachineDto[], zones = FITNESS_ZONES) {
   let step = Math.sqrt(area / Math.max(sorted.length, 1));
   let grid = cells(zones, step);
   while (grid.length < sorted.length) grid = cells(zones, (step *= 0.95));
-  return sorted.map((machine, i) => ({ machine, at: grid[i] }));
+  // Spread the spare cells over every zone, so the last floor isn't the one left half empty.
+  return sorted.map((machine, i) => ({
+    machine,
+    ...grid[Math.floor((i * grid.length) / sorted.length)],
+  }));
 }
+
+export type Placed = ReturnType<typeof placeEquipment>[number];
 
 /** A square ring of `size` metres centred on a placed point, drawn as a machine's box in 3D. */
 export const footprint = (

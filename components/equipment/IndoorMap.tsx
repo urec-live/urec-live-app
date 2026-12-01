@@ -15,9 +15,9 @@ import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { markerColor } from "@/components/EquipmentMarker";
 import {
+  INDOOR_FLOORS,
   INDOOR_GEOJSON,
   INDOOR_WALLS,
-  LEVEL_1,
   polygon,
   toLngLat,
   VENUE_BOUNDS,
@@ -25,7 +25,7 @@ import {
 } from "@/constants/indoorVenue";
 import type { MachineDto } from "@/services/machineAPI";
 import { areaColors, ViewInsets } from "@/utils/equipmentMap";
-import { footprint, placeEquipment } from "@/utils/indoorPlacement";
+import { footprint, Placed } from "@/utils/indoorPlacement";
 
 const token = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
 /** Without a token the Equipment tab keeps the SVG floor map. */
@@ -65,7 +65,8 @@ const DOT_RADIUS: CircleLayerStyle["circleRadius"] = [
 ];
 
 interface Props {
-  machines: MachineDto[];
+  /** Every machine with its floor and spot, from `placeEquipment`. */
+  placed: Placed[];
   floorId: string;
   insets: ViewInsets;
   matchingEquipmentIds?: Set<number>;
@@ -77,15 +78,14 @@ export default function IndoorMap(p: Props) {
   const [is3d, setIs3d] = useState(true);
   const [rotate, setRotate] = useState(false);
   const [showMachines, setShowMachines] = useState(true);
-  const placed = useMemo(() => placeEquipment(p.machines), [p.machines]);
   const equipment = useMemo<GeoJSON.FeatureCollection>(
     () => ({
       type: "FeatureCollection",
       // Each machine is a point (2D dot, 3D floor ring) and a footprint polygon (3D box).
-      features: placed.flatMap(({ machine, at }) => {
+      features: p.placed.flatMap(({ machine, at, floorId }) => {
         const properties = {
           id: machine.id,
-          floor_id: LEVEL_1.id,
+          floor_id: floorId,
           color: markerColor(machine.status),
           dim:
             !!p.matchingEquipmentIds && !p.matchingEquipmentIds.has(machine.id),
@@ -101,13 +101,17 @@ export default function IndoorMap(p: Props) {
         ] as const;
       }),
     }),
-    [placed, p.matchingEquipmentIds, p.highlightedEquipmentId],
+    [p.placed, p.matchingEquipmentIds, p.highlightedEquipmentId],
   );
   // Camera props are compared by identity, so keep them stable across live status updates.
   // Focus is a bounds fit too: on Android a bounds fit keeps the map's current padding and adds its
   // own, so a padded centre/zoom stop in between would double the insets on the next fit.
-  const [sx, sy] = placed.find((e) => e.machine.id === p.highlightedEquipmentId)
-    ?.at ?? [undefined, undefined];
+  // Only a machine on the shown floor: a re-layout can move the selection to another floor.
+  const [sx, sy] = p.placed.find(
+    (e) => e.machine.id === p.highlightedEquipmentId && e.floorId === p.floorId,
+  )?.at ?? [undefined, undefined];
+  const floorBounds =
+    INDOOR_FLOORS.find((f) => f.id === p.floorId)?.bounds ?? VENUE_BOUNDS;
   const focus = useMemo(
     () =>
       sx === undefined || sy === undefined
@@ -155,7 +159,7 @@ export default function IndoorMap(p: Props) {
           config={{ show3dObjects: false, showPointOfInterestLabels: false }}
         />
         <Camera
-          bounds={focus ?? VENUE_BOUNDS}
+          bounds={focus ?? floorBounds}
           padding={padding}
           pitch={is3d ? PITCH_3D : 0}
           // Unset keeps the member's rotation on every fit; turning rotation off turns the map back north.
@@ -217,18 +221,20 @@ export default function IndoorMap(p: Props) {
             shape={equipment}
             onPress={(e) => {
               const id = e.features[0]?.properties?.id;
-              const machine = p.machines.find((m) => m.id === id);
+              const machine = p.placed.find((e) => e.machine.id === id)?.machine;
               if (machine) p.onSelectEquipment(machine);
             }}
           >
             {is3d ? (
               <>
-                {/* fill-extrusion opacity can't vary per feature, so faded boxes need their own layer. */}
+                {/* ShapeSource only hands its id to direct children, so layers in this fragment name it.
+                    fill-extrusion opacity can't vary per feature, so faded boxes need their own layer. */}
                 {([false, true] as const).map((dim) => (
                   <FillExtrusionLayer
                     {...ALL_ZOOMS}
                     key={String(dim)}
                     id={dim ? "equipment-boxes-dim" : "equipment-boxes"}
+                    sourceID="equipment"
                     filter={
                       ["all", boxes, ["==", ["get", "dim"], dim]] as const
                     }
@@ -250,6 +256,7 @@ export default function IndoorMap(p: Props) {
                 ))}
                 <CircleLayer
                   id="equipment-selected"
+                  sourceID="equipment"
                   filter={
                     ["all", points, ["==", ["get", "selected"], true]] as const
                   }

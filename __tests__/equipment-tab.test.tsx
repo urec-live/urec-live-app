@@ -20,6 +20,7 @@ import {
   setLiveSinceSource,
 } from "@/services/resourceCache";
 import type { MachineDto, FloorPlanResponse } from "@/services/machineAPI";
+import { placeEquipment } from "@/utils/indoorPlacement";
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush }),
@@ -79,7 +80,7 @@ jest.mock("@/components/equipment/IndoorMap", () => {
     },
     default: (p: any) => (
       <Text testID="indoor-map">
-        {`${p.floorId}:${p.machines.length}:${p.highlightedEquipmentId}:${p.matchingEquipmentIds?.size ?? -1}`}
+        {`${p.floorId}:${p.placed.length}:${p.highlightedEquipmentId}:${p.matchingEquipmentIds?.size ?? -1}`}
       </Text>
     ),
   };
@@ -366,6 +367,9 @@ describe("Mapbox indoor map (token set)", () => {
   beforeEach(() => {
     mockIndoor = true;
   });
+  // Floor pills read "Level N" plus that floor's machine count (list rows say just "Level N").
+  const pill = (name: string, count = "\\d+") =>
+    screen.queryByText(new RegExp(`^${name}\\s+${count}$`));
   it("shows Level 1 with every machine instead of the backend floors", async () => {
     render(<Equipment />);
     openList();
@@ -385,5 +389,45 @@ describe("Mapbox indoor map (token set)", () => {
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:undefined:1");
     fireEvent.press(screen.getByLabelText(/Treadmill, In Use/));
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:2:1");
+  });
+  it("shows a button for each mapped floor (no Level 2) and switches the map to it", async () => {
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Treadmill");
+    for (const name of ["Level 1", "Level 3", "Level 4", "Level 5"]) expect(pill(name)).toBeTruthy();
+    expect(pill("Level 2")).toBeNull();
+    fireEvent.press(screen.getByLabelText(/Treadmill, In Use, Level 1/));
+    expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:2:-1");
+    // Another floor clears the selection, as the backend floor tabs do.
+    fireEvent.press(pill("Level 4")!);
+    expect(screen.getByTestId("indoor-map").props.children).toBe("l4:2:undefined:-1");
+  });
+  it("counts matches per floor and jumps to the floor of a machine picked from the list", async () => {
+    const racks: MachineDto[] = Array.from({ length: 60 }, (_, i) => ({
+      ...cable,
+      id: 100 + i,
+      code: `R${i}`,
+      name: `Rack ${String(i).padStart(2, "0")}`,
+      exercise: "Squat",
+      exerciseNames: ["Squat"],
+      muscleGroups: ["Legs"],
+    }));
+    mockApi.listAll.mockResolvedValue(racks);
+    const placed = placeEquipment(racks);
+    const last = placed.at(-1)!;
+    expect(last.floorId).toBe("l5"); // the zones fill Level 1, then 4, then 5
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Rack 00");
+    for (const [name, id] of [["Level 1", "l1"], ["Level 3", "l3"], ["Level 4", "l4"], ["Level 5", "l5"]]) {
+      const n = placed.filter((p) => p.floorId === id).length;
+      expect(n > 0).toBe(id !== "l3"); // no Fitness on Level 3
+      expect(pill(name, String(n))).toBeTruthy();
+    }
+    fireEvent.changeText(screen.getByLabelText(SEARCH), "Rack 59");
+    for (const [name, n] of [["Level 1", "0"], ["Level 3", "0"], ["Level 4", "0"], ["Level 5", "1"]])
+      expect(pill(name, n)).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(/Rack 59, Available, Level 5/));
+    expect(screen.getByTestId("indoor-map").props.children).toBe(`l5:60:${last.machine.id}:1`);
   });
 });
