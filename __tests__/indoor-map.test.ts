@@ -9,7 +9,7 @@ import {
   wallQuads,
   Zone,
 } from "@/constants/indoorVenue";
-import type { MachineDto } from "@/services/machineAPI";
+import type { FloorPlanResponse, MachineDto } from "@/services/machineAPI";
 import { footprint, placeEquipment } from "@/utils/indoorPlacement";
 
 const props = INDOOR_GEOJSON.features.map((f) => f.properties!);
@@ -137,6 +137,34 @@ describe("placeEquipment", () => {
       ...Array(3).fill(undefined),
     ]);
     expect(placeEquipment([...input].reverse())).toEqual(placeEquipment(input));
+  });
+
+  describe("spots staff saved in the admin editor", () => {
+    const plan = (id: number, floorNumber: number, illustrative = false): FloorPlanResponse => ({
+      id, floorNumber, illustrative, name: `Floor ${id}`, imageUrl: null, width: 2680, height: 900, equipment: [],
+    });
+    const plans = [plan(7, 4), plan(8, 2), plan(9, 1, true)];
+    const saved = (floorPlanId: number | null, floorX: number | null = 2000, floorY: number | null = 400) => ({
+      ...machine(99, "Legs"), floorPlanId, floorX, floorY,
+    });
+
+    it("puts a machine at its saved spot (20 px per metre) on its floor, the rest on the grid", () => {
+      const placed = placeEquipment([...machines(10), saved(7)], plans);
+      expect(placed).toHaveLength(11);
+      expect(placed.find((p) => p.machine.id === 99)).toMatchObject({ floorId: "l4", at: [100, 20] });
+      placed.filter((p) => p.machine.id !== 99).forEach((p) => expect(inZone(p)).toBe(true));
+    });
+
+    it.each([
+      ["an illustrative floor", saved(9)],
+      ["a floor the building map doesn't have", saved(8)],
+      ["an unknown floor", saved(123)],
+      ["no floor", saved(null)],
+      ["no x/y", saved(7, null, null)],
+    ])("falls back to the grid for %s", (_, m) => {
+      const [placed] = placeEquipment([m], plans);
+      expect(inZone(placed)).toBe(true);
+    });
   });
 });
 

@@ -1,6 +1,6 @@
 import api from './authAPI';
 
-export type IssueSeverity = 'OUT_OF_ORDER' | 'DAMAGED';
+export type IssueSeverity = 'OUT_OF_ORDER' | 'DAMAGED' | 'MOVED' | 'MISSING';
 export type IssueStatus = 'REPORTED' | 'ACKNOWLEDGED' | 'IN_PROGRESS' | 'RESOLVED';
 
 export interface IssueReport {

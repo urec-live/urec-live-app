@@ -11,7 +11,7 @@ The Equipment tab's floor map now fills the whole screen. What used to sit above
 
 ## Setup
 
-From the workspace root (Windows, Git Bash): `./runall.sh --map-demo backend app`. This starts the backend on the local map demo (four illustrative floors, 160 machines) and the app on the emulator. Sign in as `mapmember` / `MapDemo2026!`.
+From the workspace root (Windows, Git Bash): `./runall.sh --map-demo backend app`. This starts the backend on the local map demo (the building's Levels 1, 3, 4 and 5 and 160 machines; the machines start unplaced, so for the SVG map place a few first in the admin Floor Map, see `docs/MAP_PLACEMENT_TESTING.md`) and the app on the emulator. Sign in as `mapmember` / `MapDemo2026!`.
 
 Without the launcher: start the backend with the `map-demo` profile (see `EQUIPMENT_MAP_TESTING.md`), then `npm run android` (or `npm run ios`) in this repository.
 

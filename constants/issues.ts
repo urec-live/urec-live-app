@@ -9,7 +9,7 @@ type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 export const MIN_DESCRIPTION_LENGTH = 10;
 export const MAX_DESCRIPTION_LENGTH = 1000;
 
-export const SEVERITY_ORDER: IssueSeverity[] = ["OUT_OF_ORDER", "DAMAGED"];
+export const SEVERITY_ORDER: IssueSeverity[] = ["OUT_OF_ORDER", "DAMAGED", "MOVED", "MISSING"];
 
 export const SEVERITY_DISPLAY: Record<
   IssueSeverity,
@@ -40,6 +40,24 @@ export const SEVERITY_DISPLAY: Record<
     icon: "wrench-outline",
     color: "#E65100",
     tint: "#FFF3E0",
+  },
+  MOVED: {
+    label: "Moved — not where the map shows",
+    short: "Moved",
+    hint: "It's somewhere else in the gym. Tell us where it is now",
+    bannerHeadline: "Reported moved",
+    icon: "map-marker-question-outline",
+    color: "#1976D2",
+    tint: "#E3F2FD",
+  },
+  MISSING: {
+    label: "Missing — can't find it",
+    short: "Missing",
+    hint: "It isn't where the map shows and you can't find it anywhere",
+    bannerHeadline: "Reported missing",
+    icon: "map-marker-off-outline",
+    color: "#6A1B9A",
+    tint: "#F3E5F5",
   },
 };
 

@@ -144,10 +144,10 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
       }),
     [raw, legacy],
   );
-  // Mapbox mode lays every machine out on the venue's Fitness floors.
+  // Mapbox mode puts machines at the spots staff saved, and the rest on the venue's Fitness floors.
   const placed = useMemo(
-    () => (indoorMapEnabled ? placeEquipment(machines) : []),
-    [machines],
+    () => (indoorMapEnabled ? placeEquipment(machines, floorResource.data ?? []) : []),
+    [machines, floorResource.data],
   );
   const floorOf = useMemo(
     () => new Map(placed.map((e) => [e.machine.id, e.floorId])),

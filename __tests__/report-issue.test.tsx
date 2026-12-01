@@ -49,7 +49,7 @@ async function renderScreen(params: { id?: string; code?: string } = { id: "12" 
 const descriptionInput = () => screen.getByLabelText("Problem description");
 const sendButton = () => screen.getByRole("button", { name: "Send report" });
 
-function fillForm(severity: "Not working" | "Damaged / hard to use", description: string) {
+function fillForm(severity: string, description: string) {
   fireEvent.press(screen.getByRole("radio", { name: severity }));
   fireEvent.changeText(descriptionInput(), description);
 }
@@ -85,11 +85,31 @@ describe("Report a problem screen", () => {
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
-  it("offers both kinds of problem", async () => {
+  it("offers every kind of problem, including a machine the map shows in the wrong place", async () => {
     await renderScreen();
 
     expect(screen.getByRole("radio", { name: "Not working" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Damaged / hard to use" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Moved — not where the map shows" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Missing — can't find it" })).toBeTruthy();
+  });
+
+  it.each([
+    ["Moved — not where the map shows", "MOVED"],
+    ["Missing — can't find it", "MISSING"],
+  ])("sends a %s report as %s", async (option, severity) => {
+    mockReportIssue.mockResolvedValue({ id: 2 });
+    await renderScreen();
+
+    fillForm(option, "It's next to the water fountain now");
+    fireEvent.press(sendButton());
+
+    expect(await screen.findByText("Thanks, staff have been notified")).toBeTruthy();
+    expect(mockReportIssue).toHaveBeenCalledWith({
+      equipmentId: 12,
+      severity,
+      description: "It's next to the water fountain now",
+    });
   });
 
   it("keeps Send disabled until a severity is chosen and the description has 10+ characters", async () => {

@@ -123,10 +123,15 @@ const L5_ROOMS: Room[] = [
   { id: "l5-stairs-3", name: "Stairs", class: "stairs", ring: [[119.8, 15.4], [126.8, 16.4], [126.4, 18.7], [119.4, 17.7]] },
 ];
 
-const FLOORS: { id: string; name: string; z: number; outline: Pt[]; rooms: Room[]; zones: Area[] }[] = [
+// Saved machine spots come from the backend's copy of these floors (scripts/export-venue-floors.ts),
+// in pixels at this scale from the same origin; `level` is that floor plan's floorNumber.
+export const FLOOR_PX_PER_M = 20;
+
+export const FLOORS: { id: string; name: string; level: number; z: number; outline: Pt[]; rooms: Room[]; zones: Area[] }[] = [
   {
     id: "l1",
     name: "Level 1",
+    level: 1,
     z: 0,
     outline: L1_OUTLINE.map(l1),
     rooms: L1_ROOMS.map((r) => ({ ...r, ring: r.ring.map(l1) })),
@@ -136,11 +141,11 @@ const FLOORS: { id: string; name: string; z: number; outline: Pt[]; rooms: Room[
       return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
     }),
   },
-  { id: "l3", name: "Level 3", z: 2, outline: FULL, rooms: L3_ROOMS, zones: [] },
+  { id: "l3", name: "Level 3", level: 3, z: 2, outline: FULL, rooms: L3_ROOMS, zones: [] },
   // Open floor inside the track, between the core and the open-to-below box.
-  { id: "l4", name: "Level 4", z: 3, outline: FULL, rooms: L4_ROOMS, zones: [{ x: 100.5, y: 13, width: 8.5, height: 17 }] },
+  { id: "l4", name: "Level 4", level: 4, z: 3, outline: FULL, rooms: L4_ROOMS, zones: [{ x: 100.5, y: 13, width: 8.5, height: 17 }] },
   // Open floor between the core, the studio and the open-to-below box.
-  { id: "l5", name: "Level 5", z: 4, outline: UPPER, rooms: L5_ROOMS, zones: [{ x: 101.5, y: 14.5, width: 10, height: 10 }] },
+  { id: "l5", name: "Level 5", level: 5, z: 4, outline: UPPER, rooms: L5_ROOMS, zones: [{ x: 101.5, y: 14.5, width: 10, height: 10 }] },
 ];
 
 /** Where machines go: the open Fitness floor on Levels 1, 4 and 5, filled in this order. */
@@ -158,9 +163,10 @@ const bounds = (ring: Pt[]) => {
   };
 };
 // Built once, so the camera's bounds keep their identity between renders.
-export const INDOOR_FLOORS = FLOORS.map(({ id, name, outline }) => ({
+export const INDOOR_FLOORS = FLOORS.map(({ id, name, level, outline }) => ({
   id,
   name,
+  level,
   bounds: bounds(outline),
 }));
 export const LEVEL_1 = INDOOR_FLOORS[0];
