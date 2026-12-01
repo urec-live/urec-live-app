@@ -58,3 +58,27 @@ it("starts in 3D facing north, and the toggles switch to 2D and allow rotation",
   expect(camera().heading).toBe(0); // back to north
   expect(map().rotateEnabled).toBe(false);
 });
+
+it("hides and shows the machines, in 3D and in 2D", () => {
+  render(
+    <IndoorMap
+      machines={[{ id: 1, code: "M1", name: "Bench", status: "Available", exercise: "" }]}
+      floorId="l1"
+      insets={{ top: 100, bottom: 80 }}
+      onSelectEquipment={jest.fn()}
+    />,
+  );
+  const machinesToggle = () => screen.getByRole("switch", { name: "Show machines" });
+  expect(machinesToggle().props.accessibilityState.checked).toBe(true);
+
+  fireEvent.press(machinesToggle());
+  expect(screen.queryByTestId("source:equipment")).toBeNull();
+  expect(screen.queryByTestId("layer:equipment-boxes")).toBeNull();
+  expect(screen.getByTestId("layer:indoor-walls")).toBeTruthy(); // only the machines go
+  fireEvent.press(screen.getByRole("switch", { name: "3D view" }));
+  expect(screen.queryByTestId("layer:equipment-dots")).toBeNull();
+
+  fireEvent.press(machinesToggle());
+  expect(machinesToggle().props.accessibilityState.checked).toBe(true);
+  expect(screen.getByTestId("layer:equipment-dots")).toBeTruthy();
+});

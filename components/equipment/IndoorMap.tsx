@@ -76,6 +76,7 @@ interface Props {
 export default function IndoorMap(p: Props) {
   const [is3d, setIs3d] = useState(true);
   const [rotate, setRotate] = useState(false);
+  const [showMachines, setShowMachines] = useState(true);
   const placed = useMemo(() => placeEquipment(p.machines), [p.machines]);
   const equipment = useMemo<GeoJSON.FeatureCollection>(
     () => ({
@@ -135,6 +136,7 @@ export default function IndoorMap(p: Props) {
   const toggles = [
     ["3D view", "3D", is3d, setIs3d],
     ["Rotate map", "Rotate", rotate, setRotate],
+    ["Show machines", "Machines", showMachines, setShowMachines],
   ] as const;
   return (
     <>
@@ -209,80 +211,87 @@ export default function IndoorMap(p: Props) {
             />
           </ShapeSource>
         )}
-        <ShapeSource
-          id="equipment"
-          shape={equipment}
-          onPress={(e) => {
-            const id = e.features[0]?.properties?.id;
-            const machine = p.machines.find((m) => m.id === id);
-            if (machine) p.onSelectEquipment(machine);
-          }}
-        >
-          {is3d ? (
-            <>
-              {/* fill-extrusion opacity can't vary per feature, so faded boxes need their own layer. */}
-              {([false, true] as const).map((dim) => (
-                <FillExtrusionLayer
-                  {...ALL_ZOOMS}
-                  key={String(dim)}
-                  id={dim ? "equipment-boxes-dim" : "equipment-boxes"}
-                  filter={["all", boxes, ["==", ["get", "dim"], dim]] as const}
+        {showMachines && (
+          <ShapeSource
+            id="equipment"
+            shape={equipment}
+            onPress={(e) => {
+              const id = e.features[0]?.properties?.id;
+              const machine = p.machines.find((m) => m.id === id);
+              if (machine) p.onSelectEquipment(machine);
+            }}
+          >
+            {is3d ? (
+              <>
+                {/* fill-extrusion opacity can't vary per feature, so faded boxes need their own layer. */}
+                {([false, true] as const).map((dim) => (
+                  <FillExtrusionLayer
+                    {...ALL_ZOOMS}
+                    key={String(dim)}
+                    id={dim ? "equipment-boxes-dim" : "equipment-boxes"}
+                    filter={
+                      ["all", boxes, ["==", ["get", "dim"], dim]] as const
+                    }
+                    style={{
+                      fillExtrusionColor: ["get", "color"] as const,
+                      fillExtrusionHeight: [
+                        "case",
+                        ["==", ["get", "selected"], true],
+                        1.8,
+                        1,
+                      ] as const,
+                      fillExtrusionHeightTransition: {
+                        duration: 300,
+                        delay: 0,
+                      },
+                      fillExtrusionOpacity: dim ? 0.3 : 1,
+                    }}
+                  />
+                ))}
+                <CircleLayer
+                  id="equipment-selected"
+                  filter={
+                    ["all", points, ["==", ["get", "selected"], true]] as const
+                  }
                   style={{
-                    fillExtrusionColor: ["get", "color"] as const,
-                    fillExtrusionHeight: [
-                      "case",
-                      ["==", ["get", "selected"], true],
-                      1.8,
-                      1,
-                    ] as const,
-                    fillExtrusionHeightTransition: { duration: 300, delay: 0 },
-                    fillExtrusionOpacity: dim ? 0.3 : 1,
+                    circlePitchAlignment: "map",
+                    circleColor: "transparent",
+                    circleRadius: DOT_RADIUS,
+                    circleStrokeColor: "#16382A",
+                    circleStrokeWidth: 3,
                   }}
                 />
-              ))}
+              </>
+            ) : (
               <CircleLayer
-                id="equipment-selected"
-                filter={
-                  ["all", points, ["==", ["get", "selected"], true]] as const
-                }
+                id="equipment-dots"
+                filter={points}
                 style={{
-                  circlePitchAlignment: "map",
-                  circleColor: "transparent",
+                  circleColor: ["get", "color"] as const,
                   circleRadius: DOT_RADIUS,
-                  circleStrokeColor: "#16382A",
-                  circleStrokeWidth: 3,
+                  circleOpacity: [
+                    "case",
+                    ["==", ["get", "dim"], true],
+                    0.25,
+                    1,
+                  ] as const,
+                  circleStrokeColor: [
+                    "case",
+                    ["==", ["get", "selected"], true],
+                    "#16382A",
+                    "#FFFFFF",
+                  ] as const,
+                  circleStrokeWidth: [
+                    "case",
+                    ["==", ["get", "selected"], true],
+                    3,
+                    1,
+                  ] as const,
                 }}
               />
-            </>
-          ) : (
-            <CircleLayer
-              id="equipment-dots"
-              filter={points}
-              style={{
-                circleColor: ["get", "color"] as const,
-                circleRadius: DOT_RADIUS,
-                circleOpacity: [
-                  "case",
-                  ["==", ["get", "dim"], true],
-                  0.25,
-                  1,
-                ] as const,
-                circleStrokeColor: [
-                  "case",
-                  ["==", ["get", "selected"], true],
-                  "#16382A",
-                  "#FFFFFF",
-                ] as const,
-                circleStrokeWidth: [
-                  "case",
-                  ["==", ["get", "selected"], true],
-                  3,
-                  1,
-                ] as const,
-              }}
-            />
-          )}
-        </ShapeSource>
+            )}
+          </ShapeSource>
+        )}
       </MapView>
       <View style={[s.toggles, { top: top + 12 }]}>
         {toggles.map(([label, text, on, set]) => (
