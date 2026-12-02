@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
-import { Switch, Text } from "react-native";
+import { Switch } from "react-native";
 
 import Profile from "@/app/(tabs)/profile";
+import ProfileSettings from "@/app/(tabs)/profile/settings";
 import { clearCache } from "@/services/resourceCache";
 
 jest.mock("@/contexts/GymContext", () => ({ useGym: () => ({ gym: null }) }));
@@ -17,9 +18,7 @@ jest.mock("expo-router", () => {
   };
 });
 
-jest.mock("expo-linear-gradient", () => ({
-  LinearGradient: ({ children }: { children: React.ReactNode }) => children,
-}));
+jest.mock("@react-navigation/native", () => ({ useIsFocused: () => false }));
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -28,7 +27,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 jest.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ signOut: jest.fn(), user: { username: "jdoe", email: "jdoe@example.com" } }),
 }));
-jest.mock("@/contexts/WorkoutContext", () => ({ useWorkout: () => ({ resetWorkout: jest.fn() }) }));
+jest.mock("@/contexts/WorkoutContext", () => ({ useWorkout: () => ({ resetWorkout: jest.fn(), workoutHistory: [], flushPendingSessions: jest.fn() }) }));
 jest.mock("@/contexts/PlanContext", () => ({ usePlan: () => ({ activePlan: null }) }));
 
 // The stats widgets aren't under test here
@@ -37,9 +36,9 @@ jest.mock("@/components/StreakDisplay", () => ({ __esModule: true, default: () =
 jest.mock("@/components/WeeklyChart", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/components/PRList", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/components/BadgeGrid", () => ({ __esModule: true, default: () => null }));
-jest.mock("@/components/StreakCalendar", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/services/sessionAPI", () => ({
   sessionAPI: {
+    getMyHistory: () => Promise.resolve({ content: [], totalPages: 1 }),
     getMyStats: () => Promise.resolve(null),
     getMyPRs: () => Promise.resolve([]),
     getCalendar: () => Promise.resolve({ workoutDates: [] }),
@@ -52,10 +51,6 @@ jest.mock("@/services/socialAPI", () => ({
   socialAPI: { updateMyProfile: (...args: unknown[]) => mockUpdateMyProfile(...args) },
 }));
 
-/**
- * The Settings section after merging main into equipment-issue-reports: gamify's Public Profile switch and
- * this branch's My Equipment Reports link both sit under Workout Plan.
- */
 describe("Profile settings", () => {
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -63,36 +58,43 @@ describe("Profile settings", () => {
     await clearCache();
   });
 
-  async function renderProfile(): Promise<void> {
-    render(<Profile />);
-    await screen.findByText("My Equipment Reports");
-    await act(async () => {}); // let the stats requests settle
+  function renderSettings() {
+    return render(<ProfileSettings />);
   }
 
-  const texts = (): string[] =>
-    screen.UNSAFE_getAllByType(Text).map((node) => [node.props.children].flat().join(""));
+  it("opens the workout plan from Your Progress and keeps it out of Settings", async () => {
+    const profile = render(<Profile />);
+    expect(await screen.findByRole("header", { name: "Workout Calendar" })).toBeTruthy();
+    expect(screen.getByText("Weekly goal streak")).toBeTruthy();
+    expect(screen.getByText("Your Progress")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Workout plan" }));
+    expect(mockRouter.push).toHaveBeenCalledWith("/settings/plan");
+    fireEvent.press(screen.getByRole("button", { name: "Settings" }));
+    expect(mockRouter.push).toHaveBeenCalledWith("/profile/settings");
+    expect(screen.queryByText("UREC AI")).toBeNull();
+    await act(async () => {});
+    profile.unmount();
 
-  it("lists Public Profile and My Equipment Reports under Workout Plan", async () => {
-    await renderProfile();
-
-    const labels = texts();
-    const plan = labels.indexOf("Workout Plan");
-    expect(plan).toBeGreaterThanOrEqual(0);
-    expect(labels.indexOf("Public Profile")).toBeGreaterThan(plan);
-    expect(labels.indexOf("My Equipment Reports")).toBeGreaterThan(labels.indexOf("Public Profile"));
+    renderSettings();
+    expect(screen.getByText("My gym")).toBeTruthy();
+    expect(screen.getByText("Public profile")).toBeTruthy();
+    expect(screen.getByText("My equipment reports")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Delete account" })).toBeTruthy();
+    expect(screen.queryByText("Workout plan")).toBeNull();
+    expect(screen.queryByText("UREC AI")).toBeNull();
   });
 
-  it("opens My Equipment Reports", async () => {
-    await renderProfile();
+  it("opens My equipment reports", () => {
+    renderSettings();
 
-    fireEvent.press(screen.getByText("My Equipment Reports"));
+    fireEvent.press(screen.getByText("My equipment reports"));
 
     expect(mockRouter.push).toHaveBeenCalledWith("/my-reports");
   });
 
   it("saves the Public Profile switch", async () => {
     mockUpdateMyProfile.mockResolvedValue({});
-    await renderProfile();
+    const settings = renderSettings();
     expect(screen.UNSAFE_getByType(Switch).props.value).toBe(false);
 
     await act(async () => {
@@ -101,11 +103,14 @@ describe("Profile settings", () => {
 
     expect(mockUpdateMyProfile).toHaveBeenCalledWith({ profileVisibility: "PUBLIC" });
     expect(screen.UNSAFE_getByType(Switch).props.value).toBe(true);
+    settings.unmount();
+    renderSettings();
+    expect(screen.UNSAFE_getByType(Switch).props.value).toBe(true);
   });
 
   it("puts the Public Profile switch back if saving fails", async () => {
     mockUpdateMyProfile.mockRejectedValue(new Error("offline"));
-    await renderProfile();
+    renderSettings();
 
     await act(async () => {
       fireEvent(screen.UNSAFE_getByType(Switch), "valueChange", true);

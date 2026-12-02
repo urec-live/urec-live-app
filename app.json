@@ -12,7 +12,11 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.tanboyy.urecliveapp",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "audio"
+        ],
+        "NSMicrophoneUsageDescription": "Speak to Matt during a guided workout."
       }
     },
     "android": {

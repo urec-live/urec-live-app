@@ -3,7 +3,7 @@ import React from "react";
 
 import HistoryScreen from "@/app/(tabs)/history";
 import League from "@/app/(tabs)/league";
-import Profile from "@/app/(tabs)/profile";
+import TrainingProgress from "@/components/profile/TrainingProgress";
 import DMInboxScreen from "@/app/chat/dm/index";
 import { clearCache, invalidateCached } from "@/services/resourceCache";
 
@@ -77,7 +77,6 @@ jest.mock("@/components/StreakDisplay", () => () => null);
 jest.mock("@/components/WeeklyChart", () => () => null);
 jest.mock("@/components/PRList", () => () => null);
 jest.mock("@/components/BadgeGrid", () => () => null);
-jest.mock("@/components/StreakCalendar", () => () => null);
 jest.mock("@/components/LeagueCard", () => () => null);
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
 jest.mock("expo-linear-gradient", () => ({ LinearGradient: jest.requireActual("react-native").View }));
@@ -145,10 +144,11 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe("Profile", () => {
+describe("Profile training progress", () => {
   it("doesn't reload when reopened soon after", async () => {
-    render(<Profile />);
+    render(<TrainingProgress />);
     expect(await screen.findByText("Workouts: 12")).toBeTruthy();
+    expect(screen.queryByText("Workout Calendar")).toBeNull();
     expect(mockApi.getMyStats).toHaveBeenCalledTimes(1);
 
     now += 10_000;
@@ -161,7 +161,7 @@ describe("Profile", () => {
   });
 
   it("after a workout, keeps the stats on screen while it fetches the new ones", async () => {
-    render(<Profile />);
+    render(<TrainingProgress />);
     await screen.findByText("Workouts: 12");
     const newer = deferred<ReturnType<typeof stats>>();
     mockApi.getMyStats.mockReturnValueOnce(newer.promise);
@@ -179,11 +179,11 @@ describe("Profile", () => {
   });
 
   it("opens straight from the saved copy after leaving and coming back", async () => {
-    const first = render(<Profile />);
+    const first = render(<TrainingProgress />);
     await screen.findByText("Workouts: 12");
     first.unmount();
 
-    render(<Profile />);
+    render(<TrainingProgress />);
 
     expect(screen.getByText("Workouts: 12")).toBeTruthy();
     await act(async () => {});
@@ -241,21 +241,26 @@ describe("History", () => {
       { ...session(2, "Row"), startedAt: "2026-11-02T14:00:00Z", endedAt: "2026-11-02T14:10:00Z" },
     ], totalPages: 1, totalElements: 2, number: 0 });
     render(<HistoryScreen />);
-    await screen.findByText("Bench Press");
+    const latestDay = await screen.findByLabelText("November 9, 2026, workout day");
+    expect(screen.queryByText("Weekly summary")).toBeNull();
+    fireEvent.press(latestDay);
+    expect(screen.getByText("Bench Press")).toBeTruthy();
     expect(screen.queryByText("Row")).toBeNull();
     expect(screen.getByLabelText("November 9, 2026, workout day")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("November 2, 2026, workout day"));
     expect(screen.getByText("Row")).toBeTruthy();
     expect(screen.queryByText("Bench Press")).toBeNull();
     expect(screen.getByText("Nov 1 – Nov 7, 2026")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("November 22, 2026"));
-    expect(screen.getByText("No workouts this week")).toBeTruthy();
-    expect(screen.queryByText("Row")).toBeNull();
+    expect(screen.queryByLabelText("November 15, 2026")).toBeNull();
+    expect(screen.queryByText("No workouts")).toBeNull();
+    expect(screen.getAllByText("0 days").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("0 muscle groups").length).toBeGreaterThan(0);
+    expect(screen.getByText("Row")).toBeTruthy();
   });
 
   it("navigates months across years and returns to today", async () => {
     render(<HistoryScreen />);
-    await screen.findByText("Bench Press");
+    await screen.findByText("October 2026");
     fireEvent.press(screen.getByLabelText("Previous month"));
     expect(screen.getByText("September 2026")).toBeTruthy();
     for (let i = 0; i < 4; i++) fireEvent.press(screen.getByLabelText("Next month"));
@@ -267,14 +272,16 @@ describe("History", () => {
   it("keeps the calendar usable with no history", async () => {
     mockApi.getMyHistory.mockResolvedValue({ content: [], totalPages: 1, totalElements: 0, number: 0 });
     render(<HistoryScreen />);
-    expect(await screen.findByText("No workout history yet")).toBeTruthy();
+    fireEvent.press((await screen.findAllByRole("button", { name: /^Week / }))[0]);
+    expect(screen.getByText("No workout history yet")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Previous month"));
     expect(screen.getByText("No workout history yet")).toBeTruthy();
   });
 
   it("shows a session saved after the tab was first opened", async () => {
     render(<HistoryScreen />);
-    expect(await screen.findByText("Bench Press")).toBeTruthy();
+    fireEvent.press(await screen.findByLabelText("October 15, 2026, workout day"));
+    expect(screen.getByText("Bench Press")).toBeTruthy();
 
     // The tab stays mounted while the member works out and ends a session
     mockApi.getMyHistory.mockResolvedValue({
@@ -296,13 +303,14 @@ describe("History", () => {
 
   it("offline, shows the saved history with the offline note", async () => {
     const first = render(<HistoryScreen />);
-    await screen.findByText("Bench Press");
+    await screen.findByText("October 2026");
     first.unmount();
     mockApi.getMyHistory.mockRejectedValue(new Error("offline"));
     now += 60_000;
 
     render(<HistoryScreen />);
 
+    fireEvent.press(await screen.findByLabelText("October 15, 2026, workout day"));
     expect(screen.getByText("Bench Press")).toBeTruthy();
     expect(await screen.findByText("Showing local data — offline")).toBeTruthy();
   });
@@ -319,7 +327,8 @@ describe("History", () => {
 
     render(<HistoryScreen />);
 
-    expect(await screen.findByText("Lat Pulldown")).toBeTruthy();
+    fireEvent.press(await screen.findByLabelText("October 15, 2026, workout day"));
+    expect(screen.getByText("Lat Pulldown")).toBeTruthy();
     expect(screen.getByText("Showing local data — offline")).toBeTruthy();
   });
 });

@@ -1,82 +1,35 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { usePathname } from "expo-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useWeeklyWorkoutGoal } from "@/hooks/useWeeklyWorkoutGoal";
 import { useAuth } from "@/contexts/AuthContext";
-import { useWorkout } from "@/contexts/WorkoutContext";
-import { useCachedResource } from "@/hooks/useCachedResource";
-import { cacheKeys, fetchCompletedWorkoutTimes, STALE_MS } from "@/services/cachedResources";
 import { workoutFriendsAPI } from "@/services/workoutFriendsAPI";
+import { workoutColors as c } from "./workout/palette";
+import { WorkoutSheet, WorkoutSheetButton } from "./workout/WorkoutSheet";
 import WorkoutFriends from "./WorkoutFriends";
-import { getWeeklyWorkoutGoal, MILESTONE_WEEKS, WEEKLY_TARGETS, weekKey } from "@/utils/weeklyWorkoutGoal";
-import type { WeeklyTargets } from "@/utils/weeklyWorkoutGoal";
+import { MILESTONE_WEEKS, WEEKLY_TARGETS } from "@/utils/weeklyWorkoutGoal";
 
-export default function WeeklyWorkoutGoal({ editable = true }: { editable?: boolean }) {
+export default function WeeklyWorkoutGoal({ editable = true, libraryCard }: { editable?: boolean; libraryCard?: ReactNode }) {
   const { user } = useAuth();
-  return user ? <GoalCard key={user.username} username={user.username} editable={editable} /> : null;
+  return user ? <GoalCard key={user.username} username={user.username} editable={editable} libraryCard={libraryCard} /> : libraryCard ?? null;
 }
 
-function GoalCard({ username, editable }: { username: string; editable: boolean }) {
-  const storageKey = `weekly_workout_targets:${username}`;
-  const pathname = usePathname();
-  const { workoutHistory, flushPendingSessions } = useWorkout();
-  const { data, error, refresh, revalidate } = useCachedResource(
-    cacheKeys.user(username, "weekly-goal"),
-    async () => {
-      await flushPendingSessions();
-      return fetchCompletedWorkoutTimes();
-    },
-    { staleTime: STALE_MS.user },
-  );
-  const [targets, setTargets] = useState<WeeklyTargets>();
-  const [editing, setEditing] = useState(false);
+function GoalCard({ username, editable, libraryCard }: { username: string; editable: boolean; libraryCard?: ReactNode }) {
+  const { data, error, refresh, targets, targetError, reloadTargets, saveTarget: persistTarget,
+    days, target, milestoneWeeks, completedDays } = useWeeklyWorkoutGoal(username, !!libraryCard);
+  const [draft, setDraft] = useState<number>();
   const [saving, setSaving] = useState(false);
   const [settingsError, setSettingsError] = useState("");
-  const [, setCurrentWeek] = useState(() => weekKey(new Date()));
-
-  useEffect(() => {
-    if (editable && pathname !== "/workout") return;
-    setCurrentWeek(weekKey(new Date()));
-    revalidate();
-    const timer = setInterval(() => setCurrentWeek(weekKey(new Date())), 30_000);
-    return () => clearInterval(timer);
-  }, [editable, pathname, revalidate]);
-
-  useEffect(() => {
-    let active = true;
-    void AsyncStorage.getItem(storageKey)
-      .then((saved) => {
-        if (active) setTargets(saved ? JSON.parse(saved) : {});
-      })
-      .catch(() => {
-        if (active) setSettingsError("Could not load your workout target.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [storageKey]);
-
-  const localCompletions = workoutHistory.flatMap(({ sessions }) =>
-    sessions.flatMap(({ endTime }) => (endTime == null ? [] : [endTime])),
-  );
-  const { days, target, milestoneWeeks } = getWeeklyWorkoutGoal(
-    [...(data ?? []), ...localCompletions],
-    targets ?? {},
-    new Date(),
-  );
   const met = days >= target;
   const earned = milestoneWeeks >= MILESTONE_WEEKS;
 
   async function saveTarget(value: number) {
     if (!targets || saving) return;
-    const updated = { ...targets, [weekKey(new Date())]: value };
     setSaving(true);
     setSettingsError("");
     try {
-      await AsyncStorage.setItem(storageKey, JSON.stringify(updated));
-      setTargets(updated);
-      setEditing(false);
+      await persistTarget(value);
+      setDraft(undefined);
       try {
         await workoutFriendsAPI.syncTarget(value);
       } catch {
@@ -89,17 +42,35 @@ function GoalCard({ username, editable }: { username: string; editable: boolean 
     }
   }
 
+  const workoutLayout = !!libraryCard;
   const card = (
-    <View style={styles.card}>
+    <View style={[styles.card, workoutLayout && styles.workoutCard]}>
       <View style={styles.heading}>
-        <Text style={styles.title}>Weekly workout goal</Text>
+        <Text style={[styles.title, workoutLayout && styles.workoutTitle]}>{libraryCard ? "Your weekly goal" : "Weekly workout goal"}</Text>
         {editable && targets && (
-          <Pressable accessibilityRole="button" onPress={() => setEditing(!editing)} disabled={saving} hitSlop={8}>
-            <Text style={styles.action}>{editing ? "Cancel" : "Edit target"}</Text>
+          <Pressable accessibilityRole="button" onPress={() => { setSettingsError(""); setDraft(target); }} disabled={saving} hitSlop={8}>
+            <Text style={styles.action}>{libraryCard ? "Edit" : "Edit target"}</Text>
           </Pressable>
         )}
       </View>
-      {targets && (data || days > 0) && (
+      {workoutLayout && targets && (data || days > 0) && (
+        <>
+          <Text style={styles.workoutProgress} accessibilityLiveRegion="polite">
+            <Text style={styles.workoutNumber}>{days}</Text>{`  of ${target} workout ${target === 1 ? "day" : "days"}`}
+          </Text>
+          <View style={styles.week}>
+            {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day, index) => (
+              <View key={day} style={styles.day} accessible
+                accessibilityLabel={`${day}, ${completedDays?.[index] ? "workout completed" : "no workout recorded"}`}>
+                <View style={[styles.dayBar, completedDays?.[index] && styles.dayComplete]} />
+                <Text style={styles.detail}>{day[0]}</Text>
+              </View>
+            ))}
+          </View>
+          {earned && <Text style={styles.detail}>Milestone earned · Four weekly goals met</Text>}
+        </>
+      )}
+      {!libraryCard && targets && (data || days > 0) && (
         <>
           <Text style={styles.progress} accessibilityLiveRegion="polite">
             {days} of {target} workout {target === 1 ? "day" : "days"} this week{met ? " · Goal met!" : ""}
@@ -124,40 +95,71 @@ function GoalCard({ username, editable }: { username: string; editable: boolean 
           </Pressable>
         ) : <Text style={styles.detail}>Loading workout history…</Text>
       )}
-      {editing && (
-        <>
-          <Text style={styles.detail}>Choose workout days per week. Changes apply starting this week.</Text>
-          <View style={styles.options}>
-            {WEEKLY_TARGETS.map((value) => (
-              <Pressable
-                key={value}
-                accessibilityRole="button"
-                accessibilityLabel={`${value} workout ${value === 1 ? "day" : "days"} per week`}
-                accessibilityState={{ selected: value === target, disabled: saving }}
-                disabled={saving}
-                onPress={() => void saveTarget(value)}
-                style={[styles.option, value === target && styles.selected]}
-              >
-                <Text style={[styles.action, value === target && styles.selectedText]}>{value}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </>
+      {targetError && !targets && (
+        <Pressable accessibilityRole="button" onPress={() => void reloadTargets()}>
+          <Text style={styles.action}>Could not load your workout target. Retry</Text>
+        </Pressable>
       )}
-      {!!settingsError && <Text role="alert" style={styles.detail}>{settingsError}</Text>}
+      {draft === undefined && !!settingsError && <Text role="alert" style={styles.detail}>{settingsError}</Text>}
+      {draft !== undefined && (
+        <WorkoutSheet title="Weekly workout goal" subtitle="Choose a pace you can keep."
+          busy={saving} close={() => setDraft(undefined)}>
+          <View style={styles.goalForm}>
+            <Text style={styles.optionLabel}>WORKOUT DAYS PER WEEK</Text>
+            <View style={styles.options}>
+              {WEEKLY_TARGETS.map((value) => (
+                <Pressable key={value} accessibilityRole="button"
+                  accessibilityLabel={`${value} workout ${value === 1 ? "day" : "days"} per week`}
+                  accessibilityState={{ selected: value === draft, disabled: saving }}
+                  disabled={saving} onPress={() => setDraft(value)}
+                  style={[styles.option, value === draft && styles.selected]}>
+                  <Text style={[styles.optionText, value === draft && styles.selectedText]}>{value}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View accessibilityLiveRegion="polite" style={styles.selection}>
+              <Text style={styles.selectionTitle}>{draft} {draft === 1 ? "day" : "days"} a week</Text>
+              <Text style={styles.sheetDetail}>{draft <= 2 ? "A manageable rhythm to build consistency."
+                : draft <= 4 ? "A steady routine with room for rest." : "A frequent routine. Make time to recover."}</Text>
+            </View>
+            <View style={styles.notice}>
+              <MaterialCommunityIcons name="calendar-check-outline" color={c.green} size={24} />
+              <View style={styles.noticeCopy}>
+                <Text style={styles.noticeTitle}>Starts this week</Text>
+                <Text style={styles.sheetDetail}>Your target updates for the current week.</Text>
+              </View>
+            </View>
+            {!!settingsError && <Text role="alert" style={styles.sheetDetail}>{settingsError}</Text>}
+            <View style={styles.goalActions}>
+              <WorkoutSheetButton label={saving ? "Saving…" : "Save goal"} disabled={saving}
+                onPress={() => void saveTarget(draft)} />
+              <Text style={styles.footer}>You can change your goal anytime.</Text>
+            </View>
+          </View>
+        </WorkoutSheet>
+      )}
     </View>
   );
 
   return (
     <>
       {card}
-      {editable && targets && <WorkoutFriends username={username} target={target} />}
+      {libraryCard}
+      {editable && targets && <WorkoutFriends username={username} target={target} compact={!!libraryCard} />}
     </>
   );
 }
 
 const styles = StyleSheet.create({
   card: { backgroundColor: "#FFFFFF", borderColor: "#E1E7E3", borderWidth: 1, borderRadius: 16, padding: 16, gap: 10, marginBottom: 16 },
+  workoutCard: { borderColor: c.line, borderRadius: 22, padding: 18, marginBottom: 0, gap: 12 },
+  workoutTitle: { color: c.forest, fontSize: 18 },
+  workoutProgress: { color: c.muted, fontSize: 15 },
+  workoutNumber: { color: c.forest, fontSize: 34, fontWeight: "800" },
+  week: { flexDirection: "row", gap: 8 },
+  day: { flex: 1, gap: 5, alignItems: "center" },
+  dayBar: { backgroundColor: c.pale, borderRadius: 5, height: 7, width: "100%" },
+  dayComplete: { backgroundColor: c.green },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
   title: { color: "#1B3029", fontSize: 17, fontWeight: "700" },
   action: { color: "#216C50", fontWeight: "700" },
@@ -166,8 +168,19 @@ const styles = StyleSheet.create({
   track: { backgroundColor: "#E8F1EB", height: 8, borderRadius: 4, overflow: "hidden" },
   fill: { backgroundColor: "#216C50", height: "100%", borderRadius: 4 },
   milestone: { flexDirection: "row", alignItems: "center", gap: 8 },
-  options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  option: { backgroundColor: "#E8F1EB", borderRadius: 8, minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" },
-  selected: { backgroundColor: "#216C50" },
-  selectedText: { color: "#FFFFFF" },
+  goalForm: { marginTop: 32 },
+  optionLabel: { color: c.muted, fontSize: 11, fontWeight: "700", marginBottom: 11 },
+  options: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  option: { backgroundColor: c.canvas, borderRadius: 12, minWidth: 38, minHeight: 54, flex: 1, justifyContent: "center", alignItems: "center" },
+  optionText: { color: c.forest, fontSize: 18, fontWeight: "700" },
+  selected: { backgroundColor: c.green },
+  selectedText: { color: c.paper },
+  selection: { marginTop: 16, gap: 7 },
+  selectionTitle: { color: c.forest, fontSize: 17, fontWeight: "700" },
+  sheetDetail: { color: c.muted, fontSize: 13, lineHeight: 18 },
+  notice: { marginTop: 25, backgroundColor: c.pale, borderRadius: 16, padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
+  noticeCopy: { flex: 1, gap: 4 },
+  noticeTitle: { color: c.forest, fontSize: 15, fontWeight: "700" },
+  goalActions: { marginTop: 34, gap: 13 },
+  footer: { color: c.muted, fontSize: 13, textAlign: "center" },
 });

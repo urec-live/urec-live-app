@@ -2,12 +2,14 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { workoutColors as c } from "@/components/workout/palette";
 import { MESSAGE_MAX_LENGTH } from "@/constants/chat";
 
 /** Show how many characters are left once a message gets this close to the limit. */
 const COUNTER_FROM = MESSAGE_MAX_LENGTH - 50;
 
 interface ChatComposerProps {
+  community?: boolean;
   placeholder: string;
   onSendText: (text: string) => void;
   onOpenPicker: () => void;
@@ -16,7 +18,7 @@ interface ChatComposerProps {
 }
 
 /** The message bar: optional leading buttons, the text input, the GIF/sticker button and Send. */
-export default function ChatComposer({ placeholder, onSendText, onOpenPicker, leading }: ChatComposerProps) {
+export default function ChatComposer({ community, placeholder, onSendText, onOpenPicker, leading }: ChatComposerProps) {
   const [input, setInput] = useState("");
   const canSend = input.trim().length > 0;
 
@@ -28,15 +30,15 @@ export default function ChatComposer({ placeholder, onSendText, onOpenPicker, le
   };
 
   return (
-    <View style={styles.inputRow}>
+    <View style={[styles.inputRow, community && styles.communityRow]}>
       {leading}
       <View style={styles.inputWrap}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, community && styles.communityInput]}
           value={input}
           onChangeText={setInput}
           placeholder={placeholder}
-          placeholderTextColor="#aaa"
+          placeholderTextColor={community ? c.muted : "#aaa"}
           multiline
           maxLength={MESSAGE_MAX_LENGTH}
           onSubmitEditing={handleSend}
@@ -54,19 +56,19 @@ export default function ChatComposer({ placeholder, onSendText, onOpenPicker, le
         accessibilityLabel="GIFs and stickers"
         hitSlop={6}
       >
-        <View style={styles.gifBadge}>
-          <Text style={styles.gifBadgeText}>GIF</Text>
+        <View style={[styles.gifBadge, community && styles.communityGif]}>
+          <Text style={[styles.gifBadgeText, community && styles.communityAccent]}>GIF</Text>
         </View>
       </Pressable>
       <Pressable
-        style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
+        style={[styles.sendBtn, community && styles.communitySend, !canSend && (community ? styles.communityDisabled : styles.sendBtnDisabled)]}
         onPress={handleSend}
         disabled={!canSend}
         accessibilityRole="button"
         accessibilityLabel="Send"
         accessibilityState={{ disabled: !canSend }}
       >
-        <MaterialCommunityIcons name="send" size={20} color="#fff" />
+        <MaterialCommunityIcons name="send" size={20} color={community && !canSend ? c.muted : "#fff"} />
       </Pressable>
     </View>
   );
@@ -83,6 +85,12 @@ const styles = StyleSheet.create({
     borderTopColor: "#f0f0f0",
     backgroundColor: "#fff",
   },
+  communityRow: { borderTopColor: c.line, backgroundColor: c.paper },
+  communityInput: { backgroundColor: c.canvas, color: c.forest, borderColor: c.line, borderWidth: 1 },
+  communityGif: { borderColor: c.green },
+  communityAccent: { color: c.green },
+  communitySend: { backgroundColor: c.green },
+  communityDisabled: { backgroundColor: c.pale },
   inputWrap: { flex: 1 },
   input: {
     backgroundColor: "#f5f5f5",

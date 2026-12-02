@@ -2,7 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import WeightProgressCard from "@/components/WeightProgressCard";
-import { readMeasurements, saveMeasurements } from "@/services/bodyMeasurements";
+import { readMeasurements, saveMeasurements, saveWeighIn } from "@/services/bodyMeasurements";
 import { clearCache, writeCached } from "@/services/resourceCache";
 
 jest.mock("@react-native-async-storage/async-storage", () => jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"));
@@ -23,9 +23,10 @@ it("migrates an undated weight without inventing history, and corrects a same-da
 
 it("serializes saves and preserves existing history if a write fails", async () => {
   await Promise.all([
-    saveMeasurements("sam", { weightKg: 80, heightCm: null }, at("2026-11-01")),
-    saveMeasurements("sam", { weightKg: 81, heightCm: null }, at("2026-11-02")),
+    saveMeasurements("sam", { weightKg: 80, heightCm: 180 }, at("2026-11-01")),
+    saveWeighIn("sam", 81, at("2026-11-02")),
   ]);
+  expect((await readMeasurements("sam")).heightCm).toBe(180);
   (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
   await expect(saveMeasurements("sam", { weightKg: 82, heightCm: null }, at("2026-11-03"))).rejects.toThrow("disk");
   expect((await readMeasurements("sam")).weightHistory).toHaveLength(2);
@@ -35,29 +36,53 @@ it("serializes saves and preserves existing history if a write fails", async () 
 });
 
 it("shows an honest empty state, then the first dated weigh-in without a fabricated trend", async () => {
+  await saveMeasurements("sam", { weightKg: null, heightCm: 180 });
   render(<WeightProgressCard username="sam" />);
   await screen.findByText("Start your weight timeline");
-  await act(async () => saveMeasurements("sam", { weightKg: 80, heightCm: null }));
-  expect(screen.getByText("Add another weigh-in")).toBeTruthy();
-  expect(screen.getByText("1 weigh-in")).toBeTruthy();
+  const input = await screen.findByLabelText("Today’s weight (kg)");
+  const save = () => fireEvent.press(screen.getByRole("button", { name: "Save weigh-in" }));
+
+  fireEvent.changeText(input, "80");
+  save();
+  await screen.findByText("Today’s weigh-in saved.");
+  expect(screen.getByText("Your first weigh-in is recorded.")).toBeTruthy();
+  expect(screen.getByText("1 entry")).toBeTruthy();
+
+  fireEvent.press(screen.getByLabelText("Show weight progress in pounds"));
+  const imperialInput = screen.getByLabelText("Today’s weight (lb)");
+  fireEvent.changeText(imperialInput, "180");
+  (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+  save();
+  await screen.findByText("Couldn’t save today’s weigh-in. Try again.");
+  expect(screen.getByLabelText("Today’s weight (lb)").props.value).toBe("180");
+  save();
+  await screen.findByText("Today’s weigh-in saved.");
+  const record = await readMeasurements("sam");
+  expect(record.heightCm).toBe(180);
+  expect(record.weightKg).toBeCloseTo(81.6466);
+  expect(record.weightHistory).toHaveLength(1);
 });
 
 it("shows loss and gain, switches units, filters periods and exposes dated values", async () => {
   await saveMeasurements("sam", { weightKg: 85, heightCm: null }, at("2025-01-01"));
   await saveMeasurements("sam", { weightKg: 80, heightCm: null });
   const view = render(<WeightProgressCard username="sam" />);
-  await screen.findByText("Lost in this period");
+  await screen.findByText("One weigh-in in this period.");
+  expect(screen.getByRole("button", { name: "Month", selected: true })).toBeTruthy();
+  fireEvent.press(screen.getByText("All time"));
+  expect(screen.getByText("Lost in this period")).toBeTruthy();
   expect(screen.getByText("5 kg")).toBeTruthy();
   fireEvent.press(screen.getByLabelText("Show weight progress in pounds"));
   expect(screen.getByText("11 lb")).toBeTruthy();
-  fireEvent.press(screen.getByText("View weigh-ins"));
   expect(screen.getByRole("button", { name: "2025-01-01, 187.4 lb" })).toBeTruthy();
   fireEvent.press(screen.getByText("Month"));
-  expect(screen.getByText("Add another weigh-in")).toBeTruthy();
+  expect(screen.getByText("One weigh-in in this period.")).toBeTruthy();
   view.unmount();
   await saveMeasurements("sam", { weightKg: 90, heightCm: null });
   render(<WeightProgressCard username="sam" />);
-  expect(await screen.findByText("Gained in this period")).toBeTruthy();
+  await screen.findByText("One weigh-in in this period.");
+  fireEvent.press(screen.getByText("All time"));
+  expect(screen.getByText("Gained in this period")).toBeTruthy();
   expect(screen.getByText("5 kg")).toBeTruthy();
 });
 
@@ -65,9 +90,9 @@ it("handles a flat trend and a period with no entries", async () => {
   await saveMeasurements("sam", { weightKg: 80, heightCm: null }, at("2025-01-01"));
   await saveMeasurements("sam", { weightKg: 80, heightCm: null }, at("2025-01-02"));
   render(<WeightProgressCard username="sam" />);
-  await screen.findByText("No change");
-  fireEvent.press(screen.getByText("Month"));
-  expect(screen.getByText("No weigh-ins in this period")).toBeTruthy();
+  await screen.findByText("No weigh-ins in this period");
+  fireEvent.press(screen.getByText("All time"));
+  expect(screen.getByText("No change")).toBeTruthy();
 });
 
 it("opens safely with the previous measurement cache format", async () => {

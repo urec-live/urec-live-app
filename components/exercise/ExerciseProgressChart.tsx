@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { workoutColors as c } from "@/components/workout/palette";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Polyline, Text as SvgText } from "react-native-svg";
 import { formatValue } from "@/utils/exerciseInsights";
@@ -7,7 +8,7 @@ export default function ExerciseProgressChart({ points, unit }: { points: { date
   const [selected, setSelected] = useState(points.length - 1);
   useEffect(() => { setSelected(points.length - 1); }, [points]);
   const [containerWidth, setContainerWidth] = useState(300);
-  if (!points.length) return <View style={s.empty}><Text style={s.emptyTitle}>Your progress starts here</Text><Text style={s.caption}>No recorded values in this range. Complete an exercise or choose a wider range.</Text></View>;
+  if (!points.length) return <View style={s.empty}><Text style={s.emptyTitle}>Your progress starts here</Text><Text style={s.emptyCaption}>No recorded values in this range. Complete an exercise or choose a wider range.</Text></View>;
   const index = Math.max(0, Math.min(selected, points.length - 1));
   const current = points[index];
   const width = Math.max(containerWidth, points.length * 64 + 64);
@@ -26,14 +27,14 @@ export default function ExerciseProgressChart({ points, unit }: { points: { date
         <Svg width={width} height={205} accessibilityLabel="Exercise progress chart">
           {[0, 1, 2, 3].map(i => {
             const value = low + (high - low) * i / 3;
-            return <React.Fragment key={i}><Line x1={left} x2={width - right} y1={y(value)} y2={y(value)} stroke="#E1E7E3" /><SvgText x={left - 8} y={y(value) + 4} fill="#6C7C75" textAnchor="end" fontSize={10}>{formatValue(value)}</SvgText></React.Fragment>;
+            return <React.Fragment key={i}><Line x1={left} x2={width - right} y1={y(value)} y2={y(value)} stroke={c.line} /><SvgText x={left - 8} y={y(value) + 4} fill={c.muted} textAnchor="end" fontSize={10}>{formatValue(value)}</SvgText></React.Fragment>;
           })}
-          <Polyline points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} fill="none" stroke="#216C50" strokeWidth={2.5} />
-          <Line x1={x(index)} x2={x(index)} y1={top} y2={bottom} stroke="#216C50" strokeDasharray="4 4" opacity={0.4} />
+          <Polyline points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} fill="none" stroke={c.green} strokeWidth={2.5} />
+          <Line x1={x(index)} x2={x(index)} y1={top} y2={bottom} stroke={c.green} strokeDasharray="4 4" opacity={0.4} />
           {points.map((point, i) => <React.Fragment key={point.date}>
-            <Circle cx={x(i)} cy={y(point.value)} r={i === index ? 7 : 4} fill="#216C50" />
+            <Circle cx={x(i)} cy={y(point.value)} r={i === index ? 7 : 4} fill={c.green} />
             <Circle cx={x(i)} cy={y(point.value)} r={20} fill="transparent" onPress={() => setSelected(i)} />
-            <SvgText x={x(i)} y={194} fill="#6C7C75" textAnchor="middle" fontSize={10}>{dateLabel(point.date)}</SvgText>
+            <SvgText x={x(i)} y={194} fill={c.muted} textAnchor="middle" fontSize={10}>{dateLabel(point.date)}</SvgText>
           </React.Fragment>)}
         </Svg>
       </View>
@@ -45,10 +46,11 @@ export default function ExerciseProgressChart({ points, unit }: { points: { date
 }
 const s = StyleSheet.create({
   readout: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16, gap: 10 },
-  value: { fontSize: 25, fontWeight: "800", color: "#1B3029" },
-  caption: { fontSize: 12, color: "#6C7C75", lineHeight: 20 },
+  value: { fontSize: 25, fontWeight: "800", color: c.forest },
+  caption: { fontSize: 12, color: c.muted, lineHeight: 20 },
   point: { padding: 9, borderRadius: 8, marginRight: 6 },
-  selected: { backgroundColor: "#E8F1EB" },
-  empty: { paddingVertical: 35, alignItems: "center", gap: 10 },
-  emptyTitle: { color: "#1B3029", fontSize: 18, fontWeight: "700" },
+  selected: { backgroundColor: c.pale },
+  empty: { paddingTop: 10, paddingBottom: 8, alignItems: "center", gap: 10 },
+  emptyTitle: { color: c.forest, fontSize: 19, fontWeight: "700", textAlign: "center" },
+  emptyCaption: { color: c.muted, fontSize: 14, lineHeight: 20, textAlign: "center" },
 });

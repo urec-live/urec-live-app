@@ -58,7 +58,7 @@ export default function EquipmentAvailability() {
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
-    else router.replace("/workout");
+    else router.replace("/workout/library");
   };
 
   const [selected, setSelected] = useState<MachineDto | null>(null);
@@ -190,7 +190,7 @@ export default function EquipmentAvailability() {
             <MaterialCommunityIcons name="arrow-left" size={20} color="#216C50" />
             <Text style={styles.navigationText}>Back</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go to workout library" onPress={() => router.dismissTo("/workout")} style={styles.navigationButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go to workout library" onPress={() => router.dismissTo("/workout/library")} style={styles.navigationButton}>
             <MaterialCommunityIcons name="view-grid-outline" size={18} color="#216C50" />
             <Text style={styles.navigationText}>Workout library</Text>
           </Pressable>
@@ -202,10 +202,6 @@ export default function EquipmentAvailability() {
             <Text style={styles.historyButtonText}>History</Text>
           </TouchableOpacity>
         </View>
-        <TouchableOpacity style={styles.scanButton} onPress={() => router.push("/scan")}>
-          <Text style={styles.scanButtonText}>Scan QR to Check In</Text>
-        </TouchableOpacity>
-
         {loading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#00ff88" />
@@ -590,17 +586,6 @@ const styles = StyleSheet.create({
   historyMeta: { color: "#555", fontSize: 13 },
   historyDot: { color: "#bbb", fontSize: 13 },
   emptyHistory: { color: "#999", fontSize: 15, textAlign: "center", marginVertical: 20 },
-  scanButton: {
-    backgroundColor: "#4CAF50",
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderWidth: 2,
-    borderColor: "#2e7d32",
-    marginBottom: 16,
-    alignItems: "center",
-  },
-  scanButtonText: { color: "#ffffff", fontWeight: "900" },
   setTable: { backgroundColor: "#f9f9f9", borderRadius: 8, padding: 10, marginBottom: 10 },
   tableHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 5 },
   tableHeaderText: { fontSize: 12, fontWeight: "bold", color: "#666", flex: 1, textAlign: "center" },

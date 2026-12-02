@@ -83,31 +83,32 @@ describe("Machine details screen", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("replaces check-in with a notice when the machine is out of order", async () => {
+  it("shows a notice when the machine is out of order", async () => {
     mockGetMachineById.mockResolvedValue({ id: 12, name: "Leg Press", status: "Out of Order", exercise: "Leg Press" });
     mockGetMachineIssueStatus.mockResolvedValue(NOTHING_OPEN);
     render(<MachineDetails />);
 
     expect(
-      await screen.findByText("Staff have taken this machine out of service, so check-in is unavailable.")
+      await screen.findByText("Staff have taken this machine out of service.")
     ).toBeTruthy();
-    expect(screen.getByText("OUT OF ORDER")).toBeTruthy();
+    expect(screen.queryByText("OUT OF ORDER")).toBeNull();
     expect(screen.queryByText("Scan QR to Check In")).toBeNull();
     // Members can still add a report about it
     expect(screen.getByText("Report a problem")).toBeTruthy();
   });
 
-  it("swaps check-in for the notice when staff take the machine out of service while it's open", async () => {
+  it("shows the notice when staff take the machine out of service while it's open", async () => {
     // Live updates find machines by id among saved data that has a QR code, as the backend always sends
     mockGetMachineById.mockResolvedValue({ id: 12, code: "LP01", name: "Leg Press", status: "Available", exercise: "Leg Press" });
     mockGetMachineIssueStatus.mockResolvedValue(NOTHING_OPEN);
     render(<MachineDetails />);
-    expect(await screen.findByText("Scan QR to Check In")).toBeTruthy();
+    await screen.findByRole("header", { name: "Leg Press" });
+    expect(screen.queryByText("AVAILABLE")).toBeNull();
 
     act(() => patchCachedMachine({ id: 12, code: "LP01", status: "Out of Order", exercise: "Leg Press" }));
 
     expect(
-      screen.getByText("Staff have taken this machine out of service, so check-in is unavailable.")
+      screen.getByText("Staff have taken this machine out of service.")
     ).toBeTruthy();
     expect(screen.queryByText("Scan QR to Check In")).toBeNull();
     expect(mockGetMachineById).toHaveBeenCalledTimes(1);
@@ -123,34 +124,41 @@ describe("Machine details screen", () => {
 
     expect(screen.queryByText("Loading machine details...")).toBeNull();
     expect(
-      screen.getByText("Staff have taken this machine out of service, so check-in is unavailable.")
+      screen.getByText("Staff have taken this machine out of service.")
     ).toBeTruthy();
     // The issue banner still loads on its own
     await act(async () => {});
     expect(mockGetMachineIssueStatus).toHaveBeenCalledWith(12);
   });
 
-  it("offers check-in for machines that are in service", async () => {
+  it("uses the equipment name in the header without an availability badge or QR check-in", async () => {
     mockGetMachineIssueStatus.mockResolvedValue(NOTHING_OPEN);
     render(<MachineDetails />);
 
-    expect(await screen.findByText("Scan QR to Check In")).toBeTruthy();
-    expect(screen.queryByText("Staff have taken this machine out of service, so check-in is unavailable.")).toBeNull();
+    await screen.findByRole("header", { name: "Leg Press" });
+    expect(screen.queryByText("AVAILABLE")).toBeNull();
+    expect(screen.queryByText("Back")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Go back" }));
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(screen.queryByText("Scan QR to Check In")).toBeNull();
+    expect(screen.queryByText("Staff have taken this machine out of service.")).toBeNull();
   });
 
   it("opens each exercise by ID even when the machine summary already includes exercise names", async () => {
     mockGetMachineIssueStatus.mockResolvedValue(NOTHING_OPEN);
     mockGetMachineById.mockResolvedValue({
       id: 12, name: "Flat Bench Press 1", status: "Available",
-      exerciseNames: ["Bench Press", "Incline Press"], muscleGroups: ["Chest"],
+      exerciseNames: ["Bench Press"], muscleGroups: ["Chest"],
     });
     mockGetExercises.mockResolvedValue([
-      { id: 7, name: "Bench Press", muscleGroup: "Chest" },
+      { id: 7, name: "Bench Press", muscleGroup: "Chest", gifUrl: "https://example.com/bench.gif" },
       { id: 18, name: "Incline Press", muscleGroup: "Chest" },
     ]);
     render(<MachineDetails />);
     fireEvent.press(await screen.findByRole("link", { name: "View Bench Press" }));
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: 7 } });
+    expect(screen.getByLabelText("Bench Press demonstration")).toBeTruthy();
+    expect(screen.getByText("No demonstration available yet.")).toBeTruthy();
     fireEvent.press(screen.getByRole("link", { name: "View Incline Press" }));
     expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/exercise/[id]", params: { id: 18 } });
   });

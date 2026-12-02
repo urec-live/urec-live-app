@@ -1,16 +1,17 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Pressable,
+  StatusBar,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import LeagueCard from "../../components/LeagueCard";
+import LeagueCard from "@/components/LeagueCard";
+import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCachedResource } from "@/hooks/useCachedResource";
 import { cacheKeys, STALE_MS } from "@/services/cachedResources";
@@ -41,24 +42,35 @@ export default function League() {
       revalidate();
     }, [revalidate])
   );
+  useFocusEffect(
+    useCallback(() => {
+      const entry = StatusBar.pushStackEntry({ barStyle: "dark-content" });
+      return () => StatusBar.popStackEntry(entry);
+    }, [])
+  );
   const leagueInfo = data?.info ?? null;
   const leaderboard = data?.board ?? null;
 
   const noWorkouts = leagueInfo?.weeklyScore === 0;
 
   return (
-    <LinearGradient colors={["#ffffff", "#f5f5f5", "#ffffff"]} style={{ flex: 1 }}>
+    <View style={styles.page}>
       <View style={styles.header}>
-        <MaterialCommunityIcons name="trophy" size={24} color="#4CAF50" />
-        <Text style={styles.headerTitle}>Leagues</Text>
-        <Pressable style={styles.chatBtn} onPress={() => router.push("/chat/community" as any)}>
-          <MaterialCommunityIcons name="chat-outline" size={22} color="#4CAF50" />
+        <Text accessibilityRole="header" style={styles.headerTitle}>Leagues</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Opens the UREC group chat"
+          style={({ pressed }) => [styles.chatBtn, pressed && styles.chatPressed]}
+          onPress={() => router.push("/chat/community")}
+        >
+          <MaterialCommunityIcons name="chat-outline" size={21} color={c.green} />
+          <Text style={styles.chatLabel}>UREC GC</Text>
         </Pressable>
       </View>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#4CAF50" />
+          <ActivityIndicator size="large" color={c.green} />
         </View>
       ) : (
         <FlatList
@@ -69,7 +81,7 @@ export default function League() {
 
               {noWorkouts && (
                 <View style={styles.emptyBanner}>
-                  <MaterialCommunityIcons name="dumbbell" size={20} color="#4CAF50" />
+                  <MaterialCommunityIcons name="dumbbell" size={20} color={c.green} />
                   <Text style={styles.emptyText}>
                     Log a session this week to join the competition!
                   </Text>
@@ -85,6 +97,7 @@ export default function League() {
           keyExtractor={(_, i) => String(i)}
           renderItem={({ item }) => (
             <Pressable
+              accessibilityRole="button"
               style={[styles.row, item.me && styles.rowMe]}
               onPress={() => router.push(`/users/${item.username}` as any)}
             >
@@ -119,33 +132,40 @@ export default function League() {
           }
         />
       )}
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: c.canvas },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
     paddingHorizontal: 20,
-    paddingTop: 30,
-    paddingBottom: 8,
+    paddingTop: 18,
+    paddingBottom: 20,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: "900",
-    color: "#1a1a1a",
+    fontSize: 34,
+    fontWeight: "800",
+    color: c.forest,
     flex: 1,
   },
   chatBtn: {
-    width: 40,
-    height: 40,
+    flexDirection: "row",
+    gap: 7,
+    minHeight: 44,
+    maxWidth: "48%",
+    paddingHorizontal: 13,
+    paddingVertical: 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#e8f5e9",
-    borderRadius: 20,
+    backgroundColor: c.pale,
+    borderRadius: 22,
   },
+  chatPressed: { opacity: 0.7 },
+  chatLabel: { flexShrink: 1, fontSize: 14, fontWeight: "700", color: c.green },
   center: {
     flex: 1,
     alignItems: "center",
@@ -159,65 +179,64 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#e8f5e9",
-    borderRadius: 10,
+    backgroundColor: c.pale,
+    borderRadius: 16,
     padding: 12,
     marginBottom: 16,
   },
   emptyText: {
     flex: 1,
     fontSize: 13,
-    color: "#2e7d32",
+    color: c.green,
     fontWeight: "600",
   },
   sectionLabel: {
-    fontSize: 14,
+    fontSize: 11,
     fontWeight: "700",
-    color: "#999",
+    color: c.muted,
     textTransform: "uppercase",
-    letterSpacing: 0.5,
     marginBottom: 10,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 12,
+    backgroundColor: c.paper,
+    borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 14,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: c.line,
   },
   rowMe: {
-    borderColor: "#4CAF50",
-    backgroundColor: "#f1f8f1",
+    borderColor: c.green,
+    backgroundColor: c.pale,
   },
   rankNum: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#999",
+    color: c.muted,
     width: 36,
   },
   rankNumMe: {
-    color: "#4CAF50",
+    color: c.green,
   },
   rowUsername: {
     flex: 1,
     fontSize: 15,
     fontWeight: "600",
-    color: "#1a1a1a",
+    color: c.forest,
   },
   rowUsernameMe: {
-    color: "#2e7d32",
+    color: c.green,
   },
   rowScore: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#666",
+    color: c.muted,
   },
   rowScoreMe: {
-    color: "#4CAF50",
+    color: c.green,
   },
   myRowSeparator: {
     alignItems: "center",
@@ -225,7 +244,7 @@ const styles = StyleSheet.create({
   },
   separatorText: {
     fontSize: 16,
-    color: "#ccc",
+    color: c.muted,
     letterSpacing: 4,
     marginBottom: 4,
   },

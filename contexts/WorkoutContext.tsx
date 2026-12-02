@@ -61,6 +61,7 @@ interface WorkoutContextType {
   endRest: () => void;
   resetWorkout: () => void;
   flushPendingSessions: () => Promise<void>;
+  saveWorkoutSessions: (requests: CreateSessionRequest[]) => Promise<void>;
 }
 
 const PENDING_SESSIONS_KEY = "pending_workout_sessions";
@@ -115,6 +116,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
       await AsyncStorage.setItem(key, JSON.stringify(failed));
+      if (failed.length < pending.length) invalidateCached(cacheKeys.userPrefix(account));
     });
   };
   useEffect(() => {
@@ -142,6 +144,24 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => clearInterval(timer);
   }, [isSignedIn, user?.username]);
 
+  const saveWorkoutSessions = async (requests: CreateSessionRequest[]) => {
+    const account = user?.username;
+    if (!account) throw new Error("Sign in to save");
+    await serialize(async () => {
+      const key = `${PENDING_SESSIONS_KEY}:${account}`;
+      const pending: CreateSessionRequest[] = JSON.parse(
+        (await AsyncStorage.getItem(key)) || "[]",
+      );
+      const queued = new Set(pending.map((request) => request.clientSessionId));
+      pending.push(...requests.filter((request) => !request.clientSessionId || !queued.has(request.clientSessionId))
+        .map((request) => ({ ...request, ownerUsername: account })));
+      await AsyncStorage.setItem(key, JSON.stringify(pending));
+    });
+    // Saved stats, history and the league now include it (or will, once the queue is sent)
+    invalidateCached(cacheKeys.userPrefix(account));
+    void flushPendingSessions().catch(() => {});
+  };
+
   const persistSession = async (session: WorkoutSession, endTime: number) => {
     const account = user?.username;
     if (!account) throw new Error("Sign in to save");
@@ -157,17 +177,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({
       durationSeconds: Math.floor((endTime - session.startTime) / 1000),
       setDetails: session.setDetails,
     };
-    await serialize(async () => {
-      const key = `${PENDING_SESSIONS_KEY}:${account}`;
-      const pending: CreateSessionRequest[] = JSON.parse(
-        (await AsyncStorage.getItem(key)) || "[]",
-      );
-      pending.push(request);
-      await AsyncStorage.setItem(key, JSON.stringify(pending));
-    });
-    // Saved stats, history and the league now include it (or will, once the queue is sent)
-    invalidateCached(cacheKeys.userPrefix(account));
-    void flushPendingSessions().catch(() => {});
+    await saveWorkoutSessions([request]);
   };
 
   const checkIn = (
@@ -290,6 +300,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({
     endRest,
     resetWorkout,
     flushPendingSessions,
+    saveWorkoutSessions,
   };
 
   return (

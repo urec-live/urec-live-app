@@ -1,7 +1,10 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { workoutColors as c } from "@/components/workout/palette";
 import type { DailyWorkout } from "@/contexts/WorkoutContext";
 import { briefDuration, calendarDate, dateKey, monthWeeks, summarizeWeek, weekHistory, weekLabel } from "@/utils/historyCalendar";
+
+const workoutDayHighlight = "#FFF3CF";
 
 interface Props {
   history: DailyWorkout[];
@@ -41,21 +44,47 @@ export default function WorkoutHistoryCalendar({ history, month, selectedWeek, o
       </View>
       <View style={styles.weekdays}>{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(day => <Text key={day} style={styles.weekday}>{day}</Text>)}</View>
       {monthWeeks(month).map(week => {
-        const selected = week[0] === selectedWeek;
         const summary = summarizeWeek(weekHistory(history, week[0]));
+        const pastEmptyWeek = week[6] < today && summary.days === 0;
+        const selected = !pastEmptyWeek && week[0] === selectedWeek;
         const muscleGroupLabel = `${summary.muscleGroups.length} muscle ${summary.muscleGroups.length === 1 ? "group" : "groups"}`;
+        const metrics = (
+          <>
+            <Text style={[styles.weekCount, selected && styles.selectedText]}>{summary.days} {summary.days === 1 ? "day" : "days"}</Text>
+            <Text style={[styles.briefText, styles.weekMuscles]}>{muscleGroupLabel}</Text>
+            <View style={styles.time}><MaterialCommunityIcons name="timer-outline" size={13} color="#65756C" /><Text style={styles.briefText}>{briefDuration(summary.seconds)}</Text></View>
+          </>
+        );
         return (
           <View key={week[0]} style={[styles.week, selected && styles.selectedWeek]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Week ${weekLabel(week[0])}: ${summary.days} workout days, ${muscleGroupLabel}, ${briefDuration(summary.seconds)}`} accessibilityState={{ selected }} onPress={() => onSelectWeek(week[0])} style={styles.weekBrief}>
-              <Text style={[styles.weekCount, selected && styles.selectedText]}>{summary.days} {summary.days === 1 ? "day" : "days"}</Text>
-              <Text style={styles.briefText}>{muscleGroupLabel}</Text>
-              <View style={styles.time}><MaterialCommunityIcons name="timer-outline" size={13} color="#65756C" /><Text style={styles.briefText}>{briefDuration(summary.seconds)}</Text></View>
-              <MaterialCommunityIcons name={selected ? "check-circle" : "chevron-down"} size={15} color={selected ? "#216C50" : "#839088"} />
-            </Pressable>
+            {pastEmptyWeek ? (
+              <View style={styles.weekBrief}>
+                {metrics}
+                <View style={styles.weekIndicatorSpace} />
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Week ${weekLabel(week[0])}: ${summary.days} workout days, ${muscleGroupLabel}, ${briefDuration(summary.seconds)}`}
+                accessibilityState={{ selected }}
+                onPress={() => onSelectWeek(week[0])}
+                style={styles.weekBrief}
+              >
+                {metrics}
+                <MaterialCommunityIcons name={selected ? "check-circle" : "chevron-down"} size={15} color={selected ? "#216C50" : "#839088"} />
+              </Pressable>
+            )}
             <View style={styles.dates}>{week.map(key => {
               const workedOut = workoutDates.has(key);
               const isToday = key === today;
               const outside = key.slice(0, 7) !== month.slice(0, 7);
+              if (pastEmptyWeek) {
+                return (
+                  <View key={key} style={styles.dateCell}>
+                    <Text style={[styles.dateNumber, outside && styles.outside]}>{calendarDate(key).getDate()}</Text>
+                  </View>
+                );
+              }
               return (
                 <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${calendarDate(key).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}${workedOut ? ", workout day" : ""}${isToday ? ", today" : ""}`} accessibilityHint="Show this week's workout details" accessibilityState={{ selected }} onPress={() => onSelectWeek(week[0])} style={styles.dateCell}>
                   <View style={[styles.dateCircle, workedOut && styles.workoutCircle, isToday && styles.todayCircle]}>
@@ -74,7 +103,7 @@ export default function WorkoutHistoryCalendar({ history, month, selectedWeek, o
 }
 
 const styles = StyleSheet.create({
-  calendar: { backgroundColor: "#FFF", borderWidth: 1, borderColor: "#E1E7E3", borderRadius: 22, padding: 12, marginBottom: 24 },
+  calendar: { backgroundColor: "#FFF", borderWidth: 1, borderColor: "#E1E7E3", borderRadius: 22, padding: 12, flexShrink: 1 },
   toolbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6, paddingHorizontal: 4, marginBottom: 18 },
   month: { color: "#192D23", fontSize: 20, fontWeight: "800" },
   legend: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 5 },
@@ -83,19 +112,21 @@ const styles = StyleSheet.create({
   arrow: { width: 36, minHeight: 44, alignItems: "center", justifyContent: "center" },
   todayButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   todayText: { fontSize: 12, fontWeight: "700", color: "#216C50" },
-  weekdays: { flexDirection: "row", marginBottom: 8 },
-  weekday: { flex: 1, textAlign: "center", fontSize: 11, fontWeight: "600", color: "#65756C" },
-  week: { borderRadius: 12, borderWidth: 1, borderColor: "transparent", paddingHorizontal: 3, marginBottom: 3 },
+  weekdays: { flexDirection: "row", marginBottom: 8, paddingVertical: 8, paddingHorizontal: 4, backgroundColor: workoutDayHighlight, borderRadius: 10 },
+  weekday: { flex: 1, textAlign: "center", fontSize: 11, fontWeight: "700", color: c.forest },
+  week: { borderRadius: 12, borderWidth: 1, borderColor: "transparent", paddingHorizontal: 3, marginBottom: 7, flexShrink: 1 },
   selectedWeek: { backgroundColor: "#EEF6F0", borderColor: "#B9D5C4" },
-  weekBrief: { minHeight: 32, paddingHorizontal: 7, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4, borderBottomWidth: 1, borderBottomColor: "#E8EDE9" },
-  weekCount: { fontSize: 11, fontWeight: "700", color: "#65756C" },
+  weekBrief: { height: 32, minHeight: 20, flexShrink: 1, paddingHorizontal: 7, flexDirection: "row", alignItems: "center", gap: 4, borderBottomWidth: 1, borderBottomColor: "#E8EDE9" },
+  weekIndicatorSpace: { width: 15 },
+  weekCount: { flex: 1.1, fontSize: 11, fontWeight: "700", color: "#65756C" },
+  weekMuscles: { flex: 1.8 },
   selectedText: { color: "#216C50" },
   briefText: { fontSize: 11, color: "#65756C" },
-  time: { flexDirection: "row", alignItems: "center", gap: 3 },
-  dates: { flexDirection: "row", paddingVertical: 3 },
-  dateCell: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 49 },
-  dateCircle: { width: "100%", maxWidth: 40, minHeight: 43, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  workoutCircle: { backgroundColor: "#FFF3CF" },
+  time: { flex: 1.1, flexDirection: "row", alignItems: "center", gap: 3 },
+  dates: { flexDirection: "row", height: 55, minHeight: 32, flexShrink: 1, paddingVertical: 3 },
+  dateCell: { flex: 1, alignItems: "center", justifyContent: "center" },
+  dateCircle: { width: "100%", maxWidth: 40, height: "100%", maxHeight: 43, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  workoutCircle: { backgroundColor: workoutDayHighlight },
   todayCircle: { backgroundColor: "#216C50" },
   dateNumber: { fontSize: 14, fontWeight: "600", color: "#263C30" },
   outside: { color: "#97A29C" },

@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { workoutColors as c } from '@/components/workout/palette';
 
 interface Props {
   workoutDates: string[]; // ISO date strings e.g. "2026-04-28"
@@ -11,10 +12,10 @@ const DAY_GAP = 2;
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 function colorForCount(count: number): string {
-  if (count === 0) return '#f0f0f0';
-  if (count === 1) return '#A5D6A7';
-  if (count === 2) return '#4CAF50';
-  return '#1B5E20';
+  if (count === 0) return '#36584A';
+  if (count === 1) return '#A77D40';
+  if (count === 2) return '#D8A855';
+  return c.amber;
 }
 
 function getMonday(d: Date): Date {
@@ -31,6 +32,7 @@ function toDateKey(d: Date): string {
 }
 
 export default function StreakCalendar({ workoutDates }: Props) {
+  const calendarScroll = useRef<ScrollView>(null);
   const dateCountMap = useMemo(() => {
     const map: Record<string, number> = {};
     for (const d of workoutDates) {
@@ -61,15 +63,13 @@ export default function StreakCalendar({ workoutDates }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Workout Calendar</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={styles.grid}>
-          {/* Day labels column */}
-          <View style={styles.dayLabels}>
-            {DAYS.map((label, i) => (
-              <Text key={i} style={styles.dayLabel}>{label}</Text>
-            ))}
-          </View>
+      <Text accessibilityRole="header" style={styles.title}>Workout Calendar</Text>
+      <View style={styles.grid}>
+        <View style={styles.dayLabels}>
+          {DAYS.map((label, i) => <Text key={i} style={styles.dayLabel}>{label}</Text>)}
+        </View>
+        <ScrollView ref={calendarScroll} horizontal showsHorizontalScrollIndicator={false}
+          onContentSizeChange={() => calendarScroll.current?.scrollToEnd({ animated: false })}>
           {/* Week columns */}
           <View style={styles.weeksRow}>
             {weeks.map((week, wi) => (
@@ -86,8 +86,8 @@ export default function StreakCalendar({ workoutDates }: Props) {
               </View>
             ))}
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
       <View style={styles.legend}>
         <Text style={styles.legendLabel}>Less</Text>
         {[0, 1, 2, 3].map(n => (
@@ -101,21 +101,14 @@ export default function StreakCalendar({ workoutDates }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#fff',
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
+    borderTopWidth: 1,
+    borderTopColor: '#466457',
+    paddingTop: 14,
   },
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#1a1a1a',
+    color: c.paper,
     marginBottom: 12,
   },
   grid: {
@@ -128,7 +121,7 @@ const styles = StyleSheet.create({
   },
   dayLabel: {
     fontSize: 8,
-    color: '#999',
+    color: c.pale,
     height: DAY_SIZE + DAY_GAP,
     lineHeight: DAY_SIZE,
   },
@@ -158,6 +151,6 @@ const styles = StyleSheet.create({
   },
   legendLabel: {
     fontSize: 10,
-    color: '#999',
+    color: c.pale,
   },
 });
