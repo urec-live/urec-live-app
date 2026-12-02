@@ -1,6 +1,19 @@
 import api from './authAPI';
 
-export interface DayPlanItemDto {
+export interface PlanSetTarget {
+  reps?: number | null;
+  weightLbs?: number | null;
+}
+
+export interface CoachingTargets {
+  setTargets?: PlanSetTarget[] | null;
+  plannedSets?: number | null;
+  plannedReps?: number | null;
+  restSeconds?: number | null;
+  weightLbs?: number | null;
+}
+
+export interface DayPlanItemDto extends CoachingTargets {
   exerciseId?: number | null;
   exerciseName?: string | null;
   equipmentType?: string | null;
@@ -10,6 +23,7 @@ export interface DayPlanItemDto {
 }
 
 export interface DayPlanDto {
+  restSeconds?: number | null;
   dayOfWeek: number; // 1=Monday, 7=Sunday
   label?: string;
   items: DayPlanItemDto[];
@@ -20,7 +34,7 @@ export interface WorkoutPlanRequest {
   days: DayPlanDto[];
 }
 
-export interface DayPlanItemResponse {
+export interface DayPlanItemResponse extends CoachingTargets {
   exerciseId?: number | null;
   exerciseName?: string | null;
   equipmentType?: string | null;
@@ -31,6 +45,7 @@ export interface DayPlanItemResponse {
 }
 
 export interface DayPlanResponse {
+  restSeconds?: number | null;
   id: number;
   dayOfWeek: number;
   label: string | null;

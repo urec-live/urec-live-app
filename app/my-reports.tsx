@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -16,6 +17,15 @@ import { isAxiosError } from "axios";
 import { SEVERITY_DISPLAY, STATUS_DISPLAY, STATUS_STEPS, WITHDRAWN_DISPLAY } from "@/constants/issues";
 import { issueAPI, IssueReport, IssueStatus } from "@/services/issueAPI";
 import { toWithdrawErrorMessage } from "@/utils/issueErrors";
+
+const colors = {
+  background: "#F4F7F3",
+  ink: "#16392E",
+  muted: "#60756A",
+  green: "#22694F",
+  soft: "#E7EEE3",
+  border: "#DCE4DB",
+};
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, {
@@ -217,15 +227,23 @@ export default function MyReportsScreen() {
 
   return (
     <View style={styles.container}>
-      <Pressable onPress={goBack} style={styles.backButton}>
-        <Text style={styles.backText}>← Back</Text>
-      </Pressable>
-      <Text style={styles.title}>My Equipment Reports</Text>
-      <Text style={styles.subtitle}>{"Track the repair status of machines you've reported"}</Text>
+      <StatusBar style="dark" />
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={goBack}
+          style={styles.backButton}
+        >
+          <MaterialCommunityIcons name="chevron-left" size={30} color={colors.green} />
+        </Pressable>
+        <Text accessibilityRole="header" style={styles.title}>Equipment reports</Text>
+      </View>
+      <Text style={styles.subtitle}>Track repairs on machines you’ve reported.</Text>
 
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#4CAF50" accessibilityLabel="Loading reports" />
+          <ActivityIndicator size="large" color={colors.green} accessibilityLabel="Loading reports" />
         </View>
       ) : (
         <FlatList
@@ -240,8 +258,8 @@ export default function MyReportsScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => load(true)}
-              tintColor="#4CAF50"
-              colors={["#4CAF50"]}
+              tintColor={colors.green}
+              colors={[colors.green]}
             />
           }
           ListEmptyComponent={
@@ -252,12 +270,27 @@ export default function MyReportsScreen() {
                 <Text style={styles.emptyText}>Pull down to try again.</Text>
               </View>
             ) : (
-              <View style={styles.empty}>
-                <MaterialCommunityIcons name="clipboard-check-outline" size={48} color="#c8e6c9" />
-                <Text style={styles.emptyTitle}>No reports yet</Text>
-                <Text style={styles.emptyText}>
-                  {'If a machine isn\'t working right, open it and tap "Report a problem".'}
-                </Text>
+              <View style={styles.emptyContent}>
+                <View style={styles.emptyCard}>
+                  <View style={styles.emptyIcon}>
+                    <MaterialCommunityIcons name="clipboard-check-outline" size={34} color={colors.green} />
+                  </View>
+                  <Text accessibilityRole="header" style={styles.emptyCardTitle}>No reports yet</Text>
+                  <Text style={styles.emptyCardText}>
+                    If a machine isn’t working right, open it and tap “Report a problem”.
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.replace("/settings/gym")}
+                    style={styles.gymButton}
+                  >
+                    <Text style={styles.gymButtonText}>Back to my gym</Text>
+                  </Pressable>
+                </View>
+                <View style={styles.note}>
+                  <Text style={styles.noteTitle}>Keep track in one place</Text>
+                  <Text style={styles.noteText}>Your reported machines and their repair status will appear here.</Text>
+                </View>
               </View>
             )
           }
@@ -270,29 +303,14 @@ export default function MyReportsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: colors.background,
     paddingHorizontal: 20,
-    paddingTop: 25,
+    paddingTop: 2,
   },
-  backButton: {
-    marginBottom: 16,
-  },
-  backText: {
-    color: "#4CAF50",
-    fontWeight: "700",
-    fontSize: 16,
-  },
-  title: {
-    color: "#1a1a1a",
-    fontSize: 26,
-    fontWeight: "900",
-  },
-  subtitle: {
-    color: "#888",
-    fontSize: 14,
-    marginTop: 4,
-    marginBottom: 16,
-  },
+  header: { flexDirection: "row", alignItems: "center", gap: 8 },
+  backButton: { width: 28, minHeight: 44, justifyContent: "center" },
+  title: { flexShrink: 1, color: colors.ink, fontSize: 28, fontWeight: "700" },
+  subtitle: { marginTop: 12, marginBottom: 16, color: colors.muted, fontSize: 14, lineHeight: 20 },
   centered: {
     flex: 1,
     justifyContent: "center",
@@ -477,6 +495,59 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 8,
   },
+  emptyContent: { paddingTop: 72, gap: 24 },
+  emptyCard: {
+    alignItems: "center",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "#fff",
+    paddingHorizontal: 27,
+    paddingTop: 30,
+    paddingBottom: 23,
+  },
+  emptyIcon: {
+    width: 65,
+    height: 65,
+    borderRadius: 21,
+    backgroundColor: colors.soft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyCardTitle: {
+    marginTop: 29,
+    color: colors.ink,
+    fontSize: 24,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  emptyCardText: {
+    marginTop: 20,
+    color: colors.muted,
+    fontSize: 14,
+    lineHeight: 19,
+    textAlign: "center",
+  },
+  gymButton: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 48,
+    marginTop: 25,
+    padding: 10,
+    borderRadius: 14,
+    backgroundColor: colors.soft,
+  },
+  gymButtonText: { color: colors.green, fontSize: 14, fontWeight: "700", textAlign: "center" },
+  note: {
+    minHeight: 111,
+    padding: 17,
+    borderRadius: 20,
+    backgroundColor: colors.soft,
+    gap: 12,
+  },
+  noteTitle: { color: colors.ink, fontSize: 15, fontWeight: "700" },
+  noteText: { color: colors.muted, fontSize: 13, lineHeight: 18, maxWidth: 265 },
   empty: {
     alignItems: "center",
     paddingVertical: 60,

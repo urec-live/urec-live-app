@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { workoutColors as c } from "@/components/workout/palette";
 import { PersonalRecord } from "@/services/sessionAPI";
 
 interface PRListProps {
@@ -16,7 +17,7 @@ export default function PRList({ records, limit = 5 }: PRListProps) {
   if (displayed.length === 0) {
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>Personal Records</Text>
+        <Text accessibilityRole="header" style={styles.title}>Personal records</Text>
         <Text style={styles.empty}>Complete workouts with weights to see PRs</Text>
       </View>
     );
@@ -24,13 +25,14 @@ export default function PRList({ records, limit = 5 }: PRListProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Personal Records</Text>
+      <Text accessibilityRole="header" style={styles.title}>Personal records</Text>
       {displayed.map((pr, idx) => (
         <Pressable
           key={pr.exerciseName}
+          accessibilityRole="button"
           style={[styles.row, idx < displayed.length - 1 && styles.rowBorder]}
           onPress={() =>
-            router.push(`/progress/${encodeURIComponent(pr.exerciseName)}` as any)
+            router.push({ pathname: "/progress/[exercise]", params: { exercise: pr.exerciseName } })
           }
         >
           <View style={styles.rankBadge}>
@@ -43,7 +45,7 @@ export default function PRList({ records, limit = 5 }: PRListProps) {
             <Text style={styles.weight}>{pr.maxWeightLbs}</Text>
             <Text style={styles.weightUnit}>lbs</Text>
           </View>
-          <MaterialCommunityIcons name="chevron-right" size={20} color="#ccc" />
+          <MaterialCommunityIcons name="chevron-right" size={20} color={c.muted} />
         </Pressable>
       ))}
     </View>
@@ -52,43 +54,38 @@ export default function PRList({ records, limit = 5 }: PRListProps) {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: "#fff",
-    borderRadius: 14,
+    backgroundColor: c.paper,
+    borderRadius: 21,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
+    borderColor: c.line,
   },
   title: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#1a1a1a",
+    color: c.forest,
     marginBottom: 12,
   },
   empty: {
     fontSize: 14,
-    color: "#999",
-    textAlign: "center",
-    paddingVertical: 12,
+    color: c.muted,
+    paddingBottom: 4,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 49,
     paddingVertical: 10,
   },
   rowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
+    borderBottomColor: c.line,
   },
   rankBadge: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: "#E8F5E9",
+    borderRadius: 21,
+    backgroundColor: c.pale,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 12,
@@ -96,7 +93,7 @@ const styles = StyleSheet.create({
   rankText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#4CAF50",
+    color: c.green,
   },
   info: {
     flex: 1,
@@ -104,7 +101,7 @@ const styles = StyleSheet.create({
   exerciseName: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#1a1a1a",
+    color: c.forest,
   },
   weightSection: {
     flexDirection: "row",
@@ -114,12 +111,12 @@ const styles = StyleSheet.create({
   weight: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#4CAF50",
+    color: c.green,
   },
   weightUnit: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#888",
+    color: c.muted,
     marginLeft: 2,
   },
 });

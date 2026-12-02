@@ -215,6 +215,8 @@ describe("My Equipment Reports screen", () => {
     render(<MyReportsScreen />);
 
     expect(await screen.findByText("No reports yet")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Back to my gym" }));
+    expect(mockRouter.replace).toHaveBeenCalledWith("/settings/gym");
   });
 
   it("shows an error state when reports can't be loaded", async () => {
@@ -244,7 +246,7 @@ describe("My Equipment Reports screen", () => {
     render(<MyReportsScreen />);
     await screen.findByText("No reports yet");
 
-    fireEvent.press(screen.getByText("← Back"));
+    fireEvent.press(screen.getByRole("button", { name: "Back" }));
     expect(mockRouter.back).toHaveBeenCalled();
   });
 });

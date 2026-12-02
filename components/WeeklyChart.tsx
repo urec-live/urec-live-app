@@ -1,4 +1,5 @@
-import React from "react";
+import { useState } from "react";
+import { workoutColors as c } from "@/components/workout/palette";
 import { StyleSheet, Text, View } from "react-native";
 import { BarChart } from "react-native-gifted-charts";
 
@@ -9,16 +10,17 @@ interface WeeklyChartProps {
 }
 
 export default function WeeklyChart({ sessionsPerWeek, volumePerWeek, mode = "sessions" }: WeeklyChartProps) {
+  const [chartWidth, setChartWidth] = useState(0);
   const dataSource = mode === "volume" && volumePerWeek ? volumePerWeek : sessionsPerWeek;
 
   const entries = Object.entries(dataSource);
   if (entries.length === 0) {
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>
-          {mode === "volume" ? "Weekly Volume" : "Weekly Sessions"}
+        <Text accessibilityRole="header" style={styles.title}>
+          {mode === "volume" ? "Weekly volume" : "Weekly sessions"}
         </Text>
-        <Text style={styles.empty}>No data yet</Text>
+        <Text style={styles.empty}>No weekly data yet.</Text>
       </View>
     );
   }
@@ -34,61 +36,51 @@ export default function WeeklyChart({ sessionsPerWeek, volumePerWeek, mode = "se
     return {
       value: mode === "volume" ? Math.round(val) : val,
       label: `W${weekNum}`,
-      frontColor: "#4CAF50",
+      frontColor: c.green,
     };
   });
 
   const maxValue = Math.max(...barData.map((d) => d.value), 1);
+  const sections = Math.min(4, maxValue);
+  const plotWidth = chartWidth - 44;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>
-        {mode === "volume" ? "Weekly Volume (lbs)" : "Weekly Sessions"}
+      <Text accessibilityRole="header" style={styles.title}>
+        {mode === "volume" ? "Weekly volume (lbs)" : "Weekly sessions"}
       </Text>
-      <BarChart
-        data={barData}
-        barWidth={28}
-        spacing={12}
-        roundedTop
-        roundedBottom
-        noOfSections={4}
-        maxValue={maxValue * 1.2}
-        yAxisThickness={0}
-        xAxisThickness={1}
-        xAxisColor="#e0e0e0"
-        yAxisTextStyle={{ color: "#999", fontSize: 10 }}
-        xAxisLabelTextStyle={{ color: "#999", fontSize: 10 }}
-        hideRules
-        isAnimated
-        animationDuration={600}
-      />
+      <View style={styles.plot} onLayout={event => setChartWidth(event.nativeEvent.layout.width)}>
+        {chartWidth > 56 && (
+          <BarChart
+            data={barData}
+            height={146}
+            parentWidth={chartWidth}
+            width={plotWidth}
+            rulesLength={plotWidth}
+            xAxisLength={plotWidth}
+            yAxisLabelWidth={36}
+            barWidth={Math.min(26, plotWidth / barData.length * 0.62)}
+            adjustToWidth
+            disableScroll
+            roundedTop
+            noOfSections={sections}
+            maxValue={Math.ceil(maxValue / sections) * sections}
+            yAxisThickness={0}
+            xAxisThickness={1}
+            xAxisColor={c.line}
+            rulesColor={c.line}
+            yAxisTextStyle={{ color: c.muted, fontSize: 10 }}
+            xAxisLabelTextStyle={{ color: c.muted, fontSize: 10 }}
+          />
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: "#fff",
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  title: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#1a1a1a",
-    marginBottom: 12,
-  },
-  empty: {
-    fontSize: 14,
-    color: "#999",
-    textAlign: "center",
-    paddingVertical: 20,
-  },
+  container: { backgroundColor: c.paper, borderRadius: 21, padding: 16, borderWidth: 1, borderColor: c.line, gap: 12 },
+  plot: { overflow: "hidden" },
+  title: { color: c.forest, fontSize: 16, fontWeight: "700" },
+  empty: { color: c.muted, fontSize: 14 },
 });

@@ -62,7 +62,7 @@ describe("Machines for an exercise", () => {
     render(<ExerciseMachines />);
     await screen.findByText("Leg Press Machines");
     fireEvent.press(screen.getByLabelText("Go back"));
-    expect(mockRouter.replace).toHaveBeenCalledWith("/workout");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/workout/library");
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
@@ -70,7 +70,7 @@ describe("Machines for an exercise", () => {
     render(<ExerciseMachines />);
     await screen.findByText("Leg Press Machines");
     fireEvent.press(screen.getByLabelText("Go to workout library"));
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/workout");
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/workout/library");
   });
 
   it("shows out-of-order machines as unavailable, with no Start button", async () => {

@@ -94,7 +94,7 @@ export const machineAPI = {
   },
 
   getByExercise: async (exercise: string): Promise<MachineDto[]> => {
-    const response = await api.get(`/machines/exercise/${exercise}`);
+    const response = await api.get(`/machines/exercise/${encodeURIComponent(exercise)}`);
     return response.data;
   },
 

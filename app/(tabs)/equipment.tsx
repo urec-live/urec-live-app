@@ -265,18 +265,6 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
           <Text style={s.gym}>{gymName}</Text>
           <Text style={s.heading}>Explore your gym</Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/scan")}
-          style={s.scan}
-        >
-          <MaterialCommunityIcons
-            name="qrcode-scan"
-            size={18}
-            color="#216C50"
-          />
-          <Text style={s.link}>Scan QR</Text>
-        </Pressable>
       </View>
       <View style={s.search}>
         <MaterialCommunityIcons name="magnify" size={23} color="#687E70" />
@@ -603,16 +591,6 @@ const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", marginBottom: 14 },
   gym: { fontSize: 13, fontWeight: "600", color: "#62796B", marginBottom: 3 },
   heading: { fontSize: 26, fontWeight: "800", color: "#1D3828" },
-  scan: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#D4E2D8",
-    borderRadius: 10,
-    backgroundColor: "white",
-  },
   link: { fontSize: 13, color: "#216C50", fontWeight: "600" },
   search: {
     flexDirection: "row",
