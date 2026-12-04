@@ -1,0 +1,377 @@
+import { Image } from "expo-image";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { workoutColors as c } from "@/components/workout/palette";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+
+import { useCachedResource } from "@/hooks/useCachedResource";
+import { cacheKeys, fetchPlanCatalog, STALE_MS } from "@/services/cachedResources";
+import { Exercise } from "@/services/exerciseAPI";
+import { machineAPI } from "@/services/machineAPI";
+import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
+import { isSelectableExercise } from "@/utils/exerciseCatalog";
+import { exerciseMediaUrl } from "@/utils/exerciseMedia";
+
+type BundledDemo = { name: string; source: number };
+
+type VariationSetup = { label: string; names: string[]; demo?: BundledDemo };
+
+const chestPressSetups: VariationSetup[] = [
+  {
+    label: "Chest press machine",
+    names: ["machine chest press", "seated chest press", "chest press"],
+    demo: { name: "Machine Chest Press", source: require("@/assets/exercise-demos/chest-press-machine.gif") },
+  },
+  {
+    label: "Dumbbells + bench",
+    names: ["dumbbell bench press"],
+    demo: { name: "Dumbbell Bench Press", source: require("@/assets/exercise-demos/chest-press-dumbbell.gif") },
+  },
+  {
+    label: "Barbell + bench",
+    names: ["bench press"],
+    demo: { name: "Bench Press", source: require("@/assets/exercise-demos/chest-press-barbell.gif") },
+  },
+  { label: "Smith machine + bench", names: ["smith machine bench press", "smith machine chest press"] },
+  {
+    label: "Cable station",
+    names: ["standing cable chest press", "cable chest press"],
+    demo: { name: "Standing Cable Chest Press", source: require("@/assets/exercise-demos/chest-press-cable.gif") },
+  },
+];
+
+const inclinePressSetups: VariationSetup[] = [
+  {
+    label: "Barbell",
+    names: ["incline barbell press", "incline bench press", "incline press"],
+    demo: { name: "Incline Barbell Press", source: require("@/assets/exercise-demos/incline-press-barbell.gif") },
+  },
+  {
+    label: "Dumbbell",
+    names: ["incline dumbbell press", "dumbbell incline bench press"],
+    demo: { name: "Incline Dumbbell Press", source: require("@/assets/exercise-demos/incline-press-dumbbell.gif") },
+  },
+  {
+    label: "Smith machine",
+    names: ["incline smith machine press", "smith machine incline bench press"],
+    demo: { name: "Incline Smith Machine Press", source: require("@/assets/exercise-demos/incline-press-smith.gif") },
+  },
+  {
+    label: "Weight stack machine",
+    names: ["incline selectorized press", "incline chest press machine", "incline machine chest press", "incline chest press"],
+    demo: { name: "Incline Selectorized Press", source: require("@/assets/exercise-demos/incline-press-selectorized.gif") },
+  },
+  {
+    label: "Plate-loaded machine",
+    names: ["incline plate-loaded press", "plate-loaded incline chest press"],
+    demo: { name: "Incline Plate-Loaded Press", source: require("@/assets/exercise-demos/incline-press-plate-loaded.gif") },
+  },
+  {
+    label: "Cable",
+    names: ["incline cable press", "cable incline bench press"],
+    demo: { name: "Incline Cable Press", source: require("@/assets/exercise-demos/incline-press-cable.gif") },
+  },
+  {
+    label: "Kettlebell",
+    names: ["incline kettlebell press", "incline kettlebell bench press"],
+    demo: { name: "Incline Kettlebell Press", source: require("@/assets/exercise-demos/incline-press-kettlebell.gif") },
+  },
+  {
+    label: "Resistance band",
+    names: ["incline band press", "band incline chest press"],
+    demo: { name: "Incline Band Press", source: require("@/assets/exercise-demos/incline-press-band.gif") },
+  },
+];
+
+type Demo = {
+  name: string;
+  machineId?: number;
+  exercise?: Exercise;
+  bundled?: BundledDemo;
+};
+
+interface Props {
+  exercise: Exercise;
+  username?: string;
+  genericEquipmentName: string;
+  hasGym: boolean;
+}
+
+export default function EquipmentDemoGallery({ exercise, username, genericEquipmentName, hasGym }: Props) {
+  const router = useRouter();
+  const { name: exerciseName, custom: isCustomExercise } = exercise;
+  const normalizedName = exerciseName.trim().toLowerCase();
+  const setups = isCustomExercise ? undefined : variationSetups(normalizedName);
+  const catalog = useCachedResource<Exercise[]>(
+    setups && username ? cacheKeys.planCatalog(username) : null,
+    fetchPlanCatalog,
+    { staleTime: STALE_MS.catalog },
+  );
+  const { data, loading, error, refresh, revalidate } = useCachedResource(
+    hasGym && !isCustomExercise && !setups ? cacheKeys.machinesFor(exerciseName) : null,
+    () => machineAPI.getByExercise(exerciseName),
+    { live: true, staleTime: STALE_MS.live },
+  );
+  useFocusEffect(useCallback(() => { revalidate(); }, [revalidate]));
+
+  // Equipment records identify individual machines. Numbered copies share the same demo.
+  const equipmentTypes = new Map<string, { name: string; machineId: number }>();
+  for (const machine of data ?? []) {
+    const name = machine.name.trim().replace(/\s+#?\d+$/, "").replace(/\s+/g, " ");
+    const type = name.toLowerCase();
+    const existing = equipmentTypes.get(type);
+    if (!existing || machine.id < existing.machineId) {
+      equipmentTypes.set(type, { name, machineId: machine.id });
+    }
+  }
+
+  if (setups) {
+    const currentSetup = isSelectableExercise(exercise)
+      ? setups.find(({ names }) => names.includes(normalizedName))
+      : undefined;
+    const alternatives = buildVariationDemos(
+      setups.filter(setup => setup !== currentSetup),
+      exercise,
+      catalog.data ?? [],
+    );
+    const demos = currentSetup
+      ? [{ name: currentSetup.label, exercise, bundled: currentSetup.demo }, ...alternatives]
+      : alternatives;
+
+    return (
+      <View style={styles.section}>
+        <DemoCarousel
+          key={demos.map(demo => demo.name).join("|")}
+          demos={demos}
+          openDemo={demo => {
+            if (demo.exercise && demo.exercise.id !== exercise.id) {
+              router.push({ pathname: "/exercise/[id]", params: { id: demo.exercise.id } });
+            }
+          }}
+          currentExerciseId={exercise.id}
+        />
+        {catalog.loading && <ActivityIndicator accessibilityLabel="Loading variations" color={c.green} />}
+        {!!catalog.error && (
+          <Pressable accessibilityRole="button" onPress={() => void catalog.refresh()}>
+            <Text style={styles.retry}>Couldn’t load variations. Tap to retry.</Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  }
+
+  const demos: Demo[] = hasGym
+    ? Array.from(equipmentTypes.values())
+    : [{ name: genericEquipmentName }];
+
+  return (
+    <View style={styles.section}>
+      {loading && <ActivityIndicator accessibilityLabel="Loading equipment" color={c.green} />}
+      {!!error && (
+        <View style={styles.errorRow}>
+          <Text style={styles.status}>Couldn’t refresh linked equipment.</Text>
+          <Pressable accessibilityRole="button" onPress={() => void refresh()}>
+            <Text style={styles.retry}>Retry</Text>
+          </Pressable>
+        </View>
+      )}
+      {hasGym && !loading && !error && !demos.length && (
+        <Text style={styles.status}>No equipment at your gym is linked to this exercise.</Text>
+      )}
+      {!!demos.length && (
+        <DemoCarousel
+          key={JSON.stringify(demos)}
+          demos={demos}
+          openDemo={({ machineId }) => {
+            if (machineId !== undefined) {
+              router.push({ pathname: "/machine/[id]", params: { id: String(machineId) } });
+            }
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+function variationSetups(name: string): VariationSetup[] | undefined {
+  if (chestPressSetups.some(setup => setup.names.includes(name))) return chestPressSetups;
+  if (inclinePressSetups.some(setup => setup.names.includes(name))) return inclinePressSetups;
+}
+
+function buildVariationDemos(setups: VariationSetup[], exercise: Exercise, catalog: Exercise[]): Demo[] {
+  const byName = new Map(
+    catalog.filter(item => !item.custom && isSelectableExercise(item)).map(item => [item.name.trim().toLowerCase(), item] as const),
+  );
+  if (isSelectableExercise(exercise)) byName.set(exercise.name.trim().toLowerCase(), exercise);
+  return setups.flatMap(({ label, names, demo }) => {
+    const matches = names.flatMap(name => {
+      const match = byName.get(name);
+      return match ? [match] : [];
+    });
+    const variation = matches.find(item => item.id === exercise.id && exerciseMediaUrl(item.gifUrl))
+      ?? matches.find(item => exerciseMediaUrl(item.gifUrl))
+      ?? matches[0];
+    return variation || demo ? [{ name: label, exercise: variation, bundled: demo }] : [];
+  });
+}
+
+export function replacementDemos(exercise: Exercise, catalog: Exercise[]) {
+  const setup = chestPressSetups.find(({ names }) => names.includes(exercise.name.trim().toLowerCase()));
+  if (exercise.custom || !setup) return [];
+  return buildVariationDemos(chestPressSetups, exercise, catalog).filter(demo =>
+    demo.name !== setup.label && demo.exercise && (demo.bundled || exerciseMediaUrl(demo.exercise.gifUrl)));
+}
+
+export function ExerciseReplacementSheet({ name, demos, close, replace }: {
+  name: string;
+  demos: Demo[];
+  close: () => void;
+  replace: (exercise: Exercise) => void;
+}) {
+  return (
+    <WorkoutSheet title="Replace exercise" subtitle={name} close={close}>
+      <View style={styles.section}>
+        {demos.length > 1 && <Text style={styles.status}>Swipe to browse variations</Text>}
+        <DemoCarousel demos={demos} renderAction={({ exercise }) => exercise && (
+          <WorkoutSheetButton label="Replace" onPress={() => replace(exercise)} />
+        )} />
+      </View>
+    </WorkoutSheet>
+  );
+}
+
+function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction }: {
+  demos: Demo[];
+  openDemo?: (demo: Demo) => void;
+  renderAction?: (demo: Demo) => ReactNode;
+  currentExerciseId?: number;
+}) {
+  const { width } = useWindowDimensions();
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const pageWidth = measuredWidth || Math.max(1, width - 40);
+  const [activePage, setActivePage] = useState(0);
+  const paged = demos.length > 1;
+
+  return (
+    <View style={styles.carousel} onLayout={event => setMeasuredWidth(event.nativeEvent.layout.width)}>
+      <ScrollView
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        accessibilityLabel="Equipment demos"
+        scrollEventThrottle={32}
+        onScroll={event => {
+          const index = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
+          setActivePage(Math.max(0, Math.min(demos.length - 1, index)));
+        }}
+      >
+        {demos.map((demo, index) => {
+          const { name, machineId, exercise, bundled } = demo;
+          const canOpen = machineId !== undefined || (exercise && exercise.id !== currentExerciseId);
+          const title = (
+            <Text style={[styles.name, paged && styles.pagedName]}>{name}</Text>
+          );
+          return (
+            <View key={name} style={[styles.slide, { width: pageWidth }]}>
+              {!openDemo || !canOpen ? title : (
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={name}
+                  onPress={() => openDemo(demo)}
+                  style={styles.equipmentLink}
+                >
+                  {title}
+                  <MaterialCommunityIcons name="chevron-right" size={16} color={c.lime} />
+                </Pressable>
+              )}
+              {(exercise || bundled) ? <VariationMedia exercise={exercise} bundled={bundled} active={index === activePage} /> : <View style={styles.preview}>
+                <Text style={styles.gif}>GIF</Text>
+                <Text style={styles.placeholder}>GIF placeholder</Text>
+              </View>}
+            </View>
+          );
+        })}
+      </ScrollView>
+      {paged && (
+        <View pointerEvents="none" style={styles.indicators} accessible accessibilityLabel={`Demo ${activePage + 1} of ${demos.length}`}>
+          {demos.map(({ name }, index) => (
+            <View key={name} style={[styles.dot, index === activePage && styles.activeDot]} />
+          ))}
+        </View>
+      )}
+      {renderAction?.(demos[activePage] ?? demos[0])}
+    </View>
+  );
+}
+
+function VariationMedia({ exercise, bundled, active }: {
+  exercise?: Exercise;
+  bundled?: BundledDemo;
+  active: boolean;
+}) {
+  const uri = exerciseMediaUrl(exercise?.gifUrl);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [localFailed, setLocalFailed] = useState(false);
+  const remote = uri && failedUrl !== uri ? uri : null;
+  const local = bundled && !localFailed ? bundled.source : null;
+  const source = remote ?? local;
+  const name = remote ? exercise?.name : bundled?.name ?? exercise?.name;
+
+  return (
+    <>
+      <Text style={styles.variationName}>{name}</Text>
+      <View style={styles.variationMedia}>
+        {source !== null ? (
+          <Image
+            key={active ? "playing" : "still"}
+            source={typeof source === "string" ? { uri: source } : source}
+            style={StyleSheet.absoluteFill}
+            contentFit="contain"
+            autoplay={active}
+            accessibilityLabel={`${name} demonstration`}
+            onError={() => {
+              if (remote) setFailedUrl(remote);
+              else setLocalFailed(true);
+            }}
+          />
+        ) : uri || bundled ? (
+          <Pressable accessibilityRole="button" onPress={() => { setFailedUrl(null); setLocalFailed(false); }}>
+            <Text style={styles.placeholder}>Retry demonstration</Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.placeholder}>No demonstration available yet.</Text>
+        )}
+      </View>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: 8 },
+  variationName: { color: c.pale, fontSize: 13, marginTop: 4 },
+  variationMedia: {
+    width: "100%",
+    aspectRatio: 1.7,
+    marginTop: 12,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: "#24493C",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  carousel: { backgroundColor: c.forest, borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
+  slide: { minHeight: 220, padding: 18 },
+  equipmentLink: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: 32 },
+  name: { color: c.paper, fontSize: 16, fontWeight: "700", flexShrink: 1, paddingVertical: 2 },
+  pagedName: { maxWidth: "73%" },
+  preview: { flex: 1, minHeight: 144, alignItems: "center", justifyContent: "center", gap: 8, paddingTop: 16 },
+  gif: { color: c.lime, fontSize: 28, fontWeight: "800", letterSpacing: 3 },
+  placeholder: { color: c.pale, fontSize: 12 },
+  indicators: { position: "absolute", top: 25, right: 18, flexDirection: "row", alignItems: "center", gap: 4 },
+  dot: { width: 4, height: 5, borderRadius: 3, backgroundColor: c.line, opacity: 0.5 },
+  activeDot: { width: 15, backgroundColor: c.lime, opacity: 1 },
+  errorRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  status: { color: c.muted, fontSize: 13 },
+  retry: { color: c.green, fontSize: 13, fontWeight: "700", padding: 10 },
+});

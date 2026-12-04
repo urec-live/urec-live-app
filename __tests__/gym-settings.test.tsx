@@ -23,7 +23,7 @@ jest.mock("@/contexts/HelpRequestContext", () => ({
 jest.mock("@/services/gymAPI", () => ({
   gymAPI: { list: () => Promise.resolve([{ id: 1, name: "UREC" }]) },
 }));
-jest.mock("expo-router", () => ({ Link: ({ children }: any) => children }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ canGoBack: () => false, replace: jest.fn() }) }));
 describe("Optional gym Settings", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -34,9 +34,10 @@ describe("Optional gym Settings", () => {
   });
   it("requires explicit confirmation before connecting", async () => {
     render(<GymSettings />);
-    fireEvent.press(await screen.findByText("UREC"));
+    fireEvent.press(await screen.findByRole("button", { name: "Connect to UREC" }));
     expect(mockChange).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByText("Confirm change"));
+    expect(screen.queryByRole("button", { name: "Connect to UREC" })).toBeNull();
+    fireEvent.press(screen.getByText("Confirm"));
     await waitFor(() => expect(mockChange).toHaveBeenCalledWith(1));
   });
   it.each(["workout", "help"])(
@@ -45,8 +46,8 @@ describe("Optional gym Settings", () => {
       if (kind === "workout") mockSession = {};
       else mockHelp = {};
       render(<GymSettings />);
-      fireEvent.press(await screen.findByText("UREC"));
-      expect(screen.queryByText("Confirm change")).toBeNull();
+      fireEvent.press(await screen.findByRole("button", { name: "Connect to UREC" }));
+      expect(screen.queryByText("Confirm")).toBeNull();
       expect(mockChange).not.toHaveBeenCalled();
     },
   );
@@ -56,7 +57,8 @@ describe("Optional gym Settings", () => {
     render(<GymSettings />);
     await act(async () => {});
     fireEvent.press(screen.getByText("Disconnect from gym"));
-    fireEvent.press(screen.getByText("Confirm change"));
+    expect(screen.queryByRole("button", { name: "Disconnect from gym" })).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(mockChange).toHaveBeenCalledWith(null));
     expect(await screen.findByText(/Could not change your gym/)).toBeTruthy();
   });

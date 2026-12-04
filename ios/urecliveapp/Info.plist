@@ -55,8 +55,10 @@
     </dict>
     <key>NSCameraUsageDescription</key>
     <string>UREC Live needs the camera so you can take photos to share in chat.</string>
+    <key>UIBackgroundModes</key>
+    <array><string>audio</string></array>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your microphone</string>
+    <string>Speak to Matt during a guided workout.</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>UREC Live needs your photos so you can share them in chat.</string>
     <key>NSUserActivityTypes</key>

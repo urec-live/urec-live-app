@@ -1,7 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import CallStaffCard from "@/components/CallStaffCard";
 import MachineIssueBanner from "@/components/MachineIssueBanner";
 import { isOutOfOrder, OUT_OF_ORDER_COLOR, OUT_OF_ORDER_ICON } from "@/constants/machineStatus";
@@ -10,6 +11,7 @@ import { cacheKeys, STALE_MS } from "@/services/cachedResources";
 import { issueAPI, MachineIssueStatus } from "@/services/issueAPI";
 import { machineAPI, Exercise, MachineDto } from "@/services/machineAPI";
 import { patchCachedMachine, peekCached } from "@/services/resourceCache";
+import { exerciseMediaUrl } from "@/utils/exerciseMedia";
 
 /** The machine as the Equipment tab last saw it, so the page shows it before its own fetch returns */
 const machineFromList = (id: number) =>
@@ -39,6 +41,11 @@ export default function MachineDetails() {
   // Wait for the exercises too, so Call staff knows the exercise when the machine has just one
   const loading = machineLoading || (machine?.exerciseNames === undefined && exercisesLoading);
 
+  useFocusEffect(useCallback(() => {
+    const entry = StatusBar.pushStackEntry({ barStyle: "dark-content" });
+    return () => StatusBar.popStackEntry(entry);
+  }, []));
+
   // Refetch on focus so the banner shows up right after the member files a report
   useFocusEffect(
     useCallback(() => {
@@ -65,13 +72,10 @@ export default function MachineDetails() {
     }
   }, [error, machine, router]);
 
-  const handleAction = async (action: string) => {
+  const endSession = async () => {
     if (!machine) return;
 
-    let newStatus = "";
-    if (action === "checkin") newStatus = "In Use";
-    if (action === "end") newStatus = "Available";
-
+    const newStatus = "Available";
     try {
       setUpdating(true);
       // Updates this page and every saved list that shows the machine
@@ -88,7 +92,7 @@ export default function MachineDetails() {
   if (loading) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color="#4CAF50" />
+        <ActivityIndicator size="large" color="#216C50" />
         <Text style={styles.loadingText}>Loading machine details...</Text>
       </View>
     );
@@ -105,181 +109,225 @@ export default function MachineDetails() {
     );
   }
 
+  const exercises = fetchedExercises ?? [];
   const status = machine.status;
   const statusLower = status.toLowerCase();
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-        <Text style={styles.backText}>← Back</Text>
-      </TouchableOpacity>
-
-      <Text style={styles.title}>{machine.name}</Text>
-      <Text style={[styles.status, { color: getStatusColor(status) }]}>
-        {status.toUpperCase()}
-      </Text>
+      <View style={styles.header}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
+          <MaterialCommunityIcons name="chevron-left" size={28} color="#216C50" />
+        </TouchableOpacity>
+        <Text accessibilityRole="header" style={styles.title}>{machine.name}</Text>
+      </View>
 
       {issue && <MachineIssueBanner issue={issue} />}
 
-      {/* Near the top: the workout tracker overlay covers the bottom of the screen */}
-      <CallStaffCard
-        equipmentId={machine.id}
-        exerciseName={exerciseNames.length === 1 ? exerciseNames[0] : undefined}
-      />
-
-      {isOutOfOrder(status) ? (
+      {isOutOfOrder(status) && (
         <View style={styles.outOfOrderNotice}>
           <MaterialCommunityIcons name={OUT_OF_ORDER_ICON} size={18} color={OUT_OF_ORDER_COLOR} />
-          <Text style={styles.outOfOrderText}>
-            Staff have taken this machine out of service, so check-in is unavailable.
-          </Text>
+          <Text style={styles.outOfOrderText}>Staff have taken this machine out of service.</Text>
         </View>
-      ) : (
-        <TouchableOpacity style={styles.scanButton} onPress={() => router.push("/scan")}>
-          <Text style={styles.scanButtonText}>Scan QR to Check In</Text>
+      )}
+
+      <View style={styles.exerciseSection}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Exercises</Text>
+        {muscleGroups.length > 0 && (
+          <Text style={styles.muscleGroups}>{muscleGroups.join(" · ")}</Text>
+        )}
+        {exercises.length > 1 && <Text style={styles.muscleGroups}>Swipe to browse exercises</Text>}
+        {!!exercises.length && (
+          <ExerciseDemos
+            key={machine.id}
+            exercises={exercises}
+            openExercise={(id) => router.push({ pathname: "/exercise/[id]", params: { id } })}
+          />
+        )}
+        {exercisesLoading && !exercises.length && (
+          <ActivityIndicator accessibilityLabel="Loading exercises" color="#216C50" />
+        )}
+        {!!exercisesError && (
+          <TouchableOpacity accessibilityRole="button" onPress={() => void refreshExercises()}>
+            <Text style={styles.retryText}>Couldn’t load exercises. Tap to retry.</Text>
+          </TouchableOpacity>
+        )}
+        {!!exercisesError && !exercises.length && exerciseNames.length > 0 && (
+          <Text style={styles.muscleGroups}>{exerciseNames.join(" · ")}</Text>
+        )}
+        {!exercisesLoading && !exercisesError && !exercises.length && (
+          <Text style={styles.muscleGroups}>No exercises are linked to this equipment yet.</Text>
+        )}
+      </View>
+
+      {statusLower === "in use" && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="End session"
+          style={[styles.button, updating && styles.buttonDisabled]}
+          onPress={endSession}
+          disabled={updating}
+        >
+          {updating ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>End session</Text>
+          )}
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity
-        style={styles.reportButton}
-        onPress={() =>
-          router.push({ pathname: "/report-issue", params: { id: String(machine.id) } })
-        }
-      >
-        <MaterialCommunityIcons name="alert-circle-outline" size={18} color="#D32F2F" />
-        <Text style={styles.reportButtonText}>Report a problem</Text>
-      </TouchableOpacity>
-
-      {exerciseNames.length > 0 && (
-        <View style={styles.exercisesContainer}>
-          <Text style={styles.muscleGroupTitle}>MUSCLE GROUPS</Text>
-          <Text style={styles.muscleGroupText}>
-            {muscleGroups.join(", ")}
-          </Text>
-
-          <Text style={styles.relatedExercisesTitle}>EXERCISES</Text>
-          {exerciseNames.map((name) => {
-            const exercise = fetchedExercises?.find((item) => item.name === name);
-            return exercise ? (
-              <TouchableOpacity
-                key={exercise.id}
-                accessibilityRole="link"
-                accessibilityLabel={`View ${name}`}
-                style={styles.exerciseLink}
-                onPress={() => router.push({ pathname: "/exercise/[id]", params: { id: exercise.id } })}
-              >
-                <Text style={styles.exerciseLinkText}>{name}</Text>
-                <MaterialCommunityIcons name="chevron-right" size={21} color="#216C50" />
-              </TouchableOpacity>
-            ) : <Text key={name} style={styles.relatedExercisesText}>{name}</Text>;
-          })}
-          {exercisesLoading && <ActivityIndicator color="#216C50" style={{ marginTop: 8 }} />}
-          {!!exercisesError && (
-            <TouchableOpacity accessibilityRole="button" onPress={() => void refreshExercises()}>
-              <Text style={styles.exerciseLinkText}>Couldn’t load exercise links. Tap to retry.</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-
-      <View style={styles.buttons}>
-        {statusLower === "in use" && (
-          <TouchableOpacity
-            style={[styles.button, styles.goldButton, updating && styles.buttonDisabled]}
-            onPress={() => handleAction("end")}
-            disabled={updating}
-          >
-            {updating ? (
-              <ActivityIndicator color="#000" />
-            ) : (
-              <Text style={styles.buttonText}>END SESSION</Text>
-            )}
-          </TouchableOpacity>
-        )}
+      <View style={styles.supportActions}>
+        <CallStaffCard
+          equipmentId={machine.id}
+          exerciseName={exerciseNames.length === 1 ? exerciseNames[0] : undefined}
+        />
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.reportButton}
+          onPress={() =>
+            router.push({ pathname: "/report-issue", params: { id: String(machine.id) } })
+          }
+        >
+          <MaterialCommunityIcons name="alert-circle-outline" size={17} color="#216C50" />
+          <Text style={styles.reportButtonText}>Report a problem</Text>
+        </TouchableOpacity>
       </View>
     </ScrollView>
   );
 }
 
-const getStatusColor = (status: string) => {
-  const statusLower = status.toLowerCase();
-  switch (statusLower) {
-    case "available":
-      return "#4CAF50";
-    case "in use":
-      return "#FF5722";
-    case "out of order":
-      return OUT_OF_ORDER_COLOR;
-    default:
-      return "#999";
-  }
-};
+function ExerciseDemos({ exercises, openExercise }: {
+  exercises: Exercise[];
+  openExercise: (id: number) => void;
+}) {
+  const { width: windowWidth } = useWindowDimensions();
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const pageWidth = measuredWidth || Math.max(1, windowWidth - 36);
+
+  return (
+    <View onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}>
+      <FlatList
+        horizontal
+        pagingEnabled
+        data={exercises}
+        keyExtractor={(exercise) => String(exercise.id)}
+        showsHorizontalScrollIndicator={false}
+        accessibilityLabel="Exercise demonstrations"
+        renderItem={({ item, index }) => (
+          <View style={{ width: pageWidth }}>
+            <ExerciseDemo
+              exercise={item}
+              position={exercises.length > 1 ? `${index + 1} / ${exercises.length}` : undefined}
+              onPress={() => openExercise(item.id)}
+            />
+          </View>
+        )}
+      />
+    </View>
+  );
+}
+
+function ExerciseDemo({ exercise, position, onPress }: {
+  exercise: Exercise;
+  position?: string;
+  onPress: () => void;
+}) {
+  const mediaUrl = exerciseMediaUrl(exercise.gifUrl);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  return (
+    <View style={styles.demoCard}>
+      <View style={styles.demoMedia}>
+        {mediaUrl && failedUrl !== mediaUrl ? (
+          <Image
+            source={{ uri: mediaUrl }}
+            style={StyleSheet.absoluteFill}
+            contentFit="contain"
+            accessibilityLabel={`${exercise.name} demonstration`}
+            onError={() => setFailedUrl(mediaUrl)}
+          />
+        ) : mediaUrl ? (
+          <TouchableOpacity accessibilityRole="button" onPress={() => setFailedUrl(null)}>
+            <Text style={styles.retryText}>Retry demonstration</Text>
+          </TouchableOpacity>
+        ) : (
+          <Text style={styles.muscleGroups}>No demonstration available yet.</Text>
+        )}
+        {position && <Text style={styles.position}>{position}</Text>}
+      </View>
+      <TouchableOpacity
+        accessibilityRole="link"
+        accessibilityLabel={`View ${exercise.name}`}
+        style={styles.exerciseLink}
+        onPress={onPress}
+      >
+        <Text style={styles.exerciseName}>{exercise.name}</Text>
+        <MaterialCommunityIcons name="chevron-right" size={22} color="#216C50" />
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f5f5f5",
-    padding: 25,
+    backgroundColor: "#FAFCFA",
+    padding: 18,
   },
   scroll: {
     flex: 1,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: "#FAFCFA",
   },
   scrollContent: {
-    flexGrow: 1,
-    padding: 25,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 36,
+    gap: 16,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   backButton: {
-    marginBottom: 20,
-  },
-  backText: {
-    color: "#4CAF50",
-    fontWeight: "700",
-    fontSize: 16,
-  },
-  title: {
-    color: "#1a1a1a",
-    fontSize: 28,
-    fontWeight: "900",
-    textAlign: "center",
-    marginBottom: 10,
-  },
-  status: {
-    textAlign: "center",
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 40,
-  },
-  buttons: {
-    alignItems: "center",
-  },
-  button: {
-    width: "70%",
-    paddingVertical: 15,
-    borderRadius: 35,
-    marginBottom: 15,
+    width: 48,
+    minHeight: 48,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
+    backgroundColor: "#E7EFE4",
   },
-  goldButton: {
-    backgroundColor: "#4CAF50",
+  title: {
+    flex: 1,
+    color: "#1D3828",
+    fontSize: 26,
+    fontWeight: "800",
+  },
+  button: {
+    backgroundColor: "#216C50",
+    minHeight: 48,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   buttonText: {
-    color: "#ffffff",
-    fontWeight: "800",
-    fontSize: 16,
-    letterSpacing: 1,
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 15,
   },
   centered: {
     justifyContent: "center",
     alignItems: "center",
   },
   loadingText: {
-    color: "#4CAF50",
+    color: "#216C50",
     fontSize: 16,
     marginTop: 10,
   },
@@ -291,82 +339,44 @@ const styles = StyleSheet.create({
   buttonDisabled: {
     opacity: 0.5,
   },
-  exercise: {
-    color: "#666",
-    fontSize: 16,
-    textAlign: "center",
-    marginBottom: 30,
-  },
-  exercisesContainer: {
-    backgroundColor: "#ffffff",
-    borderRadius: 12,
-    padding: 20,
-    marginBottom: 30,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+  exerciseSection: { gap: 10 },
+  sectionTitle: { fontSize: 20, fontWeight: "800", color: "#1D3828" },
+  muscleGroups: { fontSize: 14, color: "#526A5C" },
+  demoCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: "#D4E2D8",
+    overflow: "hidden",
   },
-  muscleGroupTitle: {
+  demoMedia: {
+    aspectRatio: 1.35,
+    backgroundColor: "#F0F5EF",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 16,
+  },
+  position: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    backgroundColor: "#FFF",
+    borderRadius: 12,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    color: "#216C50",
     fontSize: 12,
     fontWeight: "700",
-    color: "#666",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 4,
-  },
-  muscleGroupText: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#4CAF50",
-    marginBottom: 16,
-  },
-  relatedExercisesTitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#666",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 4,
   },
   exerciseLink: {
+    minHeight: 52,
+    padding: 14,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E1E7E3",
+    gap: 10,
   },
-  exerciseLinkText: {
-    flex: 1,
-    color: "#216C50",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  relatedExercisesText: {
-    fontSize: 14,
-    color: "#1a1a1a",
-    lineHeight: 20,
-  },
-  scanButton: {
-    backgroundColor: "#4CAF50",
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderWidth: 2,
-    borderColor: "#2e7d32",
-    marginBottom: 12,
-    alignItems: "center",
-  },
-  scanButtonText: {
-    color: "#ffffff",
-    fontWeight: "900",
-    fontSize: 14,
-  },
+  exerciseName: { flex: 1, color: "#1D3828", fontSize: 16, fontWeight: "700" },
+  retryText: { color: "#216C50", fontSize: 14, fontWeight: "600", paddingVertical: 8 },
   outOfOrderNotice: {
     flexDirection: "row",
     alignItems: "center",
@@ -375,7 +385,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    marginBottom: 12,
   },
   outOfOrderText: {
     flex: 1,
@@ -383,21 +392,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
+  supportActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    gap: 8,
+  },
   reportButton: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
     gap: 6,
-    backgroundColor: "#ffffff",
-    borderRadius: 10,
-    paddingVertical: 11,
-    borderWidth: 1.5,
-    borderColor: "#F5C2C0",
-    marginBottom: 20,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: "#E7EFE4",
+    maxWidth: "100%",
   },
   reportButtonText: {
-    color: "#D32F2F",
-    fontWeight: "800",
-    fontSize: 14,
+    flexShrink: 1,
+    color: "#216C50",
+    fontWeight: "600",
+    fontSize: 13,
   },
 });

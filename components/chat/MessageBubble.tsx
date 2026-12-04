@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { workoutColors as c } from "@/components/workout/palette";
 import type { SendStatus } from "@/hooks/useChatMessages";
 import type { ChatMessageResponse } from "@/services/messagingAPI";
 
@@ -47,9 +48,10 @@ export default function MessageBubble({
   const isMe = message.senderUsername === me;
   const kind = message.kind ?? "TEXT";
   const hidden = isHidden(message);
+  const communityBubble = showSender && (isMe ? styles.communityMine : styles.communityIncoming);
   const sender = showSender && !isMe && (
     <Pressable onPress={() => onPressSender?.(message.senderUsername)}>
-      <Text style={styles.senderName}>{message.senderUsername}</Text>
+      <Text style={[styles.senderName, styles.communitySender]}>{message.senderUsername}</Text>
     </Pressable>
   );
 
@@ -87,13 +89,13 @@ export default function MessageBubble({
     );
   } else if (kind === "IMAGE") {
     body = (
-      <PhotoContent message={message} isMe={isMe} sender={sender} localUri={localUri} progress={progress} />
+      <PhotoContent message={message} isMe={isMe} sender={sender} localUri={localUri} progress={progress} community={showSender} />
     );
   } else {
     body = (
-      <View style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleThem]}>
+      <View style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleThem, communityBubble]}>
         {sender}
-        <Text style={[styles.messageText, isMe ? styles.messageTextMe : styles.messageTextThem]}>
+        <Text style={[styles.messageText, isMe ? styles.messageTextMe : styles.messageTextThem, !isMe && showSender && styles.communityText]}>
           {message.content}
         </Text>
       </View>
@@ -148,12 +150,14 @@ function PhotoContent({
   message,
   isMe,
   sender,
+  community,
   localUri,
   progress,
 }: {
   message: ChatMessageResponse;
   isMe: boolean;
   sender: React.ReactNode;
+  community: boolean;
   localUri?: string;
   progress?: number;
 }) {
@@ -168,7 +172,7 @@ function PhotoContent({
   const percent = progress === undefined ? undefined : Math.round(progress * 100);
 
   return (
-    <View style={[caption ? [styles.photoBubble, isMe ? styles.bubbleMe : styles.bubbleThem] : null]}>
+    <View style={[caption ? [styles.photoBubble, isMe ? styles.bubbleMe : styles.bubbleThem, community && (isMe ? styles.communityMine : styles.communityIncoming)] : null]}>
       {sender}
       <View style={[size, styles.photo]}>
         {!url || broken ? (
@@ -195,7 +199,7 @@ function PhotoContent({
         )}
       </View>
       {caption ? (
-        <Text style={[styles.messageText, styles.caption, isMe ? styles.messageTextMe : styles.messageTextThem]}>
+        <Text style={[styles.messageText, styles.caption, isMe ? styles.messageTextMe : styles.messageTextThem, community && !isMe && styles.communityText]}>
           {caption}
         </Text>
       ) : null}
@@ -224,6 +228,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#e8e8e8",
   },
+  communityMine: { backgroundColor: c.forest },
+  communityIncoming: { backgroundColor: c.paper, borderColor: c.line },
+  communitySender: { color: c.green },
+  communityText: { color: c.forest },
   placeholder: {
     backgroundColor: "#f5f5f5",
     borderWidth: 1,

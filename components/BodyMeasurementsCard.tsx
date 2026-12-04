@@ -1,18 +1,32 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
+import { ProgressButton, ProgressSegments } from "@/components/profile/ProgressControls";
+import { workoutColors as c } from "@/components/workout/palette";
 import { useBodyMeasurements } from "@/hooks/useBodyMeasurements";
 import { BodyMeasurements, saveMeasurements, validateMeasurements } from "@/services/bodyMeasurements";
 
-export default function BodyMeasurementsCard({ username }: { username: string }) {
+export default function BodyMeasurementsCard({ username, hideTitle = false }: { username: string; hideTitle?: boolean }) {
   const { data, loading, error, refresh } = useBodyMeasurements(username);
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>Body measurements</Text>
-      <Text style={styles.description}>Your weight helps estimate calories burned. Height is saved for future calculations. Each save records today’s weight for your progress chart.</Text>
-      {loading ? <ActivityIndicator accessibilityLabel="Loading measurements" color="#216C50" />
-        : error && !data ? <><Text accessibilityRole="alert" style={styles.error}>Couldn’t load your measurements.</Text><Pressable accessibilityRole="button" onPress={refresh} style={styles.button}><Text style={styles.buttonText}>Try again</Text></Pressable></>
-        : data ? <MeasurementsForm key={username} username={username} initial={data} /> : null}
-      <Text style={styles.footnote}>Optional · Saved for your account on this device only.</Text>
+    <View style={styles.content}>
+      {!hideTitle && <Text style={styles.title}>Body measurements</Text>}
+      <View style={styles.notice}>
+        <Text style={styles.title}>Optional, and personal to you</Text>
+        <Text style={styles.description}>Weight helps estimate calories burned. Height is saved for future calculations.</Text>
+      </View>
+      {data ? <MeasurementsForm key={username} username={username} initial={data} />
+        : loading ? <ActivityIndicator accessibilityLabel="Loading measurements" color={c.green} />
+        : error ? (
+          <View style={styles.feedback}>
+            <Text accessibilityRole="alert" style={styles.error}>Couldn’t load your measurements.</Text>
+            <ProgressButton label="Try again" onPress={refresh} />
+          </View>
+        ) : null}
+      <View style={styles.privacy}>
+        <MaterialCommunityIcons name="lock-outline" size={17} color={c.muted} />
+        <Text style={styles.description}>Saved for your account on this device only.</Text>
+      </View>
     </View>
   );
 }
@@ -41,6 +55,7 @@ function MeasurementsForm({ username, initial }: { username: string; initial: Bo
   };
   const save = async () => {
     if (saving) return;
+    Keyboard.dismiss();
     const w = parse(weight), h = parse(height);
     const value = { weightKg: w == null ? null : w * (weightUnit === "lb" ? 0.45359237 : 1), heightCm: h == null ? null : h * (heightUnit === "in" ? 2.54 : 1) };
     const validation = validateMeasurements(value);
@@ -53,38 +68,68 @@ function MeasurementsForm({ username, initial }: { username: string; initial: Bo
   return (
     <>
       <View style={styles.fields}>
-        <View style={styles.field}>
-          <Text style={styles.label}>Weight ({weightUnit})</Text>
-          <TextInput accessibilityLabel={`Weight (${weightUnit})`} value={weight} onChangeText={value => edit(setWeight, value)} keyboardType="decimal-pad" editable={!saving} placeholder={weightUnit === "kg" ? "e.g. 70" : "e.g. 154"} placeholderTextColor="#839088" style={styles.input} />
-          <Pressable accessibilityRole="button" disabled={saving} onPress={() => switchUnit("weight")} style={styles.unit}><Text style={styles.unitText}>Use {weightUnit === "kg" ? "lb" : "kg"}</Text></Pressable>
-        </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>Height ({heightUnit})</Text>
-          <TextInput accessibilityLabel={`Height (${heightUnit})`} value={height} onChangeText={value => edit(setHeight, value)} keyboardType="decimal-pad" editable={!saving} placeholder={heightUnit === "cm" ? "e.g. 175" : "e.g. 69"} placeholderTextColor="#839088" style={styles.input} />
-          <Pressable accessibilityRole="button" disabled={saving} onPress={() => switchUnit("height")} style={styles.unit}><Text style={styles.unitText}>Use {heightUnit === "cm" ? "in" : "cm"}</Text></Pressable>
-        </View>
+        <MeasurementField label="Weight" value={weight} unit={weightUnit} units={["kg", "lb"]}
+          placeholder={weightUnit === "kg" ? "e.g. 70" : "e.g. 154"} disabled={saving}
+          onEdit={value => edit(setWeight, value)} onSwitch={() => switchUnit("weight")} />
+        <MeasurementField label="Height" value={height} unit={heightUnit} units={["cm", "in"]}
+          placeholder={heightUnit === "cm" ? "e.g. 175" : "e.g. 69"} disabled={saving}
+          onEdit={value => edit(setHeight, value)} onSwitch={() => switchUnit("height")} />
       </View>
+      <ProgressButton label={saving ? "Saving…" : "Save measurements"} disabled={saving} onPress={() => void save()} />
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       {!!message && <Text accessibilityLiveRegion="polite" style={styles.success}>{message}</Text>}
-      <Pressable accessibilityRole="button" accessibilityState={{ disabled: saving }} disabled={saving} onPress={save} style={[styles.button, saving && { opacity: 0.6 }]}><Text style={styles.buttonText}>{saving ? "Saving…" : "Save measurements"}</Text></Pressable>
-      <Text style={styles.footnote}>Clear a field and save to remove that measurement. Dated weigh-ins stay in your progress history.</Text>
+      <Text style={styles.description}>Each save records today’s weight. Saving again on the same day updates that entry.</Text>
+      <Text style={styles.description}>Clear a field and save to remove that measurement. Dated weigh-ins remain in your progress history.</Text>
     </>
   );
 }
 
+function MeasurementField({ label, value, unit, units, placeholder, disabled, onEdit, onSwitch }: {
+  label: string;
+  value: string;
+  unit: string;
+  units: readonly string[];
+  placeholder: string;
+  disabled: boolean;
+  onEdit: (value: string) => void;
+  onSwitch: () => void;
+}) {
+  return (
+    <View style={styles.field}>
+      <View style={styles.fieldHeader}>
+        <Text style={styles.label}>{label}</Text>
+        <View style={styles.unitControl}>
+          <ProgressSegments options={units.map(option => ({ label: option, value: option, accessibilityLabel: `Use ${option}` }))}
+            value={unit} onChange={option => { if (option !== unit) onSwitch(); }} disabled={disabled} filled />
+        </View>
+      </View>
+      <View style={styles.inputBox}>
+        <TextInput accessibilityLabel={`${label} (${unit})`} value={value} onChangeText={onEdit}
+          keyboardType="decimal-pad" editable={!disabled} placeholder={placeholder} placeholderTextColor={c.muted}
+          style={[styles.input, !value && styles.inputEmpty]} />
+        <Text style={styles.suffix} accessible={false}>{unit}</Text>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: { backgroundColor: "#FFF", borderRadius: 18, borderWidth: 1, borderColor: "#E1E7E3", padding: 18, marginBottom: 20 },
-  title: { color: "#192D23", fontSize: 20, fontWeight: "800" },
-  description: { color: "#65756C", fontSize: 13, lineHeight: 19, marginTop: 7, marginBottom: 16 },
-  fields: { flexDirection: "row", gap: 14 },
-  field: { flex: 1 },
-  label: { fontSize: 13, fontWeight: "700", color: "#263C30", marginBottom: 7 },
-  input: { minHeight: 48, borderWidth: 1, borderColor: "#B9CEC1", borderRadius: 10, paddingHorizontal: 12, fontSize: 17, color: "#192D23", backgroundColor: "#F8FBF9" },
-  unit: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 3 },
-  unitText: { color: "#216C50", fontSize: 12, fontWeight: "600" },
-  button: { backgroundColor: "#216C50", borderRadius: 11, minHeight: 46, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
-  buttonText: { color: "#FFF", fontSize: 14, fontWeight: "700" },
-  error: { color: "#B3261E", fontSize: 13, lineHeight: 19, marginBottom: 10 },
-  success: { color: "#216C50", fontSize: 13, marginBottom: 10 },
-  footnote: { color: "#65756C", fontSize: 11, lineHeight: 16, marginTop: 10 },
+  content: { gap: 24 },
+  notice: { backgroundColor: c.pale, borderRadius: 21, padding: 16, gap: 10 },
+  title: { color: c.forest, fontSize: 16, fontWeight: "700" },
+  description: { flexShrink: 1, color: c.muted, fontSize: 13, lineHeight: 19 },
+  fields: { backgroundColor: c.paper, borderRadius: 21, borderWidth: 1, borderColor: c.line, padding: 17, gap: 20 },
+  field: { gap: 14 },
+  fieldHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  label: { fontSize: 15, fontWeight: "700", color: c.forest },
+  unitControl: { width: 108 },
+  inputBox: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#B4C7B6",
+    borderRadius: 12, paddingRight: 23, backgroundColor: c.canvas },
+  input: { flex: 1, minHeight: 47, paddingHorizontal: 14, paddingVertical: 10, fontSize: 24, color: c.forest },
+  inputEmpty: { fontSize: 16 },
+  suffix: { color: c.muted, fontSize: 13, fontWeight: "600" },
+  feedback: { gap: 10 },
+  error: { color: "#B3261E", fontSize: 13, lineHeight: 19 },
+  success: { color: c.green, fontSize: 13 },
+  privacy: { flexDirection: "row", gap: 8, alignItems: "center", marginTop: 5 },
 });

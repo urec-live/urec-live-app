@@ -66,5 +66,14 @@ target 'urecliveapp' do
       :mac_catalyst_enabled => false,
       :ccache_enabled => ccache_enabled?(podfile_properties),
     )
+    # Xcode 27 rejects simulator targets below the app's supported minimum.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |configuration|
+        min = configuration.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if min && Gem::Version.new(min) < Gem::Version.new('15.1')
+          configuration.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        end
+      end
+    end
   end
 end

@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, render, screen } from "@testing-library/react-native";
 import React from "react";
 
 import RootLayout from "@/app/_layout";
@@ -9,6 +10,7 @@ let mockGym: { id: number; name: string } | null = null;
 let mockGymLoading = false;
 let mockPathname = "/";
 const mockLiveUpdates = jest.fn();
+const mockNavigate = jest.fn();
 
 const passThrough = ({ children }: { children?: React.ReactNode }) => <>{children}</>;
 
@@ -25,6 +27,7 @@ jest.mock("expo-router", () => {
   Stack.Protected = Protected;
   return {
     Stack,
+    router: { navigate: mockNavigate },
     usePathname: () => mockPathname,
     Link: ({ children }: { children?: React.ReactNode }) => <RNText>{children}</RNText>,
   };
@@ -83,6 +86,19 @@ describe("Root layout", () => {
   it("keeps machine statuses live for a signed-in member", () => {
     render(<RootLayout />);
     expect(mockLiveUpdates).toHaveBeenLastCalledWith(true);
+  });
+
+  it("keeps Matt available without letting a saved preference override startup", async () => {
+    await AsyncStorage.setItem("matt:enabled:sam", "true");
+    try {
+      render(<RootLayout />);
+      await act(async () => {});
+      expect(screen.getByText("screen:(tabs)")).toBeTruthy();
+      expect(screen.getByText("screen:matt")).toBeTruthy();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    } finally {
+      await AsyncStorage.removeItem("matt:enabled:sam");
+    }
   });
 
   it("shows the unreachable notice on the sign-in screen", () => {

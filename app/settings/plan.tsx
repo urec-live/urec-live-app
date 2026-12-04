@@ -1,13 +1,12 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused, useNavigation, usePreventRemove, type NavigationAction } from "@react-navigation/native";
+import { StatusBar } from "expo-status-bar";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -15,56 +14,119 @@ import {
   View,
 } from "react-native";
 import { usePlan } from "@/contexts/PlanContext";
-import { planAPI, DayPlanDto, DayPlanItemDto } from "@/services/planAPI";
+import { planAPI, DayPlanItemDto, WorkoutPlanRequest } from "@/services/planAPI";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { SortablePlanExercise } from "@/components/matt/SortablePlanExercise";
 import PlanExercisePicker from "@/components/PlanExercisePicker";
-import { Exercise } from "@/services/exerciseAPI";
+import { exerciseAPI, type Exercise } from "@/services/exerciseAPI";
+import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
+import { workoutColors as c } from "@/components/workout/palette";
+
+const destructive = "#B3261E";
+const AUTOSAVE_DELAY_MS = 450;
 
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 interface DayConfig {
   label: string;
-  items: DayPlanItemDto[];
+  items: (DayPlanItemDto & { id?: number })[];
+  restSeconds?: number | null;
 }
 
 type WeekPlan = Record<number, DayConfig>; // 1-7
 
+function toPlanRequest(planName: string, weekPlan: WeekPlan): WorkoutPlanRequest {
+  const days = Object.entries(weekPlan).filter(([, config]) => config.items.length > 0 || config.label.trim()).map(([dow, config]) => ({
+    dayOfWeek: parseInt(dow),
+    label: config.label || undefined,
+    ...(config.restSeconds != null && { restSeconds: config.restSeconds }),
+    items: config.items.map((item, idx) => ({
+      exerciseId: item.exerciseId,
+      muscleGroup: item.muscleGroup,
+      targetCount: item.targetCount,
+      sortOrder: idx,
+      ...(item.plannedSets != null && { plannedSets: item.plannedSets }),
+      ...(item.plannedReps != null && { plannedReps: item.plannedReps }),
+      ...(item.restSeconds != null && { restSeconds: item.restSeconds }),
+      ...(item.weightLbs != null && { weightLbs: item.weightLbs }),
+      ...(item.setTargets != null && { setTargets: item.setTargets }),
+    })),
+  }));
+  return { name: planName.trim(), days };
+}
+
 export default function PlanEditor() {
   const router = useRouter();
+  const { addExerciseId } = useLocalSearchParams<{ addExerciseId?: string }>();
+  const exerciseId = Number(addExerciseId);
+  const [choosingDay, setChoosingDay] = useState(Number.isSafeInteger(exerciseId) && exerciseId > 0);
+  const [pendingExercise, setPendingExercise] = useState<Exercise | null>(null);
+  const [exerciseLoadFailed, setExerciseLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const navigation = useNavigation();
+  const focused = useIsFocused();
   const { activePlan, loading: planLoading, refreshActivePlan, refreshTodayPlan } = usePlan();
   const [planName, setPlanName] = useState("My Plan");
   const [weekPlan, setWeekPlan] = useState<WeekPlan>({});
   const [pickerDay, setPickerDay] = useState<number | null>(null);
-  const [error, setError] = useState("");
+  const planId = useRef<number | null>(null);
+  const pendingNavigation = useRef<NavigationAction | null>(null);
+  const [savedDraft, setSavedDraft] = useState("");
+  const [failedDraft, setFailedDraft] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [shareError, setShareError] = useState(false);
   const initialized = useRef(false);
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [dragging, setDragging] = useState(false);
+  const scrollRef = useAnimatedRef<React.ComponentRef<typeof Animated.ScrollView>>();
+  const scrollY = useSharedValue(0);
+  const contentHeight = useSharedValue(0);
+  const rows = useSharedValue<Record<number, { y: number; height: number }>>({});
+  const onScroll = useAnimatedScrollHandler((event) => { scrollY.value = event.contentOffset.y; });
   const [planPublic, setPlanPublic] = useState(false);
 
   useEffect(() => {
     if (planLoading || initialized.current) return;
     initialized.current = true;
-    if (activePlan) {
-      setPlanName(activePlan.name);
-      setPlanPublic(activePlan.visibility === "PUBLIC");
-      setWeekPlan(Object.fromEntries(activePlan.days.map(day => [
-        day.dayOfWeek, { label: day.label || "", items: day.items.map(item => ({ ...item })) },
-      ])));
-    }
+    const initialName = activePlan?.name ?? "My Plan";
+    const initialWeek = Object.fromEntries((activePlan?.days ?? []).map(day => [
+      day.dayOfWeek, {
+        label: day.label || "",
+        restSeconds: day.restSeconds ?? day.items.find(item => item.restSeconds != null)?.restSeconds,
+        items: day.items.map(item => ({ ...item })),
+      },
+    ]));
+    planId.current = activePlan?.id ?? null;
+    setPlanName(initialName);
+    setPlanPublic(activePlan?.visibility === "PUBLIC");
+    setWeekPlan(initialWeek);
+    setSavedDraft(JSON.stringify(toPlanRequest(initialName, initialWeek)));
     setLoading(false);
   }, [activePlan, planLoading]);
 
-  const addExercises = (exercises: Exercise[]) => {
-    if (pickerDay === null) return;
+  useEffect(() => {
+    if (!choosingDay || !Number.isSafeInteger(exerciseId) || exerciseId <= 0) return;
+    let cancelled = false;
+    setExerciseLoadFailed(false);
+    exerciseAPI.get(exerciseId).then(
+      exercise => { if (!cancelled) setPendingExercise(exercise); },
+      () => { if (!cancelled) setExerciseLoadFailed(true); },
+    );
+    return () => { cancelled = true; };
+  }, [choosingDay, exerciseId, loadAttempt]);
+
+  const addExercises = (dayOfWeek: number, exercises: Exercise[]) => {
     setWeekPlan(prev => {
-      const day = prev[pickerDay] || { label: "", items: [] };
+      const day = prev[dayOfWeek] || { label: "", items: [] };
       const additions = exercises.filter(e => !day.items.some(i => i.exerciseId === e.id));
-      return { ...prev, [pickerDay]: { ...day, items: [...day.items, ...additions.map(e => ({
+      return { ...prev, [dayOfWeek]: { ...day, items: [...day.items, ...additions.map(e => ({
         exerciseId: e.id, exerciseName: e.name, equipmentType: e.equipmentType,
         muscleGroup: e.muscleGroup, targetCount: 1,
       }))] } };
     });
-    setPickerDay(null);
   };
 
   const toggleDay = (dow: number) => {
@@ -75,12 +137,12 @@ export default function PlanEditor() {
     setWeekPlan(prev => ({ ...prev, [dow]: { ...prev[dow], items: prev[dow].items.filter((_, i) => i !== index) } }));
   };
 
-  const moveItem = (dow: number, index: number, offset: number) => {
+  const moveItem = (dow: number, index: number, destination: number) => {
     setWeekPlan(prev => {
       const items = [...prev[dow].items];
-      const destination = index + offset;
       if (destination < 0 || destination >= items.length) return prev;
-      [items[index], items[destination]] = [items[destination], items[index]];
+      const [item] = items.splice(index, 1);
+      items.splice(destination, 0, item);
       return { ...prev, [dow]: { ...prev[dow], items } };
     });
   };
@@ -92,124 +154,142 @@ export default function PlanEditor() {
     });
   };
 
-  const handleSave = async () => {
-    setError("");
-    if (!planName.trim()) { setError("Enter a plan name."); return; }
-    const days: DayPlanDto[] = Object.entries(weekPlan).filter(([, config]) => config.items.length > 0).map(([dow, config]) => ({
-      dayOfWeek: parseInt(dow),
-      label: config.label || undefined,
-      items: config.items.map((item, idx) => ({
-        exerciseId: item.exerciseId,
-        muscleGroup: item.muscleGroup,
-        targetCount: item.targetCount,
-        sortOrder: idx,
-      })),
-    }));
+  const request = useMemo(() => toPlanRequest(planName, weekPlan), [planName, weekPlan]);
+  const draft = JSON.stringify(request);
+  const dirty = !loading && draft !== savedDraft;
+  const saveFailed = failedDraft === draft;
+  const needsName = dirty && !request.name;
 
-    if (!days.length) { setError("Add at least one exercise to your week."); return; }
-    setSaving(true);
-    try {
-      if (activePlan) {
-        await planAPI.updatePlan(activePlan.id, { name: planName.trim(), days });
-      } else {
-        await planAPI.createPlan({ name: planName.trim(), days });
-      }
-      await refreshActivePlan();
-      await refreshTodayPlan();
-      router.back();
-    } catch {
-      setError("Failed to save plan. Your changes are still here. Please try again.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!activePlan) return;
-
-    const doDelete = async () => {
+  useEffect(() => {
+    if (!dirty || needsName || saving || sharing || saveFailed) return;
+    const timer = setTimeout(async () => {
+      setSaving(true);
       try {
-        await planAPI.deletePlan(activePlan.id);
-        await refreshActivePlan();
-        await refreshTodayPlan();
-        router.back();
-      } catch {
-        const msg = "Failed to delete plan.";
-        if (Platform.OS === "web") {
-          alert(msg);
+        const id = planId.current;
+        if (id == null) {
+          const created = await planAPI.createPlan(request);
+          planId.current = created.id;
         } else {
-          Alert.alert("Error", msg);
+          await planAPI.updatePlan(id, request);
         }
+        setFailedDraft(null);
+        await Promise.all([refreshActivePlan(), refreshTodayPlan()]);
+        setSavedDraft(draft);
+      } catch {
+        pendingNavigation.current = null;
+        setFailedDraft(draft);
+      } finally {
+        setSaving(false);
       }
-    };
+    }, AUTOSAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [dirty, needsName, saving, sharing, saveFailed, request, draft, refreshActivePlan, refreshTodayPlan]);
 
-    if (Platform.OS === "web") {
-      if (window.confirm("Delete this workout plan?")) doDelete();
-    } else {
-      Alert.alert("Delete Plan", "Delete this workout plan?", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", onPress: doDelete, style: "destructive" },
-      ]);
+  usePreventRemove(dirty || saving, ({ data }) => {
+    if (!needsName && !saveFailed) {
+      pendingNavigation.current = data.action;
+      return;
+    }
+    Alert.alert(
+      "Leave without saving?",
+      needsName ? "Enter a plan name to save your changes." : "Your latest changes haven’t synced.",
+      [
+        { text: "Keep editing", style: "cancel" },
+        { text: "Discard changes", style: "destructive", onPress: () => navigation.dispatch(data.action) },
+      ],
+    );
+  });
+
+  useEffect(() => {
+    if (dirty || saving || !pendingNavigation.current) return;
+    const action = pendingNavigation.current;
+    pendingNavigation.current = null;
+    navigation.dispatch(action);
+  }, [dirty, saving, navigation]);
+
+  const changeVisibility = async (value: boolean) => {
+    const id = planId.current;
+    if (id == null || dirty || saving || sharing) return;
+    setShareError(false);
+    setSharing(true);
+    setPlanPublic(value);
+    try {
+      await planAPI.updateVisibility(id, value ? "PUBLIC" : "PRIVATE");
+    } catch {
+      setPlanPublic(!value);
+      setShareError(true);
+    } finally {
+      setSharing(false);
     }
   };
 
   if (loading) {
     return (
-      <LinearGradient colors={["#ffffff", "#f5f5f5", "#ffffff"]} style={{ flex: 1 }}>
+      <View style={styles.page}>
+      {focused && <StatusBar style="dark" />}
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#4CAF50" />
+          <ActivityIndicator size="large" color={c.green} />
         </View>
-      </LinearGradient>
+      </View>
     );
   }
 
   return (
-    <LinearGradient colors={["#ffffff", "#f5f5f5", "#ffffff"]} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backButton}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color="#1a1a1a" />
-          </Pressable>
-          <Text style={styles.title}>Workout Plan</Text>
-          <View style={{ width: 40 }} />
+    <View style={styles.page}>
+      {focused && <StatusBar style="dark" />}
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
+          <MaterialCommunityIcons name="chevron-left" size={28} color={c.forest} />
+        </Pressable>
+        <View style={styles.headerCopy}>
+          <Text accessibilityRole="header" style={styles.title}>Workout Plan</Text>
+          {saveFailed ? (
+            <Pressable accessibilityRole="button" onPress={() => setFailedDraft(null)}>
+              <Text style={styles.saveError}>Couldn’t save · Tap to retry</Text>
+            </Pressable>
+          ) : (
+            <Text accessibilityLiveRegion="polite" style={styles.saveStatus}>
+              {needsName ? "Enter a plan name to save." : dirty || saving ? "Saving changes…" : "Changes save automatically"}
+            </Text>
+          )}
         </View>
-
+      </View>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+      <Animated.ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16}
+        onContentSizeChange={(_, height) => { contentHeight.value = height; }}
+        scrollEnabled={!dragging} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent}>
         {/* Plan Name */}
         <View style={styles.nameSection}>
           <Text style={styles.label}>Plan Name</Text>
           <TextInput
+            accessibilityLabel="Plan name"
             style={styles.nameInput}
             maxLength={100}
             value={planName}
             onChangeText={setPlanName}
             placeholder="e.g., PPL Split, Bro Split"
-            placeholderTextColor="#bbb"
+            placeholderTextColor={c.muted}
           />
-          {activePlan && (
+          {planId.current != null && (
             <View style={styles.visibilityRow}>
               <View style={styles.visibilityLeft}>
-                <MaterialCommunityIcons name="earth" size={20} color="#4CAF50" />
+                <MaterialCommunityIcons name="earth" size={20} color={c.green} />
                 <View>
                   <Text style={styles.visibilityLabel}>Share Plan</Text>
                   <Text style={styles.visibilityDesc}>Let others view and copy this plan</Text>
                 </View>
               </View>
               <Switch
+                accessibilityLabel="Share plan"
                 value={planPublic}
-                onValueChange={async (value) => {
-                  setPlanPublic(value);
-                  try {
-                    await planAPI.updateVisibility(activePlan.id, value ? 'PUBLIC' : 'PRIVATE');
-                  } catch {
-                    setPlanPublic(!value);
-                  }
-                }}
-                trackColor={{ false: '#e0e0e0', true: '#a5d6a7' }}
-                thumbColor={planPublic ? '#4CAF50' : '#f4f3f4'}
+                disabled={dirty || saving || sharing}
+                onValueChange={changeVisibility}
+                trackColor={{ false: c.line, true: c.green }}
+                thumbColor={c.paper}
               />
             </View>
           )}
+          {shareError && <Text accessibilityRole="alert" style={styles.saveError}>Couldn’t update plan sharing. Try again.</Text>}
         </View>
 
         {/* Week Grid */}
@@ -221,13 +301,13 @@ export default function PlanEditor() {
           const hasItems = dayConfig && dayConfig.items.length > 0;
 
           return (
-            <View key={dow} style={styles.dayCard}>
-              <Pressable style={styles.dayHeader} onPress={() => toggleDay(dow)}>
+            <View key={dow} style={[styles.dayCard, isExpanded && styles.dayCardExpanded]}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: isExpanded }} style={styles.dayHeader} onPress={() => toggleDay(dow)}>
                 <View style={styles.dayHeaderLeft}>
                   <MaterialCommunityIcons
                     name={hasItems ? "checkbox-marked-circle" : "checkbox-blank-circle-outline"}
                     size={22}
-                    color={hasItems ? "#4CAF50" : "#ccc"}
+                    color={hasItems ? c.green : c.muted}
                   />
                   <Text style={[styles.dayName, !hasItems && styles.dayNameInactive]}>
                     {dayName}
@@ -241,7 +321,7 @@ export default function PlanEditor() {
                 <MaterialCommunityIcons
                   name={isExpanded ? "chevron-up" : "chevron-down"}
                   size={22}
-                  color="#999"
+                  color={c.muted}
                 />
               </Pressable>
 
@@ -250,28 +330,43 @@ export default function PlanEditor() {
                   {/* Day label */}
                   <TextInput
                     maxLength={100}
+                    accessibilityLabel={`${dayName} label`}
                     style={styles.dayLabelInput}
                     value={dayConfig?.label || ""}
                     onChangeText={(text) => updateDayLabel(dow, text)}
                     placeholder="Day label (e.g., Push Day)"
-                    placeholderTextColor="#bbb"
+                    placeholderTextColor={c.muted}
                   />
 
-                  {dayConfig?.items.map((item, index) => (
-                    <View key={item.exerciseId ? `exercise-${item.exerciseId}` : `legacy-${index}`} style={styles.itemRow}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.itemMuscle}>{item.exerciseName || item.muscleGroup}</Text>
-                        <Text style={styles.addLabel}>{item.exerciseId ? `${item.muscleGroup} · ${item.equipmentType?.toLowerCase().replace(/_/g, " ")}` : `Muscle goal · ${item.targetCount} exercises`}</Text>
-                      </View>
-                      <Pressable accessibilityLabel={`Move ${item.exerciseName || item.muscleGroup} up`} disabled={index === 0} style={{ padding: 8, opacity: index === 0 ? 0.3 : 1 }} onPress={() => moveItem(dow, index, -1)}><MaterialCommunityIcons name="arrow-up" size={20} color="#216C50" /></Pressable>
-                      <Pressable accessibilityLabel={`Move ${item.exerciseName || item.muscleGroup} down`} disabled={index === dayConfig.items.length - 1} style={{ padding: 8, opacity: index === dayConfig.items.length - 1 ? 0.3 : 1 }} onPress={() => moveItem(dow, index, 1)}><MaterialCommunityIcons name="arrow-down" size={20} color="#216C50" /></Pressable>
-                      <Pressable accessibilityLabel={`Remove ${item.exerciseName || item.muscleGroup}`} style={{ padding: 8 }} onPress={() => removeItem(dow, index)}>
-                        <MaterialCommunityIcons name="close-circle-outline" size={22} color="#c44040" />
-                      </Pressable>
-                    </View>
-                  ))}
+                  <View>
+                    {dayConfig?.items.map((item, index) => {
+                      const name = item.exerciseName || item.muscleGroup;
+                      return (
+                        <SortablePlanExercise key={item.exerciseId ? `exercise-${item.exerciseId}` : `legacy-${item.id}`}
+                          index={index} count={dayConfig.items.length} name={name}
+                          rows={rows} scrollRef={scrollRef} scrollY={scrollY} contentHeight={contentHeight}
+                          onDragging={setDragging} onMove={(from, to) => moveItem(dow, from, to)}>
+                          {(handle) => (
+                            <>
+                              <View style={styles.itemRow}>
+                                {handle}
+                                <View style={{ flex: 1 }}>
+                                  <Text style={styles.itemMuscle}>{name}</Text>
+                                  <Text style={styles.itemMetadata}>{item.exerciseId ? `${item.muscleGroup} · ${item.equipmentType?.toLowerCase().replace(/_/g, " ")}` : `Muscle goal · ${item.targetCount} exercises`}</Text>
+                                </View>
+                                <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${name}`}
+                                  style={{ padding: 11 }} onPress={() => removeItem(dow, index)}>
+                                  <MaterialCommunityIcons name="close-circle-outline" size={22} color={destructive} />
+                                </Pressable>
+                              </View>
+                            </>
+                          )}
+                        </SortablePlanExercise>
+                      );
+                    })}
+                  </View>
                   {!dayConfig?.items.length && <Text style={styles.addLabel}>Build this day with exercises from the full catalog.</Text>}
-                  <Pressable accessibilityRole="button" style={[styles.chip, { alignItems: "center", marginTop: 12, padding: 14 }]} onPress={() => setPickerDay(dow)}>
+                  <Pressable accessibilityRole="button" style={styles.chip} onPress={() => setPickerDay(dow)}>
                     <Text style={styles.chipText}>+ Add Exercises</Text>
                   </Pressable>
                 </View>
@@ -280,42 +375,45 @@ export default function PlanEditor() {
           );
         })}
 
-        {!!error && <Text accessibilityRole="alert" style={{ color: "#b3261e", marginTop: 16 }}>{error}</Text>}
-        {/* Save / Delete */}
-        <Pressable
-          style={[styles.saveButton, saving && styles.saveButtonDisabled]}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          {saving ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <>
-              <MaterialCommunityIcons name="content-save" size={20} color="#fff" />
-              <Text style={styles.saveButtonText}>
-                {activePlan ? "Update Plan" : "Save Plan"}
-              </Text>
-            </>
-          )}
-        </Pressable>
-
-        {activePlan && (
-          <Pressable style={styles.deleteButton} onPress={handleDelete}>
-            <MaterialCommunityIcons name="delete-outline" size={20} color="#ff4444" />
-            <Text style={styles.deleteButtonText}>Delete Plan</Text>
-          </Pressable>
-        )}
-      </ScrollView>
+        {saveFailed && <Text accessibilityRole="alert" style={styles.saveError}>Your changes are still here. Use Retry at the top to save them.</Text>}
+      </Animated.ScrollView>
+      </GestureHandlerRootView>
       {pickerDay !== null && <PlanExercisePicker
         dayName={DAY_NAMES[pickerDay - 1]}
         existingIds={(weekPlan[pickerDay]?.items || []).flatMap(i => i.exerciseId ? [i.exerciseId] : [])}
-        onClose={() => setPickerDay(null)} onAdd={addExercises}
+        onClose={() => setPickerDay(null)} onAdd={exercises => {
+          addExercises(pickerDay, exercises);
+          setPickerDay(null);
+        }}
       />}
-    </LinearGradient>
+      {choosingDay && <WorkoutSheet title="Add to Plan" subtitle={pendingExercise?.name ?? "Choose a workout day"} close={() => setChoosingDay(false)}>
+        <View style={styles.addDays}>
+          {exerciseLoadFailed ? (
+            <WorkoutSheetButton label="Couldn’t load exercise · Retry" onPress={() => setLoadAttempt(attempt => attempt + 1)} />
+          ) : !pendingExercise ? (
+            <ActivityIndicator accessibilityLabel="Loading exercise" color={c.green} />
+          ) : DAY_NAMES.map((name, index) => {
+            const dayOfWeek = index + 1;
+            const alreadyAdded = weekPlan[dayOfWeek]?.items.some(item => item.exerciseId === pendingExercise.id);
+            return <WorkoutSheetButton key={name}
+              label={alreadyAdded ? `${name} · Already in plan` : name}
+              disabled={alreadyAdded}
+              onPress={() => {
+                addExercises(dayOfWeek, [pendingExercise]);
+                setExpandedDay(dayOfWeek);
+                setChoosingDay(false);
+              }}
+            />;
+          })}
+        </View>
+      </WorkoutSheet>}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: c.canvas },
+  addDays: { gap: 8, marginTop: 16 },
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
@@ -323,39 +421,47 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingTop: 12,
     paddingBottom: 40,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 24,
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    backgroundColor: c.canvas,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#f0f0f0",
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: c.paper,
+    borderColor: c.line,
+    borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
   },
   title: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: "#1a1a1a",
+    fontSize: 27,
+    fontWeight: "800",
+    letterSpacing: -0.7,
+    color: c.forest,
   },
   nameSection: {
-    marginBottom: 20,
+    marginBottom: 22,
+    padding: 16,
+    backgroundColor: c.paper,
+    borderWidth: 1,
+    borderColor: c.line,
+    borderRadius: 20,
   },
   visibilityRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#f9f9f9",
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
+    backgroundColor: c.pale,
+    borderRadius: 12,
     padding: 12,
     marginTop: 10,
   },
@@ -368,44 +474,44 @@ const styles = StyleSheet.create({
   visibilityLabel: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#1a1a1a",
+    color: c.forest,
   },
   visibilityDesc: {
     fontSize: 12,
-    color: "#888",
+    color: c.muted,
     marginTop: 1,
   },
   label: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "700",
-    color: "#999",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    color: c.forest,
     marginBottom: 8,
   },
   nameInput: {
-    backgroundColor: "#fff",
+    backgroundColor: c.canvas,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: c.line,
     padding: 14,
     fontSize: 16,
     fontWeight: "600",
-    color: "#1a1a1a",
+    color: c.forest,
   },
   dayCard: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
+    backgroundColor: c.paper,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: c.line,
     marginBottom: 8,
     overflow: "hidden",
   },
+  dayCardExpanded: { borderColor: c.green },
   dayHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     padding: 14,
+    minHeight: 56,
   },
   dayHeaderLeft: {
     flexDirection: "row",
@@ -416,33 +522,33 @@ const styles = StyleSheet.create({
   dayName: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#1a1a1a",
+    color: c.forest,
   },
   dayNameInactive: {
-    color: "#999",
+    color: c.muted,
   },
   dayBadge: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#4CAF50",
-    backgroundColor: "#E8F5E9",
+    color: c.green,
+    backgroundColor: c.pale,
     paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
+    paddingVertical: 5,
+    borderRadius: 12,
     marginRight: 8,
   },
   dayExpanded: {
     paddingHorizontal: 14,
     paddingBottom: 14,
     borderTopWidth: 1,
-    borderTopColor: "#f0f0f0",
+    borderTopColor: c.line,
   },
   dayLabelInput: {
-    backgroundColor: "#f8f8f8",
+    backgroundColor: c.canvas,
     borderRadius: 8,
     padding: 10,
     fontSize: 14,
-    color: "#1a1a1a",
+    color: c.forest,
     marginTop: 10,
     marginBottom: 10,
   },
@@ -452,61 +558,36 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
+    borderBottomColor: c.line,
   },
   itemMuscle: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#1a1a1a",
+    color: c.forest,
     flex: 1,
   },
+  itemMetadata: { color: c.muted, fontSize: 13, marginTop: 4, textTransform: "capitalize" },
   addLabel: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#999",
+    color: c.muted,
     marginTop: 10,
     marginBottom: 6,
   },
   chip: {
-    backgroundColor: "#E8F5E9",
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: c.pale,
+    borderRadius: 12,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 12,
   },
   chipText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#4CAF50",
+    color: c.green,
   },
-  saveButton: {
-    backgroundColor: "#4CAF50",
-    borderRadius: 12,
-    paddingVertical: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    marginTop: 20,
-  },
-  saveButtonDisabled: {
-    opacity: 0.6,
-  },
-  saveButtonText: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: 16,
-  },
-  deleteButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 14,
-    marginTop: 10,
-  },
-  deleteButtonText: {
-    color: "#ff4444",
-    fontWeight: "600",
-    fontSize: 15,
-  },
+  headerCopy: { flex: 1, gap: 3 },
+  saveStatus: { color: c.muted, fontSize: 12 },
+  saveError: { color: destructive, fontSize: 13, fontWeight: "600" },
 });

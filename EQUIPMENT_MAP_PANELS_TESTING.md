@@ -2,7 +2,7 @@
 
 The Equipment tab's floor map now fills the whole screen. What used to sit above and below it slides over the map instead of pushing it around:
 
-- **Top panel** (gym name, Scan QR, search and filters, floor tabs, live status, Refresh): open by default. Swipe it up or tap the grab bar at its bottom to hide it. A small pill then stays at the top showing the floor (and the search, if any). Tap the pill or pull it down to bring the panel back.
+- **Top panel** (gym name, search and filters, floor tabs, live status, Refresh): open by default. Swipe it up or tap the grab bar at its bottom to hide it. A small pill then stays at the top showing the floor (and the search, if any). Tap the pill or pull it down to bring the panel back.
 - **Results sheet** (equipment and places list, legend): closed by default. Only its title bar ("Equipment & places (N)", "N on Ground · N elsewhere") shows at the bottom. Swipe up on the title bar or tap it to open the list. Swipe down or tap again to close it. The list scrolls on its own and never moves the sheet.
 - **Selected item**: picking a pin, a room or a list row closes the list and shows the item's card (status, exercises, View equipment) in the closed sheet, under the title.
 - Pressing the keyboard's search key opens the list. A new search or filter starts the list at the top.

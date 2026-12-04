@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { workoutColors as c } from '@/components/workout/palette';
 import type { BadgeEntry } from '@/services/badgeAPI';
 
 interface BadgeDef {
@@ -20,10 +21,32 @@ const BADGE_DEFS: BadgeDef[] = [
 
 interface Props {
   earned: BadgeEntry[];
+  compact?: boolean;
 }
 
-export default function BadgeGrid({ earned }: Props) {
+export default function BadgeGrid({ earned, compact = false }: Props) {
   const earnedTypes = new Set(earned.map(b => b.badgeType));
+
+  if (compact) {
+    return (
+      <View style={styles.compactCard}>
+        <Text accessibilityRole="header" style={styles.compactTitle}>Achievements</Text>
+        <View style={styles.pills}>
+          {BADGE_DEFS.map(def => {
+            const isEarned = earnedTypes.has(def.type);
+            return (
+              <View key={def.type} accessible accessibilityLabel={`${def.label}, ${isEarned ? "earned" : "locked"}`}
+                style={styles.pill}>
+                <MaterialCommunityIcons name={isEarned ? def.icon : "lock-outline"} size={15}
+                  color={isEarned ? c.green : c.muted} />
+                <Text style={[styles.pillLabel, isEarned && styles.pillEarned]}>{def.days}-day</Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -53,6 +76,13 @@ export default function BadgeGrid({ earned }: Props) {
 }
 
 const styles = StyleSheet.create({
+  compactCard: { backgroundColor: c.paper, borderRadius: 21, borderWidth: 1, borderColor: c.line, padding: 15, gap: 13 },
+  compactTitle: { color: c.forest, fontSize: 16, fontWeight: "700" },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  pill: { flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4,
+    backgroundColor: c.pale, paddingHorizontal: 6, paddingVertical: 8, borderRadius: 10 },
+  pillLabel: { color: c.muted, fontSize: 12, fontWeight: "600" },
+  pillEarned: { color: c.green },
   container: {
     backgroundColor: '#fff',
     borderRadius: 14,

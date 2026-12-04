@@ -44,6 +44,7 @@ export const cacheKeys = {
   exerciseDetail: (username: string, id: number) => `${USER_PREFIX}${username}:exercise:${id}`,
   exerciseNote: (username: string, id: number) => `${USER_PREFIX}${username}:exercise-note:${id}`,
   exerciseHistory: (username: string) => `${USER_PREFIX}${username}:exercise-history`,
+  workoutLibraryCount: (username: string) => `${USER_PREFIX}${username}:workout-library-count`,
   planCatalog: (username: string) => `${USER_PREFIX}${username}:plan-catalog`,
   exercisesFor: (muscleGroup: string) => `exercises:${muscleGroup.toLowerCase()}`,
   get machines() {
@@ -58,7 +59,7 @@ export const cacheKeys = {
   },
   /** Everything for one member starts with this */
   userPrefix: (username: string) => `${USER_PREFIX}${username}:`,
-  user: (username: string, name: "history" | "profile" | "league" | "dm-conversations" | "weekly-goal") =>
+  user: (username: string, name: "history" | "profile" | "league" | "dm-conversations" | "weekly-goal" | "profile-visibility") =>
     `${USER_PREFIX}${username}:${name}`,
 };
 
