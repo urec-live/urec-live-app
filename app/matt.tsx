@@ -338,7 +338,7 @@ function Workout({ username }: { username: string }) {
                     onPress={() => action("set_completed")}
                   />
                   <Button
-                    title="I got the Machine"
+                    title="I got the Equipment/I'm ready"
                     onPress={() => action("equipment_claimed")}
                   />
                   <Button
