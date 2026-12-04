@@ -55,15 +55,15 @@ describe("tab bar", () => {
     expect(tabBarAsDrawn()).toMatchObject({ height: 64, paddingBottom: 8 });
   });
 
-  it("always shows Workout, History, League and Profile; Equipment only with a gym", () => {
+  it("always shows Workout, History, League and Profile; AI for every member and Equipment only with a gym", () => {
     asPlatform("android");
     render(<TabLayout />);
     const shown = () => mockTabs.screens.filter((s) => s.options?.href !== null).map((s) => s.name);
 
-    expect(shown()).toEqual(["workout", "history", "league", "profile"]);
+    expect(shown()).toEqual(["workout", "history", "league", "ai", "profile"]);
 
     mockGym = { id: 1, name: "UREC" };
     render(<TabLayout />);
-    expect(shown()).toEqual(["workout", "equipment", "history", "league", "profile"]);
+    expect(shown()).toEqual(["workout", "equipment", "history", "league", "ai", "profile"]);
   });
 });

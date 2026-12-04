@@ -29,8 +29,8 @@ it("saves optional measurements, restores them after remount, and keeps accounts
 it("converts imperial inputs and uses the saved weight in calorie calculations", async () => {
   render(<BodyMeasurementsCard username="sam" />);
   await screen.findByLabelText("Weight (kg)");
-  fireEvent.press(screen.getByText("Use lb"));
-  fireEvent.press(screen.getByText("Use in"));
+  fireEvent.press(screen.getByRole("button", { name: "Use lb" }));
+  fireEvent.press(screen.getByRole("button", { name: "Use in" }));
   fireEvent.changeText(screen.getByLabelText("Weight (lb)"), "176.37");
   fireEvent.changeText(screen.getByLabelText("Height (in)"), "70");
   fireEvent.press(screen.getByText("Save measurements"));

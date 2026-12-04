@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -13,6 +14,7 @@ import {
   View,
 } from "react-native";
 
+import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { ChatRow, useChatMessages } from "@/hooks/useChatMessages";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
@@ -54,6 +56,8 @@ interface ChatRoomProps {
 export default function ChatRoom({ channel, partner, title, placeholder, emptyText, onIncoming }: ChatRoomProps) {
   const router = useRouter();
   const { user } = useAuth();
+  const community = channel === "community";
+  const accent = community ? c.green : "#4CAF50";
   const me = user?.username;
   const chat = useChatMessages({ channel, partner, me, onIncoming });
   const { upsert } = chat;
@@ -180,7 +184,7 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
       error={item.error}
       progress={item.progress}
       localUri={item.localUri}
-      showSender={channel === "community"}
+      showSender={community}
       onOpenActions={() => setSelected(item.message)}
       onPressFailed={() => item.message.clientId && chat.retry(item.message.clientId)}
       onPressSender={(username) => router.push(`/users/${username}` as any)}
@@ -191,13 +195,14 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
 
   return (
     <View ref={rootRef} style={styles.root} onLayout={measureWindowTop}>
-      <LinearGradient colors={["#ffffff", "#f5f5f5", "#ffffff"]} style={styles.root}>
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Back">
-            <MaterialCommunityIcons name="arrow-left" size={24} color="#1a1a1a" />
+      {community && <StatusBar style="dark" />}
+      <LinearGradient colors={community ? [c.canvas, c.canvas] : ["#ffffff", "#f5f5f5", "#ffffff"]} style={styles.root}>
+        <View style={[styles.header, community && styles.communityHeader]}>
+          <Pressable onPress={() => router.back()} style={[styles.backBtn, community && styles.communityBack]} accessibilityRole="button" accessibilityLabel="Back">
+            <MaterialCommunityIcons name={community ? "chevron-left" : "arrow-left"} size={community ? 26 : 24} color={community ? c.green : "#1a1a1a"} />
           </Pressable>
           {title}
-          <View style={{ width: 40 }} />
+          {!community && <View style={{ width: 40 }} />}
         </View>
 
         <KeyboardAvoidingView
@@ -209,19 +214,21 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
         >
           {chat.loading ? (
             <View style={styles.center}>
-              <ActivityIndicator size="large" color="#4CAF50" accessibilityLabel="Loading messages" />
+              <ActivityIndicator size="large" color={accent} accessibilityLabel="Loading messages" />
             </View>
           ) : chat.loadError && chat.rows.length === 0 ? (
             <View style={styles.center} accessibilityRole="alert">
-              <Text style={styles.emptyText}>{"Couldn't load messages."}</Text>
-              <Pressable onPress={chat.reload} style={styles.retryBtn} accessibilityRole="button">
+              <Text style={[styles.emptyText, community && styles.communityMuted]}>{"Couldn't load messages."}</Text>
+              <Pressable onPress={chat.reload} style={[styles.retryBtn, community && styles.communityRetry]} accessibilityRole="button">
                 <Text style={styles.retryText}>Try again</Text>
               </Pressable>
             </View>
           ) : chat.rows.length === 0 ? (
             <View style={styles.center}>
-              <MaterialCommunityIcons name="chat-outline" size={44} color="#ccc" />
-              <Text style={styles.emptyText}>{emptyText}</Text>
+              <View style={community && styles.emptyIcon}>
+                <MaterialCommunityIcons name="chat-outline" size={community ? 30 : 44} color={community ? c.green : "#ccc"} />
+              </View>
+              <Text style={[styles.emptyText, community && styles.communityMuted]}>{emptyText}</Text>
             </View>
           ) : (
             <FlatList
@@ -229,11 +236,11 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
               data={chat.rows}
               keyExtractor={(row) => row.key}
               renderItem={renderItem}
-              contentContainerStyle={styles.listContent}
+              contentContainerStyle={[styles.listContent, community && styles.communityList]}
               onEndReached={chat.loadOlder}
               onEndReachedThreshold={0.3}
               ListFooterComponent={
-                chat.loadingOlder ? <ActivityIndicator color="#4CAF50" style={styles.older} accessibilityLabel="Loading older messages" /> : null
+                chat.loadingOlder ? <ActivityIndicator color={accent} style={styles.older} accessibilityLabel="Loading older messages" /> : null
               }
             />
           )}
@@ -245,6 +252,7 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
           )}
 
           <ChatComposer
+            community={community}
             placeholder={placeholder}
             onSendText={(content) => chat.send({ kind: "TEXT", content })}
             onOpenPicker={() => setPickerOpen(true)}
@@ -256,7 +264,7 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
                 accessibilityLabel="Send a photo"
                 hitSlop={6}
               >
-                <MaterialCommunityIcons name="camera-outline" size={26} color="#4CAF50" />
+                <MaterialCommunityIcons name="camera-outline" size={26} color={accent} />
               </Pressable>
             }
           />
@@ -318,11 +326,30 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#f0f0f0",
   },
+  communityHeader: {
+    justifyContent: "flex-start",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    borderBottomColor: c.line,
+  },
   backBtn: {
     width: 40,
     height: 40,
     alignItems: "center",
     justifyContent: "center",
+  },
+  communityBack: { width: 30, height: 44 },
+  communityMuted: { color: c.muted },
+  communityRetry: { backgroundColor: c.green },
+  communityList: { paddingHorizontal: 20 },
+  emptyIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.pale,
   },
   center: {
     flex: 1,

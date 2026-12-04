@@ -1,0 +1,1 @@
+{"platforms":["apple","android"],"apple":{"modules":["MattPocketModule"]},"android":{"modules":["edu.urec.matt.MattPocketModule"]}}

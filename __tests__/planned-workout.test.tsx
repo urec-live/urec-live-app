@@ -1,0 +1,202 @@
+import "react-native-gesture-handler/jestSetup";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import WorkoutSessionScreen from "@/app/workout-session";
+
+import { Alert } from "react-native";
+import type { DayPlanResponse } from "@/services/planAPI";
+
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+const mockPush = jest.fn();
+const mockVoice = jest.fn();
+jest.mock("@/components/matt/MattVoice", () => ({
+  MattVoice: (props: unknown) => { mockVoice(props); return null; },
+}));
+let mockHistory: unknown[] = [];
+let mockCatalog: unknown[] = [];
+const mockSave = jest.fn().mockResolvedValue(undefined);
+const mockDay: Pick<DayPlanResponse, "dayOfWeek" | "label" | "items"> = {
+  dayOfWeek: 2,
+  label: "Pull day",
+  items: [
+    { id: 1, exerciseId: 10, exerciseName: "Row", muscleGroup: "Back", equipmentType: "BARBELL", targetCount: 1, sortOrder: 2,
+      plannedSets: 2, plannedReps: 8, weightLbs: 50 },
+    { id: 2, exerciseId: 11, exerciseName: "Pulldown", muscleGroup: "Back", targetCount: 1, sortOrder: 1,
+      setTargets: [{ reps: 10, weightLbs: 40 }, { reps: 6, weightLbs: 60 }] },
+  ],
+};
+
+jest.mock("expo-router", () => ({ router: { push: (...args: unknown[]) => mockPush(...args) }, useNavigation: () => ({}), useLocalSearchParams: () => ({}) }));
+jest.mock("@react-navigation/native", () => ({ usePreventRemove: jest.fn() }));
+jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
+jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "member" } }) }));
+jest.mock("@/contexts/GymContext", () => ({ useGym: () => ({ gym: { id: 1 } }) }));
+jest.mock("@/contexts/PlanContext", () => ({
+  usePlan: () => ({
+    activePlan: { active: true, days: [mockDay] },
+    todayPlan: { dayOfWeek: 2 },
+    loading: false,
+  }),
+}));
+jest.mock("@/contexts/WorkoutContext", () => ({
+  useWorkout: () => ({ currentSession: null, saveWorkoutSessions: mockSave }),
+}));
+jest.mock("@/hooks/useCachedResource", () => ({ useCachedResource: (key: string) => ({ data: key === "history" ? mockHistory : mockCatalog }) }));
+jest.mock("@/services/machineAPI", () => ({ machineAPI: {} }));
+
+jest.mock("@/services/cachedResources", () => ({
+  cacheKeys: { planCatalog: () => "catalog", exerciseHistory: () => "history" }, STALE_MS: { user: 30000 }, fetchPlanCatalog: jest.fn(),
+}));
+
+it("loads per-set and legacy targets in plan order and saves only checked sets", async () => {
+  render(<WorkoutSessionScreen />);
+  expect(screen.getAllByRole("header").map((header) => header.props.children)).toEqual([
+    "Today’s workout", "Pulldown", "Row",
+  ]);
+  expect(screen.getByLabelText("Pulldown, set 1, Reps").props.value).toBe("10");
+  expect(screen.getByLabelText("Pulldown, set 2, Weight (lb)").props.value).toBe("60");
+  expect(screen.getByLabelText("Row, set 2, Reps").props.value).toBe("8");
+  expect(screen.getByText("Back · Barbell")).toBeTruthy();
+
+  expect(screen.getByLabelText("Log Pulldown set 2").props.accessibilityState.disabled).toBe(true);
+  const clock = jest.spyOn(Date, "now").mockReturnValue(10000);
+  fireEvent.press(screen.getByRole("button", { name: "Start" }));
+  clock.mockReturnValue(13000);
+  fireEvent.changeText(screen.getByLabelText("Pulldown, set 2, Weight (lb)"), "62.5");
+  fireEvent.press(screen.getByLabelText("Log Pulldown set 2"));
+  clock.mockReturnValue(17000);
+  fireEvent.press(screen.getByRole("button", { name: "Finish" }));
+  clock.mockRestore();
+
+  expect(await screen.findByText("Workout saved")).toBeTruthy();
+  expect(mockSave).toHaveBeenCalledWith([expect.objectContaining({
+    exerciseId: 11,
+    startTime: 10000,
+    endTime: 17000,
+    durationSeconds: 7,
+    setDetails: [{ reps: 6, weightLbs: 62.5 }],
+  })]);
+});
+
+it("uses grey set history from the same weekday and supports reordering and editing the draft", () => {
+  const lastTuesday = new Date();
+  lastTuesday.setDate(lastTuesday.getDate() - ((lastTuesday.getDay() + 5) % 7) - 7);
+  const lastWednesday = new Date(lastTuesday);
+  lastWednesday.setDate(lastTuesday.getDate() + 1);
+  mockHistory = [
+    { exerciseId: 11, startedAt: lastTuesday.toISOString(), endedAt: "done",
+      setDetails: [{ setNumber: 1, reps: 9, weightLbs: 42 }, { setNumber: 2, reps: 6, weightLbs: 61 }] },
+    { exerciseId: 11, startedAt: lastWednesday.toISOString(), endedAt: "done",
+      setDetails: [{ setNumber: 1, reps: 99, weightLbs: 99 }] },
+  ];
+  render(<WorkoutSessionScreen />);
+  expect(screen.getByLabelText("Pulldown, set 1, Reps").props.placeholder).toBe("9");
+  expect(screen.getByLabelText("Pulldown, set 1, Reps").props.value).toBe("");
+  fireEvent.changeText(screen.getByLabelText("Pulldown, set 1, Reps"), "11");
+  expect(screen.getByLabelText("Previous Reps: 9")).toBeTruthy();
+  expect(screen.queryByLabelText("Reorder Pulldown set 2")).toBeNull();
+  fireEvent.press(screen.getByLabelText("Add set to Pulldown"));
+  expect(screen.getByLabelText("Pulldown, set 3, Reps")).toBeTruthy();
+  fireEvent.press(screen.getByLabelText("Remove Pulldown set 3"));
+  expect(screen.queryByLabelText("Pulldown, set 3, Reps")).toBeNull();
+  fireEvent(screen.getByLabelText("Reorder Row"), "accessibilityAction", { nativeEvent: { actionName: "moveEarlier" } });
+  expect(screen.getAllByRole("header").map((header) => header.props.children)).toEqual(["Today’s workout", "Row", "Pulldown"]);
+  mockHistory = [];
+});
+
+it("offers workout and equipment details for a card", () => {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  render(<WorkoutSessionScreen />);
+  fireEvent.press(screen.getByLabelText("About Pulldown"));
+  const options = alert.mock.calls[0][2]!;
+  options.find((option) => option.text === "Open Workout")!.onPress?.();
+  options.find((option) => option.text === "Open Equipment")!.onPress?.();
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: 11 } });
+  expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/workout/equipment/[exercise]" }));
+  alert.mockRestore();
+});
+
+
+it("keeps Matt on the workout log, follows the card order, and stops without clearing sets", () => {
+  render(<WorkoutSessionScreen />);
+  expect(screen.queryByText("I got the Machine")).toBeNull();
+  fireEvent.press(screen.getByRole("button", { name: "Start Matt" }));
+
+  const voice = () => mockVoice.mock.lastCall![0];
+  expect(voice().session.queue[0].name).toBe("Pulldown");
+  expect(voice().opening).toContain("Does that look right?");
+  expect(screen.getAllByText("I got the Machine")).toHaveLength(2);
+  fireEvent.press(screen.getByRole("button", { name: "Set done: Pulldown" }));
+  fireEvent.press(screen.getByRole("button", { name: "Set done: Pulldown" }));
+  expect(voice().session.queue[0].name).toBe("Row");
+
+  fireEvent.press(screen.getByRole("button", { name: "Stop Matt" }));
+  expect(screen.queryByText("Coaching now")).toBeNull();
+  expect(screen.queryByText("Set done")).toBeNull();
+  expect(screen.getByText("2 sets logged")).toBeTruthy();
+});
+
+it("claims any card and applies voice switches and target edits to the same rows", () => {
+  render(<WorkoutSessionScreen />);
+  fireEvent.press(screen.getByRole("button", { name: "Start Matt" }));
+  const voice = () => mockVoice.mock.lastCall![0];
+
+  fireEvent.press(screen.getByRole("button", { name: "I got the Machine: Row" }));
+  expect(voice().session.queue[0].name).toBe("Row");
+  act(() => voice().onTranscript("The barbell is taken, I'm going with Pulldown", voice().session.revision));
+  expect(voice().session.queue[0].name).toBe("Pulldown");
+  expect(voice().cueLine).toContain("Switching to Pulldown");
+
+  act(() => voice().onTranscript("Change Pulldown to three sets of twelve reps at fifty pounds", voice().session.revision));
+  expect(screen.getByLabelText("Pulldown, set 1, Reps").props.value).toBe("12");
+  expect(screen.getByLabelText("Pulldown, set 3, Reps").props.value).toBe("12");
+  fireEvent.changeText(screen.getByLabelText("Pulldown, set 1, Weight (lb)"), "55");
+  expect(voice().session.queue[0].setTargets[0]).toEqual({ reps: 12, weightLbs: 55 });
+  expect(voice().cueLine).toContain("55 pounds");
+
+  act(() => voice().onTranscript("Can you change, uh, reps to 15 since I can do 15 easily?", voice().session.revision));
+  expect(screen.getByLabelText("Pulldown, set 1, Reps").props.value).toBe("15");
+  act(() => voice().onTranscript("Change Pulldown reps from fifteen to fourteen", voice().session.revision));
+  expect(screen.getByLabelText("Pulldown, set 1, Reps").props.value).toBe("14");
+  expect(voice().session.queue[0].setTargets[0]).toEqual({ reps: 14, weightLbs: 55 });
+  expect(voice().cueLine).toContain("14 reps");
+});
+
+
+it("replaces only unfinished sets with the selected GIF variation", async () => {
+  const original = mockDay.items[0];
+  mockDay.items[0] = { ...original, exerciseName: "Seated Chest Press", muscleGroup: "Chest", equipmentType: "MACHINE" };
+  mockCatalog = [
+    { id: 10, name: "Seated Chest Press", muscleGroup: "Chest", equipmentType: "MACHINE", loggingMode: "WEIGHT_REPS" },
+    { id: 20, name: "Dumbbell Bench Press", muscleGroup: "Chest", equipmentType: "DUMBBELL", loggingMode: "WEIGHT_REPS" },
+    { id: 21, name: "Bench Press", muscleGroup: "Chest", equipmentType: "BARBELL", loggingMode: "WEIGHT_REPS" },
+  ];
+  try {
+    render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 },
+      insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><WorkoutSessionScreen /></SafeAreaProvider>);
+    fireEvent.press(screen.getByRole("button", { name: "Start" }));
+    fireEvent.press(screen.getByLabelText("Log Seated Chest Press set 1"));
+    fireEvent.press(screen.getByLabelText("Replace Seated Chest Press"));
+    const carousel = screen.getByLabelText("Equipment demos");
+    fireEvent(carousel.parent!, "layout", { nativeEvent: { layout: { width: 350 } } });
+    fireEvent.scroll(carousel, { nativeEvent: { contentOffset: { x: 350, y: 0 } } });
+    fireEvent.press(screen.getByRole("button", { name: "Replace" }));
+
+    expect(screen.getByLabelText("Seated Chest Press, set 1, Weight (lb)").props.value).toBe("50");
+    expect(screen.queryByLabelText("Seated Chest Press, set 2, Reps")).toBeNull();
+    expect(screen.getByLabelText("Bench Press, set 1, Reps").props.value).toBe("8");
+    expect(screen.getByLabelText("Bench Press, set 1, Weight (lb)").props.value).toBe("");
+    fireEvent.changeText(screen.getByLabelText("Bench Press, set 1, Weight (lb)"), "35");
+    fireEvent.press(screen.getByLabelText("Log Bench Press set 1"));
+    fireEvent.press(screen.getByRole("button", { name: "Finish" }));
+
+    expect(await screen.findByText("Workout saved")).toBeTruthy();
+    expect(mockSave).toHaveBeenLastCalledWith([
+      expect.objectContaining({ exerciseId: 10, setDetails: [{ reps: 8, weightLbs: 50 }] }),
+      expect.objectContaining({ exerciseId: 21, setDetails: [{ reps: 8, weightLbs: 35 }] }),
+    ]);
+  } finally {
+    mockDay.items[0] = original;
+    mockCatalog = [];
+  }
+});

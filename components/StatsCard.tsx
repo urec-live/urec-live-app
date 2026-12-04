@@ -1,59 +1,31 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import React from "react";
+import type { ComponentProps } from "react";
+import { workoutColors as c } from "@/components/workout/palette";
 import { StyleSheet, Text, View } from "react-native";
 
 interface StatsCardProps {
-  icon: string;
+  icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
   label: string;
   value: string | number;
   subtitle?: string;
   color?: string;
 }
 
-export default function StatsCard({ icon, label, value, subtitle, color = "#4CAF50" }: StatsCardProps) {
+export default function StatsCard({ icon, label, value, subtitle, color = c.green }: StatsCardProps) {
   return (
     <View style={styles.card}>
-      <MaterialCommunityIcons name={icon as any} size={28} color={color} />
-      <Text style={styles.value}>{value}</Text>
+      <View style={styles.icon}><MaterialCommunityIcons name={icon} size={18} color={color} /></View>
+      <Text style={styles.value}>{value}{subtitle && <Text style={styles.subtitle}> {subtitle}</Text>}</Text>
       <Text style={styles.label}>{label}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: "#fff",
-    borderRadius: 14,
-    padding: 16,
-    alignItems: "center",
-    flex: 1,
-    minWidth: 100,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  value: {
-    fontSize: 24,
-    fontWeight: "900",
-    color: "#1a1a1a",
-    marginTop: 8,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#888",
-    marginTop: 2,
-    textAlign: "center",
-  },
-  subtitle: {
-    fontSize: 11,
-    color: "#aaa",
-    marginTop: 2,
-    textAlign: "center",
-  },
+  card: { backgroundColor: c.paper, borderRadius: 21, borderColor: c.line, borderWidth: 1,
+    flexGrow: 1, flexBasis: 94, padding: 12, gap: 5 },
+  icon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: c.pale },
+  value: { color: c.forest, fontSize: 21, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  label: { color: c.muted, fontSize: 12, fontWeight: "600" },
+  subtitle: { color: c.muted, fontSize: 11, fontWeight: "600" },
 });

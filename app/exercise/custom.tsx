@@ -53,7 +53,7 @@ export default function CustomExercise() {
     setBusy(true);
     try {
       await exerciseAPI.archive(Number(id));
-      router.replace("/workout");
+      router.replace("/workout/library");
     } catch {
       setError("Could not archive. Please retry.");
     } finally {
@@ -62,7 +62,7 @@ export default function CustomExercise() {
   };
   return (
     <ScrollView style={s.page} contentContainerStyle={{ paddingBottom: 60 }}>
-      <Link href="/workout" style={s.link}>
+      <Link href="/workout/library" style={s.link}>
         Back to exercises
       </Link>
       <Text style={s.title}>{id ? "Edit exercise" : "Custom exercise"}</Text>

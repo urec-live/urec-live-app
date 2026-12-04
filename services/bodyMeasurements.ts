@@ -36,17 +36,25 @@ export async function readMeasurements(username: string): Promise<MeasurementRec
 
 // Serialize saves per account so two screens can't overwrite each other's history.
 const saves = new Map<string, Promise<void>>();
-export async function saveMeasurements(username: string, value: BodyMeasurements, now = new Date()): Promise<void> {
-  const error = validateMeasurements(value);
-  if (error) throw new Error(error);
+export function saveMeasurements(username: string, value: BodyMeasurements, now = new Date()): Promise<void> {
+  return persistMeasurements(username, value, now);
+}
+
+export function saveWeighIn(username: string, weightKg: number, now = new Date()): Promise<void> {
+  return persistMeasurements(username, { weightKg }, now);
+}
+
+async function persistMeasurements(username: string, update: Pick<BodyMeasurements, "weightKg"> & Partial<BodyMeasurements>, now: Date): Promise<void> {
+  const error = validateMeasurements({ heightCm: null, ...update });
+  if (error) throw new RangeError(error);
   const task = (saves.get(username) ?? Promise.resolve()).catch(() => {}).then(async () => {
     const previous = await readMeasurements(username);
     const date = dateKey(now);
-    const weightHistory = value.weightKg == null ? previous.weightHistory : [
+    const weightHistory = update.weightKg == null ? previous.weightHistory : [
       ...previous.weightHistory.filter(entry => entry.date !== date),
-      { date, weightKg: value.weightKg },
+      { date, weightKg: update.weightKg },
     ].sort((a, b) => a.date.localeCompare(b.date));
-    const record = { ...value, weightHistory };
+    const record = { ...previous, ...update, weightHistory };
     await AsyncStorage.setItem(storageKey(username), JSON.stringify(record));
     writeCached(measurementsCacheKey(username), record);
   });

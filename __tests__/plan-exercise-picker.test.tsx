@@ -4,6 +4,9 @@ import PlanExercisePicker from "@/components/PlanExercisePicker";
 import { fetchPlanCatalog } from "@/services/cachedResources";
 import { exerciseAPI, Exercise } from "@/services/exerciseAPI";
 
+jest.mock("react-native-safe-area-context", () =>
+  jest.requireActual("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "sam" } }) }));
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
 jest.mock("@/services/exerciseAPI", () => ({ exerciseAPI: { list: jest.fn() } }));
@@ -12,11 +15,22 @@ jest.mock("@/hooks/useCachedResource", () => ({ useCachedResource: () => ({
 }) }));
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"));
-const mockCatalog = [
+const mockCatalog: Exercise[] = [
   { id: 1, name: "Bench Press", muscleGroup: "Chest", equipmentType: "BARBELL", instructions: "Press with control." },
   { id: 2, name: "Chest Fly", muscleGroup: "Chest", equipmentType: "CABLE" },
   { id: 3, name: "Cable Row", muscleGroup: "Back", equipmentType: "CABLE" },
-] as Exercise[];
+  { id: 4, name: "Chest Press", muscleGroup: "Chest", equipmentType: "OTHER" },
+  { id: 20, name: "Incline Chest Press", muscleGroup: "Chest", equipmentType: "OTHER" },
+  { id: 21, name: "Incline Chest Press Machine", muscleGroup: "Chest", equipmentType: "MACHINE" },
+  { id: 5, name: "Machine Chest Press", muscleGroup: "Chest", equipmentType: "MACHINE" },
+].map(item => ({
+  custom: false,
+  trainingType: "STRENGTH",
+  loggingMode: "WEIGHT_REPS",
+  gifUrl: null,
+  ...item,
+  instructions: item.instructions ?? null,
+}));
 
 it("combines search and both filters, retaining selections when results change", () => {
   const onAdd = jest.fn();
@@ -76,4 +90,18 @@ it("loads beyond the first catalog page", async () => {
     .mockResolvedValueOnce({ content: [mockCatalog[2]], totalPages: 2, totalElements: 2 });
   expect(await fetchPlanCatalog()).toEqual([mockCatalog[0], mockCatalog[2]]);
   expect(exerciseAPI.list).toHaveBeenLastCalledWith({ page: 1, size: 200 });
+});
+
+
+it("only offers specific chest presses for new selections, even with the overview in the saved day", () => {
+  const onAdd = jest.fn();
+  render(<PlanExercisePicker existingIds={[4]} dayName="Monday" onAdd={onAdd} onClose={jest.fn()} />);
+  fireEvent.changeText(screen.getByLabelText("Search exercises"), "chest press");
+
+  expect(screen.queryByLabelText("Chest Press", { exact: true })).toBeNull();
+  expect(screen.queryByLabelText("Incline Chest Press", { exact: true })).toBeNull();
+  expect(screen.getByLabelText("Incline Chest Press Machine", { exact: true })).toBeTruthy();
+  fireEvent.press(screen.getByLabelText("Machine Chest Press"));
+  fireEvent.press(screen.getByText("Add to day"));
+  expect(onAdd).toHaveBeenCalledWith([expect.objectContaining({ id: 5, name: "Machine Chest Press" })]);
 });

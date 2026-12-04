@@ -1,14 +1,14 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCachedResource } from "@/hooks/useCachedResource";
 import { cacheKeys, fetchHistory, STALE_MS } from "@/services/cachedResources";
 import type { SessionResponse } from "@/services/sessionAPI";
 import { DailyWorkout, useWorkout } from "../../contexts/WorkoutContext";
 import { useBodyMeasurements } from "@/hooks/useBodyMeasurements";
+import { workoutColors as c } from "@/components/workout/palette";
 import WorkoutHistoryCalendar from "@/components/WorkoutHistoryCalendar";
 import { briefDuration, calendarDate, dateKey, summarizeWeek, weekHistory, weekLabel, weekStart } from "@/utils/historyCalendar";
 
@@ -68,6 +68,14 @@ export default function HistoryScreen() {
     [data, apiError, localHistory]
   );
 
+  useFocusEffect(useCallback(() => {
+    const entry = StatusBar.pushStackEntry({ barStyle: "dark-content" });
+    return () => StatusBar.popStackEntry(entry);
+  }, []));
+
+  const list = useRef<ScrollView>(null);
+  const [calendarHeight, setCalendarHeight] = useState(0);
+  const [showDetails, setShowDetails] = useState(false);
   const [selection, setSelection] = useState<{ month: string; week: string } | null>(null);
   // Start at the latest logged workout; an empty account opens the current month.
   const latestDate = history.reduce((latest, day) => day.date > latest ? day.date : latest, "") || dateKey(new Date());
@@ -76,8 +84,9 @@ export default function HistoryScreen() {
   const selectedDays = useMemo(() => weekHistory(history, selectedWeek), [history, selectedWeek]);
   const weekly = useMemo(() => summarizeWeek(selectedDays, calorieWeight), [selectedDays, calorieWeight]);
 
-  const onRefresh = () => {
-    refresh();
+  const pendingScroll = useRef(false);
+  const scrollToSummary = () => {
+    list.current?.scrollTo({ y: calendarHeight, animated: true });
   };
 
   const formatDate = (dateString: string) => {
@@ -98,161 +107,185 @@ export default function HistoryScreen() {
     return `${mins}m ${secs}s`;
   };
 
-  if (loading) {
-    return (
-      <LinearGradient colors={["#ffffff", "#f5f5f5", "#ffffff"]} style={{ flex: 1 }}>
-        <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
-          <ActivityIndicator size="large" color="#4CAF50" />
+  return (
+    <View style={styles.container}>
+      <Text accessibilityRole="header" style={styles.title}>Workout History</Text>
+      {apiError && (
+        <Pressable accessibilityRole="button" accessibilityHint="Retry loading history" onPress={refresh} style={styles.offlineBanner}>
+          <MaterialCommunityIcons name="wifi-off" size={14} color="#fff" />
+          <Text style={styles.offlineBannerText}>Showing local data — offline</Text>
+        </Pressable>
+      )}
+
+      {loading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color={c.green} />
           <Text style={styles.loadingText}>Loading history...</Text>
         </View>
-      </LinearGradient>
-    );
-  }
-
-  return (
-    <LinearGradient colors={["#ffffff", "#f5f5f5", "#ffffff"]} style={{ flex: 1 }}>
-      <View style={styles.container}>
-        <Text style={styles.title}>Workout History</Text>
-
-        {apiError && (
-          <View style={styles.offlineBanner}>
-            <MaterialCommunityIcons name="wifi-off" size={14} color="#fff" />
-            <Text style={styles.offlineBannerText}>Showing local data — offline</Text>
+      ) : (
+        <ScrollView
+          ref={list}
+          onLayout={({ nativeEvent }) => setCalendarHeight(nativeEvent.layout.height)}
+          onContentSizeChange={() => {
+            if (!pendingScroll.current || !showDetails || calendarHeight === 0) return;
+            pendingScroll.current = false;
+            scrollToSummary();
+          }}
+          scrollEnabled={showDetails}
+          contentInsetAdjustmentBehavior="never"
+          bounces={showDetails}
+          showsVerticalScrollIndicator={false}
+          refreshControl={showDetails ? (
+            <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.green} colors={[c.green]} />
+          ) : undefined}
+        >
+          <View style={calendarHeight ? { height: calendarHeight } : undefined}>
+            <WorkoutHistoryCalendar
+              history={history}
+              month={visibleMonth}
+              selectedWeek={selectedWeek}
+              onSelectWeek={week => {
+                setSelection({ month: visibleMonth, week });
+                if (showDetails) scrollToSummary();
+                else {
+                  pendingScroll.current = true;
+                  setShowDetails(true);
+                }
+              }}
+              onChangeMonth={month => setSelection({ month, week: weekStart(month) })}
+              onToday={() => {
+                const today = dateKey(new Date());
+                setSelection({ month: `${today.slice(0, 7)}-01`, week: weekStart(today) });
+              }}
+            />
           </View>
-        )}
-
-        <FlatList
-            data={selectedDays}
-            ListHeaderComponent={
-              <>
-                <WorkoutHistoryCalendar
-                  history={history}
-                  month={visibleMonth}
-                  selectedWeek={selectedWeek}
-                  onSelectWeek={week => setSelection({ month: visibleMonth, week })}
-                  onChangeMonth={month => setSelection({ month, week: weekStart(month) })}
-                  onToday={() => {
-                    const today = dateKey(new Date());
-                    setSelection({ month: `${today.slice(0, 7)}-01`, week: weekStart(today) });
-                  }}
-                />
-                <Text style={styles.sectionTitle}>Weekly summary</Text>
-                <View style={styles.weekOverview}>
-                  <Text style={styles.weekRange}>{weekLabel(selectedWeek)}</Text>
-                  <View style={styles.weekStats}>
-                    <View style={styles.stat}><Text style={styles.statValue}>{weekly.days}</Text><Text style={styles.statLabel}>Workout days</Text></View>
-                    <View style={styles.stat}><Text style={styles.statValue}>{weekly.exercises}</Text><Text style={styles.statLabel}>Exercises logged</Text></View>
-                    <View style={styles.stat}><Text style={styles.statValue}>{weekly.sets}</Text><Text style={styles.statLabel}>Sets</Text></View>
-                  </View>
-                  <View style={styles.extraStats}>
-                    <View style={styles.stat}>
-                      <View style={styles.metricHeading}><MaterialCommunityIcons name="fire" size={21} color="#B57806" /><Text style={styles.statValue}>≈{weekly.estimatedKcal}</Text></View>
-                      <Text style={styles.statLabel}>kcal burned · estimated</Text>
+          {showDetails && (
+            <View style={[styles.summary, { minHeight: calendarHeight }]}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>Weekly summary</Text>
+              <View style={styles.weekOverview}>
+                <Text style={styles.weekRange}>{weekLabel(selectedWeek)}</Text>
+                <View style={styles.weekStats}>
+                  {[
+                    { label: "Workout days", value: weekly.days },
+                    { label: "Exercises", value: weekly.exercises },
+                    { label: "Sets", value: weekly.sets },
+                  ].map(({ label, value }) => (
+                    <View key={label} style={styles.stat}>
+                      <Text style={styles.statValue}>{value}</Text>
+                      <Text style={styles.statLabel}>{label}</Text>
                     </View>
-                    <View style={styles.stat}>
-                      <Text style={styles.statValue}>{weekly.muscleGroups.length}</Text>
-                      <Text style={styles.statLabel}>Muscle groups worked</Text>
-                      {weekly.muscleGroups.length > 0 && <Text style={styles.muscleNames}>{weekly.muscleGroups.join(", ")}</Text>}
-                    </View>
-                  </View>
-                  <Text style={styles.estimateNote}>Calorie estimate: {calorieWeight.toLocaleString("en-US", { maximumFractionDigits: 1 })} kg {measurements?.weightKg != null ? "saved weight" : "reference weight (add yours in Profile)"}, moderate training.</Text>
-                  <View style={styles.weekDuration}><MaterialCommunityIcons name="timer-outline" size={16} color="#216C50" /><Text style={styles.weekDurationText}>{briefDuration(weekly.seconds)} logged duration</Text></View>
+                  ))}
                 </View>
-              </>
-            }
-            ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <MaterialCommunityIcons name="calendar-blank-outline" size={36} color="#839088" />
-                <Text style={styles.emptyText}>{history.length === 0 ? "No workout history yet" : "No workouts this week"}</Text>
-                <Text style={styles.emptySubtext}>{history.length === 0 ? "Complete your first workout to see it here!" : "Select another week to see your logged exercises."}</Text>
+                <View style={styles.weekDuration}>
+                  <MaterialCommunityIcons name="timer-outline" size={18} color={c.lime} />
+                  <Text style={styles.durationTotal}>{briefDuration(weekly.seconds)} logged duration</Text>
+                </View>
               </View>
-            }
-            keyExtractor={(item) => item.date}
-            contentContainerStyle={styles.listContent}
-            contentInsetAdjustmentBehavior="automatic"
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                tintColor="#4CAF50"
-                colors={["#4CAF50"]}
-              />
-            }
-            renderItem={({ item }) => (
-              <View style={styles.dayCard}>
-                <View style={styles.dayHeader}>
-                  <MaterialCommunityIcons name="calendar" size={20} color="#216C50" />
-                  <Text style={styles.dateText}>{formatDate(item.date)}</Text>
-                </View>
 
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryText}>
-                    {item.sessions.length} exercise
-                    {item.sessions.length !== 1 ? "s" : ""}
-                  </Text>
-                  <Text style={styles.summaryText}>•</Text>
-                  <Text style={styles.summaryText}>
-                    {item.muscleGroups.join(", ")}
-                  </Text>
+              {weekly.days > 0 && (
+                <View style={styles.insights}>
+                  <View style={styles.insightRow}>
+                    <View style={styles.iconTile}>
+                      <MaterialCommunityIcons name="dumbbell" size={20} color={c.green} />
+                    </View>
+                    <View style={styles.insightCopy}>
+                      <Text style={styles.insightTitle}>{weekly.muscleGroups.length} muscle {weekly.muscleGroups.length === 1 ? "group" : "groups"} worked</Text>
+                      {weekly.muscleGroups.length > 0 && (
+                        <Text style={styles.insightDetail}>{weekly.muscleGroups.join(", ")}</Text>
+                      )}
+                    </View>
+                  </View>
+                  <View style={[styles.insightRow, styles.insightDivider]}>
+                    <View style={styles.iconTile}>
+                      <MaterialCommunityIcons name="fire" size={20} color={c.green} />
+                    </View>
+                    <View style={styles.insightCopy}>
+                      <Text style={styles.insightTitle}>≈{weekly.estimatedKcal} kcal burned</Text>
+                      <Text style={styles.insightDetail}>
+                        Estimated from moderate training at {calorieWeight.toLocaleString("en-US", { maximumFractionDigits: 1 })} kg {measurements?.weightKg != null ? "(saved weight)" : "(reference weight)"}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
+              )}
+              {selectedDays.length > 0 && (
+                <Text accessibilityRole="header" style={styles.logTitle}>Workout log</Text>
+              )}
+              {selectedDays.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <MaterialCommunityIcons name="calendar-blank-outline" size={36} color="#839088" />
+                  <Text style={styles.emptyText}>{history.length === 0 ? "No workout history yet" : "No workouts this week"}</Text>
+                  <Text style={styles.emptySubtext}>{history.length === 0 ? "Complete your first workout to see it here!" : "Select another week to see your logged exercises."}</Text>
+                </View>
+              ) : selectedDays.map(item => (
+                <View key={item.date} style={styles.dayCard}>
+                  <View style={styles.dayHeader}>
+                    <View style={styles.iconTile}>
+                      <MaterialCommunityIcons name="calendar-outline" size={20} color={c.green} />
+                    </View>
+                    <View style={styles.insightCopy}>
+                      <Text accessibilityRole="header" style={styles.dateText}>{formatDate(item.date)}</Text>
+                      <Text style={styles.insightDetail}>
+                        {item.sessions.length} {item.sessions.length === 1 ? "exercise" : "exercises"}
+                        {item.muscleGroups.length > 0 ? ` · ${item.muscleGroups.join(", ")}` : ""}
+                      </Text>
+                    </View>
+                  </View>
 
-                {item.sessions.map((session, index) => (
-                  <View key={index} style={styles.sessionCard}>
-                    <View style={styles.sessionHeader}>
-                      <MaterialCommunityIcons name="dumbbell" size={16} color="#216C50" />
+                  {item.sessions.map((session, index) => (
+                    <View key={index} style={styles.sessionCard}>
                       <Text style={styles.exerciseName}>{session.exerciseName}</Text>
+                      <Text style={styles.sessionMeta}>
+                        {session.machineCode ? `${session.machineCode} · ` : ""}
+                        {formatDuration(session.startTime, session.endTime)}
+                      </Text>
+                      {!!session.setDetails?.length && (
+                        <View style={styles.setList}>
+                          {session.setDetails.map((set, i) => (
+                            <Text key={i} style={styles.setsText}>
+                              <Text style={styles.setLabel}>Set {i + 1}</Text>
+                              {set.reps != null ? ` · ${set.reps} reps` : ""}
+                              {set.weightLbs != null ? ` · ${set.weightLbs} lbs` : ""}
+                              {set.durationSeconds != null ? ` · ${set.durationSeconds} sec` : ""}
+                              {set.distanceMeters != null ? ` · ${set.distanceMeters} m` : ""}
+                            </Text>
+                          ))}
+                        </View>
+                      )}
                     </View>
-                    {!!session.machineCode && <Text style={styles.machineText}>{session.machineCode}</Text>}
-                    <Text style={styles.durationText}>
-                      Duration: {formatDuration(session.startTime, session.endTime)}
-                    </Text>
-                    {session.setDetails && session.setDetails.length > 0 && (
-                      <View style={{ marginTop: 3, gap: 1 }}>
-                        {session.setDetails.map((s, i) => (
-                          <Text key={i} style={styles.setsText}>
-                            Set {i + 1}
-                            {s.reps != null ? `: ${s.reps} reps` : ""}
-                            {s.weightLbs != null ? ` · ${s.weightLbs} lbs` : ""}
-                            {s.durationSeconds != null ? ` · ${s.durationSeconds} sec` : ""}
-                            {s.distanceMeters != null ? ` · ${s.distanceMeters} m` : ""}
-                          </Text>
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                ))}
-              </View>
-            )}
-          />
-      </View>
-    </LinearGradient>
+                  ))}
+                </View>
+              ))}
+            </View>
+          )}
+        </ScrollView>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 16, paddingTop: 54 },
-  listContent: { paddingBottom: 24, width: "100%", maxWidth: 680, alignSelf: "center" },
-  sectionTitle: { fontSize: 23, fontWeight: "800", color: "#192D23", marginBottom: 12 },
-  weekOverview: { backgroundColor: "#FFF", borderRadius: 18, borderWidth: 1, borderColor: "#E1E7E3", padding: 16, marginBottom: 16 },
-  weekRange: { fontSize: 17, fontWeight: "700", color: "#192D23", marginBottom: 16 },
-  weekStats: { flexDirection: "row", gap: 8, marginBottom: 14 },
-  stat: { flex: 1 },
-  extraStats: { flexDirection: "row", gap: 16, borderTopWidth: 1, borderTopColor: "#E8EDE9", paddingTop: 14, marginBottom: 10 },
-  metricHeading: { flexDirection: "row", alignItems: "center", gap: 4 },
-  muscleNames: { fontSize: 12, color: "#216C50", marginTop: 5, lineHeight: 17 },
-  estimateNote: { fontSize: 10, color: "#65756C", lineHeight: 15, marginBottom: 12 },
-  statValue: { fontSize: 25, fontWeight: "800", color: "#216C50" },
-  statLabel: { fontSize: 11, color: "#65756C", marginTop: 3 },
-  weekDuration: { flexDirection: "row", alignItems: "center", gap: 6, borderTopWidth: 1, borderTopColor: "#E8EDE9", paddingTop: 12 },
-  weekDurationText: { fontSize: 12, color: "#65756C" },
-  title: {
-    fontSize: 26,
-    color: "#1a1a1a",
-    fontWeight: "900",
-    textAlign: "center",
-    marginBottom: 20,
-  },
+  container: { flex: 1, paddingHorizontal: 20, paddingTop: 18, backgroundColor: c.canvas },
+  summary: { paddingTop: 12, paddingBottom: 24, gap: 14 },
+  loading: { flex: 1, alignItems: "center", justifyContent: "center" },
+  sectionTitle: { fontSize: 24, fontWeight: "800", color: c.forest },
+  weekOverview: { backgroundColor: c.forest, borderRadius: 21, padding: 18, gap: 16 },
+  weekRange: { fontSize: 15, fontWeight: "700", color: c.pale },
+  weekStats: { flexDirection: "row", gap: 12 },
+  stat: { flex: 1, gap: 4 },
+  statValue: { fontSize: 28, fontWeight: "800", color: c.paper, fontVariant: ["tabular-nums"] },
+  statLabel: { fontSize: 12, color: c.pale },
+  weekDuration: { flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: "#466457", paddingTop: 12 },
+  durationTotal: { flex: 1, fontSize: 13, fontWeight: "600", color: c.lime },
+  insights: { backgroundColor: c.paper, borderRadius: 21, borderWidth: 1, borderColor: c.line, paddingHorizontal: 15 },
+  insightRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 13 },
+  insightDivider: { borderTopWidth: 1, borderTopColor: c.line },
+  iconTile: { width: 38, height: 38, borderRadius: 12, backgroundColor: c.pale, alignItems: "center", justifyContent: "center" },
+  insightCopy: { flex: 1, gap: 4 },
+  insightTitle: { fontSize: 15, fontWeight: "700", color: c.forest },
+  insightDetail: { fontSize: 13, lineHeight: 18, color: c.muted },
+  logTitle: { fontSize: 17, fontWeight: "800", color: c.forest, marginTop: 4 },
+  title: { fontSize: 34, fontWeight: "800", color: c.forest, marginBottom: 20 },
   loadingText: {
     color: "#216C50",
     fontSize: 16,
@@ -275,76 +308,23 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   emptyState: {
-    paddingVertical: 24,
-    justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 40,
-  },
-  emptyText: {
-    fontSize: 20,
-    color: "#777",
-    fontWeight: "700",
-    marginTop: 20,
-    textAlign: "center",
-  },
-  emptySubtext: {
-    fontSize: 14,
-    color: "#555",
-    marginTop: 10,
-    textAlign: "center",
-  },
-  dayCard: {
-    backgroundColor: "#ffffff",
-    borderRadius: 15,
-    padding: 15,
-    marginBottom: 15,
+    backgroundColor: c.paper,
+    borderRadius: 21,
     borderWidth: 1,
-    borderColor: "#D9E5DD",
-  },
-  dayHeader: {
-    flexDirection: "row",
-    alignItems: "center",
+    borderColor: c.line,
+    padding: 24,
     gap: 8,
-    marginBottom: 10,
   },
-  dateText: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#216C50",
-  },
-  summaryRow: {
-    flexDirection: "row",
-    gap: 8,
-    flexWrap: "wrap",
-    marginBottom: 8,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e0e0e0",
-  },
-  summaryText: { fontSize: 13, color: "#65756C", flexShrink: 1 },
-  sessionCard: {
-    backgroundColor: "#F3F8F4",
-    borderRadius: 10,
-    padding: 12,
-    marginTop: 10,
-    borderLeftWidth: 4,
-    borderLeftColor: "#4CAF50",
-    borderWidth: 1,
-    borderColor: "#D9E5DD",
-  },
-  sessionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 6,
-  },
-  exerciseName: {
-    flexShrink: 1,
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#216C50",
-  },
-  machineText: { fontSize: 14, color: "#666", marginBottom: 4 },
-  durationText: { fontSize: 12, color: "#216C50", fontWeight: "600" },
-  setsText: { fontSize: 12, color: "#666", marginTop: 3 },
+  emptyText: { fontSize: 17, color: c.forest, fontWeight: "700", textAlign: "center" },
+  emptySubtext: { fontSize: 14, color: c.muted, textAlign: "center" },
+  dayCard: { backgroundColor: c.paper, borderRadius: 21, borderWidth: 1, borderColor: c.line, paddingHorizontal: 15 },
+  dayHeader: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
+  dateText: { fontSize: 16, fontWeight: "800", color: c.forest },
+  sessionCard: { borderTopWidth: 1, borderTopColor: c.line, paddingVertical: 12, gap: 4 },
+  exerciseName: { fontSize: 15, fontWeight: "700", color: c.forest },
+  sessionMeta: { fontSize: 13, color: c.muted },
+  setList: { marginTop: 5, borderRadius: 12, backgroundColor: c.canvas, paddingHorizontal: 10, paddingVertical: 6, gap: 4 },
+  setLabel: { color: c.forest, fontWeight: "700" },
+  setsText: { fontSize: 12, lineHeight: 18, color: c.muted },
 });
