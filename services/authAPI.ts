@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { noteRequestAnswered, noteRequestError, noteRequestStarted, unreachableKind } from './backendStatus';
+import { MAP_LAYOUT_HEADER, usesLocalMapLayout } from './mapLayout';
 import { API_BASE_URL } from './networkConfig';
 
 // Called when refresh token fails — register via setAuthFailureHandler
@@ -29,6 +30,7 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    if (await usesLocalMapLayout()) config.headers[MAP_LAYOUT_HEADER] = 'local';
     return config;
   },
   (error) => Promise.reject(error)

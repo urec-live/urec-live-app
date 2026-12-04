@@ -4,6 +4,8 @@ import { Switch } from "react-native";
 
 import Profile from "@/app/(tabs)/profile";
 import ProfileSettings from "@/app/(tabs)/profile/settings";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { isLocalMapLayout, setLocalMapLayout } from "@/services/mapLayout";
 import { clearCache } from "@/services/resourceCache";
 
 jest.mock("@/contexts/GymContext", () => ({ useGym: () => ({ gym: null }) }));
@@ -51,6 +53,10 @@ jest.mock("@/services/socialAPI", () => ({
   socialAPI: { updateMyProfile: (...args: unknown[]) => mockUpdateMyProfile(...args) },
 }));
 
+const switchNamed = (label: string) =>
+  screen.UNSAFE_getAllByType(Switch).find((s) => s.props.accessibilityLabel === label)!;
+const publicSwitch = () => switchNamed("Public profile");
+
 describe("Profile settings", () => {
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -95,17 +101,33 @@ describe("Profile settings", () => {
   it("saves the Public Profile switch", async () => {
     mockUpdateMyProfile.mockResolvedValue({});
     const settings = renderSettings();
-    expect(screen.UNSAFE_getByType(Switch).props.value).toBe(false);
+    expect(publicSwitch().props.value).toBe(false);
 
     await act(async () => {
-      fireEvent(screen.UNSAFE_getByType(Switch), "valueChange", true);
+      fireEvent(publicSwitch(), "valueChange", true);
     });
 
     expect(mockUpdateMyProfile).toHaveBeenCalledWith({ profileVisibility: "PUBLIC" });
-    expect(screen.UNSAFE_getByType(Switch).props.value).toBe(true);
+    expect(publicSwitch().props.value).toBe(true);
     settings.unmount();
     renderSettings();
-    expect(screen.UNSAFE_getByType(Switch).props.value).toBe(true);
+    expect(publicSwitch().props.value).toBe(true);
+  });
+
+  it("turns on the developer Local map layout switch, and remembers it", async () => {
+    const settings = renderSettings();
+    expect(switchNamed("Local map layout").props.value).toBe(false);
+
+    await act(async () => {
+      fireEvent(switchNamed("Local map layout"), "valueChange", true);
+    });
+
+    expect(isLocalMapLayout()).toBe(true);
+    expect(await AsyncStorage.getItem("dev:local-map-layout")).toBe("on");
+    settings.unmount();
+    renderSettings();
+    expect(switchNamed("Local map layout").props.value).toBe(true);
+    await act(() => setLocalMapLayout(false));
   });
 
   it("puts the Public Profile switch back if saving fails", async () => {
@@ -113,9 +135,9 @@ describe("Profile settings", () => {
     renderSettings();
 
     await act(async () => {
-      fireEvent(screen.UNSAFE_getByType(Switch), "valueChange", true);
+      fireEvent(publicSwitch(), "valueChange", true);
     });
 
-    expect(screen.UNSAFE_getByType(Switch).props.value).toBe(false);
+    expect(publicSwitch().props.value).toBe(false);
   });
 });

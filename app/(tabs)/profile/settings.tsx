@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { cacheKeys } from "@/services/cachedResources";
+import { isLocalMapLayout, setLocalMapLayout } from "@/services/mapLayout";
 import { peekCached, writeCached } from "@/services/resourceCache";
 import { socialAPI } from "@/services/socialAPI";
 
@@ -20,6 +21,12 @@ export default function ProfileSettings() {
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [privacyError, setPrivacyError] = useState(false);
   const [deletionLinkError, setDeletionLinkError] = useState(false);
+  const [localLayout, setLocalLayout] = useState(isLocalMapLayout);
+
+  function handleLocalLayoutToggle(value: boolean) {
+    setLocalLayout(value);
+    setLocalMapLayout(value).catch(() => {});
+  }
 
   async function handlePublicToggle(value: boolean) {
     if (savingPrivacy) return;
@@ -80,6 +87,17 @@ export default function ProfileSettings() {
         <ProfileRow icon="clipboard-check-outline" title="My equipment reports" description="Track repairs on reported machines"
           onPress={() => router.push("/my-reports")} />
       </ProfileGroup>
+      {__DEV__ && (
+        <ProfileGroup title="Developer">
+          <ProfileRow icon="floor-plan" title="Local map layout"
+            description="Place machines from the backend repo's venue/equipment-locations.json"
+            trailing={
+              <Switch accessibilityLabel="Local map layout" value={localLayout}
+                ios_backgroundColor="#D3DDD1" trackColor={{ false: "#D3DDD1", true: c.green }}
+                onValueChange={handleLocalLayoutToggle} />
+            } />
+        </ProfileGroup>
+      )}
       <ProfileGroup title="Account">
         <ProfileRow icon="account-remove-outline" title="Delete account" description="Request permanent account and data deletion"
           danger external onPress={handleDeletionPress} />
