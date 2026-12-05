@@ -1,8 +1,8 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
 import ChatRoom from "@/components/chat/ChatRoom";
+import { workoutColors as c } from "@/components/workout/palette";
 
 export default function CommunityChatScreen() {
   return (
@@ -10,25 +10,11 @@ export default function CommunityChatScreen() {
       channel="community"
       placeholder="Message the community..."
       emptyText="No messages yet. Say hi to the gym!"
-      title={
-        <View style={styles.headerCenter}>
-          <MaterialCommunityIcons name="earth" size={18} color="#4CAF50" />
-          <Text style={styles.headerTitle}>Community Chat</Text>
-        </View>
-      }
+      title={<Text accessibilityRole="header" style={styles.title}>UREC GC</Text>}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  headerCenter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: "#1a1a1a",
-  },
+  title: { flex: 1, fontSize: 29, fontWeight: "800", color: c.forest },
 });

@@ -13,10 +13,6 @@ interface Props {
   exerciseName?: string;
 }
 
-/**
- * The cabin-crew call button on a machine's page: "Not sure how to use this? Call staff".
- * Becomes a link to the open request once the member has one.
- */
 export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
   const router = useRouter();
   const { activeRequest, callStaff } = useHelpRequest();
@@ -44,84 +40,61 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
     const display = HELP_STATUS_DISPLAY[activeRequest.status];
     const here = activeRequest.equipmentId === equipmentId;
     return (
-      <View style={[styles.card, { borderColor: display.color }]} testID="call-staff-card">
-        <View style={styles.row}>
-          <MaterialCommunityIcons name={display.icon} size={24} color={display.color} />
-          <Text style={[styles.title, { color: display.color }]}>
-            {here ? `Help requested: ${display.label}` : `You asked for help at ${activeRequest.equipmentName}`}
-          </Text>
-        </View>
-        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={openRequest}>
-          <Text style={styles.secondaryButtonText}>View your help request</Text>
+      <View style={styles.container} testID="call-staff-card">
+        <Text style={[styles.status, { color: display.color }]}>
+          {here ? `Help requested: ${display.label}` : `You asked for help at ${activeRequest.equipmentName}`}
+        </Text>
+        <Pressable accessibilityRole="button" style={styles.button} onPress={openRequest}>
+          <MaterialCommunityIcons name={display.icon} size={17} color="#216C50" />
+          <Text style={styles.buttonText}>View your help request</Text>
         </Pressable>
       </View>
     );
   }
 
   return (
-    <View style={styles.card} testID="call-staff-card">
-      <View style={styles.row}>
-        <MaterialCommunityIcons name="face-agent" size={24} color="#1976D2" />
-        <Text style={styles.title}>Not sure how to use this?</Text>
-      </View>
-      <Text style={styles.text}>Call staff and someone will come over to help you.</Text>
+    <View style={styles.container} testID="call-staff-card">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Call staff"
+        accessibilityState={{ disabled: calling, busy: calling }}
+        disabled={calling}
+        style={[styles.button, calling && styles.disabled]}
+        onPress={handleCall}
+      >
+        {calling ? (
+          <ActivityIndicator color="#216C50" />
+        ) : (
+          <>
+            <MaterialCommunityIcons name="face-agent" size={17} color="#216C50" />
+            <Text style={styles.buttonText}>Call staff</Text>
+          </>
+        )}
+      </Pressable>
       {error && (
         <Text style={styles.error} accessibilityRole="alert">
           {error}
         </Text>
       )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: calling }}
-        disabled={calling}
-        style={[styles.callButton, calling && styles.disabled]}
-        onPress={handleCall}
-      >
-        {calling ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <>
-            <MaterialCommunityIcons name="bell-ring-outline" size={18} color="#fff" />
-            <Text style={styles.callButtonText}>Call staff</Text>
-          </>
-        )}
-      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: "#BBDEFB",
-    padding: 16,
-    marginBottom: 20,
-    gap: 8,
-  },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { flex: 1, fontSize: 16, fontWeight: "800", color: "#1a1a1a" },
-  text: { fontSize: 14, color: "#555" },
-  error: { color: "#B71C1C", fontSize: 13 },
-  callButton: {
+  container: { maxWidth: "100%", alignItems: "flex-start", gap: 6 },
+  status: { fontSize: 13, fontWeight: "600" },
+  error: { color: "#B71C1C", fontSize: 13, maxWidth: 240 },
+  button: {
     flexDirection: "row",
-    gap: 8,
-    backgroundColor: "#1976D2",
-    borderRadius: 30,
-    paddingVertical: 12,
     alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
+    gap: 6,
+    minHeight: 48,
+    minWidth: 105,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: "#E7EFE4",
   },
-  callButtonText: { color: "#fff", fontWeight: "800", fontSize: 15 },
-  secondaryButton: {
-    borderRadius: 30,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderWidth: 1.5,
-    borderColor: "#1976D2",
-  },
-  secondaryButtonText: { color: "#1976D2", fontWeight: "700", fontSize: 14 },
+  buttonText: { flexShrink: 1, color: "#216C50", fontWeight: "600", fontSize: 13 },
   disabled: { opacity: 0.5 },
 });

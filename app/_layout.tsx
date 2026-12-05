@@ -43,7 +43,7 @@ function RootLayoutNav() {
     <BackendUnreachableNotice />
     <View style={{ padding: 28, gap: 16 }}>
       <Text>{gymLoading ? 'Loading your gym…' : 'Connect to a gym to use equipment, maps and QR check-in.'}</Text>
-      <Link href="/settings/gym">Connect to a gym in Settings</Link><Link href="/workout">Browse all exercises</Link>
+      <Link href="/settings/gym">Connect to a gym in Settings</Link><Link href="/workout/library">Browse all exercises</Link>
     </View>
   </>;
   return (
@@ -59,7 +59,6 @@ function RootLayoutNav() {
         </Stack.Protected>
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="chat" options={{ headerShown: false }} />
           <Stack.Screen name="chat/community" options={{ headerShown: false }} />
           <Stack.Screen name="chat/dm/index" options={{ headerShown: false }} />
           <Stack.Screen name="chat/dm/[username]" options={{ headerShown: false }} />
@@ -74,6 +73,7 @@ function RootLayoutNav() {
           <Stack.Screen name="exercise/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="exercise/custom" options={{ headerShown: false }} />
           <Stack.Screen name="settings/plan" options={{ headerShown: false }} />
+          <Stack.Screen name="matt" options={{ headerShown: false }} />
           <Stack.Screen name="summary" options={{ headerShown: false }} />
           <Stack.Screen name="users/[username]" options={{ headerShown: false }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />

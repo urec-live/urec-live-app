@@ -106,7 +106,7 @@ describe("Community chat", () => {
   it("shows history and sends a message that settles when the server echoes it", async () => {
     render(<CommunityChatScreen />);
     expect(await screen.findByText("message 1")).toBeTruthy();
-    expect(screen.getByText("Community Chat")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "UREC GC" })).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText("Message"), "leg day!");
     fireEvent.press(screen.getByLabelText("Send"));

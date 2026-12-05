@@ -87,7 +87,6 @@ describe("Call staff card", () => {
   it("offers the call button when the member has no open request", () => {
     render(<CallStaffCard equipmentId={12} />);
 
-    expect(screen.getByText("Not sure how to use this?")).toBeTruthy();
     expect(callButton()).toBeTruthy();
   });
 
@@ -181,7 +180,8 @@ describe("Machine page", () => {
     render(<MachineDetails />);
 
     // No spinner: the list's copy is on screen right away
-    expect(screen.getByText("IN USE")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Leg Press" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "End session" })).toBeTruthy();
     expect(screen.getByText("Quads")).toBeTruthy();
     expect(screen.queryByText("Loading machine details...")).toBeNull();
     // ...and it still checks for a newer copy in the background

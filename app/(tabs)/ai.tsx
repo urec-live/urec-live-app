@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
+import { StatusBar } from "expo-status-bar";
 import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -9,14 +10,18 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChatMessage, ChatSource, chatAPI } from "../services/chatAPI";
-import { useAuth } from "../contexts/AuthContext";
+import { MattAvatar } from "@/components/matt/MattAvatar";
+import { workoutColors as c } from "@/components/workout/palette";
+import { useAuth } from "@/contexts/AuthContext";
+import { useGym } from "@/contexts/GymContext";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
+import { ChatMessage, ChatSource, chatAPI } from "@/services/chatAPI";
 
 interface DisplayMessage {
   id: string;
@@ -27,21 +32,54 @@ interface DisplayMessage {
   sources?: ChatSource[];
 }
 
-const SUGGESTIONS = [
-  "What are the UREC hours?",
-  "Who can get a membership?",
-  "What group fitness classes are offered?",
-  "How do I sign up for personal training?",
+const WORKOUT_SUGGESTIONS = [
+  "What are good dumbbell exercises for beginners?",
+  "What can I use instead of a cable machine?",
+  "How can I build a full-body workout?",
+  "What equipment can I use to train my back?",
 ];
 
-export default function ChatScreen() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
+function suggestionsForGym(gymName?: string) {
+  if (!gymName) return WORKOUT_SUGGESTIONS;
+  if (/\burec\b/i.test(gymName)) {
+    return [
+      "What are the UREC hours?",
+      "Who can get a UREC membership?",
+      "What group fitness classes does UREC offer?",
+      "How do I sign up for personal training at UREC?",
+    ];
+  }
+  return [
+    `What equipment is available at ${gymName}?`,
+    `Are any squat racks free at ${gymName}?`,
+    `What can I use for a back workout at ${gymName}?`,
+    `What leg exercises can I do with equipment at ${gymName}?`,
+  ];
+}
+
+export default function AiTab() {
+  const { gym } = useGym();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.canvas }}>
+      <ChatScreen key={gym?.id ?? "independent"} gymName={gym?.name} />
+    </View>
+  );
+}
+
+function ChatScreen({ gymName }: { gymName?: string }) {
+  const rootRef = useRef<View>(null);
+  const [windowTop, setWindowTop] = useState(0);
+  const keyboardHeight = useKeyboardHeight();
+  const measureWindowTop = useCallback(() => {
+    rootRef.current?.measureInWindow((_x, y) => setWindowTop(y));
+  }, []);
   const { user } = useAuth();
+  const focused = useIsFocused();
   const flatListRef = useRef<FlatList>(null);
 
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [input, setInput] = useState("");
+  const [composerFocused, setComposerFocused] = useState(false);
   const [sending, setSending] = useState(false);
 
   const sendMessage = useCallback(
@@ -128,11 +166,7 @@ export default function ChatScreen() {
       >
         {!isUser && (
           <View style={styles.avatarCircle}>
-            <MaterialCommunityIcons
-              name="robot-outline"
-              size={18}
-              color="#fff"
-            />
+            <MattAvatar size={28} />
           </View>
         )}
         <View
@@ -161,10 +195,10 @@ export default function ChatScreen() {
               }}
               style={{ marginTop: 10 }}
             >
-              <Text style={{ color: "#216b36", textDecorationLine: "underline" }}>
+              <Text style={{ color: c.green, textDecorationLine: "underline" }}>
                 [{source.id}] {source.title}
               </Text>
-              <Text style={{ color: "#666", fontSize: 11, marginTop: 3 }}>
+              <Text style={{ color: c.muted, fontSize: 11, marginTop: 3 }}>
                 Checked at {new Date(source.fetchedAt).toLocaleString()}
               </Text>
             </Pressable>
@@ -175,54 +209,32 @@ export default function ChatScreen() {
   };
 
   const showEmpty = messages.length === 0;
+  const sendDisabled = !input.trim() || sending;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color="#1a1a1a" />
-        </Pressable>
-        <View style={styles.headerCenter}>
-          <View style={styles.headerAvatar}>
-            <MaterialCommunityIcons
-              name="robot-outline"
-              size={20}
-              color="#fff"
-            />
-          </View>
-          <View>
-            <Text style={styles.headerTitle}>UREC AI</Text>
-            <Text style={styles.headerSubtitle}>UREC Website Assistant</Text>
-          </View>
-        </View>
-        <View style={{ width: 40 }} />
-      </View>
-
+    <View ref={rootRef} onLayout={measureWindowTop} style={styles.container}>
+      {focused && <StatusBar style="dark" />}
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={[styles.body, Platform.OS === "android" && { paddingBottom: keyboardHeight }]}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={0}
+        keyboardVerticalOffset={windowTop}
       >
         {showEmpty ? (
-          <View style={styles.emptyState}>
+          <ScrollView contentContainerStyle={styles.emptyState} keyboardShouldPersistTaps="handled">
             <View style={styles.emptyAvatar}>
-              <MaterialCommunityIcons
-                name="robot-happy-outline"
-                size={48}
-                color="#4CAF50"
-              />
+              <MattAvatar size={72} />
             </View>
             <Text style={styles.emptyTitle}>
               Hey{user?.username ? ` ${user.username}` : ""}! 👋
             </Text>
             <Text style={styles.emptySubtitle}>
-              Ask about UREC hours, memberships, classes, and facilities.
-              Answers use the official UNC Charlotte UREC website and include source links.
+              {gymName
+                ? `Ask about workouts or equipment at ${gymName}.`
+                : "Ask about exercises, workout routines, and equipment options."}
             </Text>
 
             <View style={styles.suggestionsGrid}>
-              {SUGGESTIONS.map((s) => (
+              {suggestionsForGym(gymName).map((s) => (
                 <Pressable
                   key={s}
                   style={styles.suggestionChip}
@@ -232,12 +244,12 @@ export default function ChatScreen() {
                   <MaterialCommunityIcons
                     name="arrow-up-right"
                     size={14}
-                    color="#4CAF50"
+                    color={c.green}
                   />
                 </Pressable>
               ))}
             </View>
-          </View>
+          </ScrollView>
         ) : (
           <FlatList
             ref={flatListRef}
@@ -254,34 +266,42 @@ export default function ChatScreen() {
           />
         )}
 
-        {/* Input bar */}
-        <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-          <TextInput
-            style={styles.textInput}
-            value={input}
-            onChangeText={setInput}
-            placeholder="Ask about UREC..."
-            placeholderTextColor="#aaa"
-            multiline
-            maxLength={1000}
-            editable={!sending}
-            onSubmitEditing={() => sendMessage(input)}
-            blurOnSubmit={false}
-          />
-          <Pressable
-            style={[
-              styles.sendBtn,
-              (!input.trim() || sending) && styles.sendBtnDisabled,
-            ]}
-            onPress={() => sendMessage(input)}
-            disabled={!input.trim() || sending}
-          >
-            {sending ? (
-              <ActivityIndicator size={18} color="#fff" />
-            ) : (
-              <MaterialCommunityIcons name="send" size={20} color="#fff" />
-            )}
-          </Pressable>
+        <View style={styles.inputBar}>
+          <View style={[styles.composer, composerFocused && styles.composerFocused]}>
+            <TextInput
+              accessibilityLabel="Message the assistant"
+              style={styles.textInput}
+              value={input}
+              onChangeText={setInput}
+              onFocus={() => setComposerFocused(true)}
+              onBlur={() => setComposerFocused(false)}
+              placeholder={gymName ? `Ask about workouts or ${gymName}…` : "Ask about workouts or equipment…"}
+              placeholderTextColor={c.muted}
+              multiline
+              maxLength={1000}
+              editable={!sending}
+              onSubmitEditing={() => sendMessage(input)}
+              blurOnSubmit={false}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Send message"
+              accessibilityState={{ disabled: sendDisabled, busy: sending }}
+              style={({ pressed }) => [
+                styles.sendBtn,
+                sendDisabled && styles.sendBtnDisabled,
+                pressed && styles.sendBtnPressed,
+              ]}
+              onPress={() => sendMessage(input)}
+              disabled={sendDisabled}
+            >
+              {sending ? (
+                <ActivityIndicator size={18} color={c.muted} />
+              ) : (
+                <MaterialCommunityIcons name="arrow-up" size={22} color={sendDisabled ? c.muted : c.paper} />
+              )}
+            </Pressable>
+          </View>
         </View>
       </KeyboardAvoidingView>
     </View>
@@ -291,77 +311,37 @@ export default function ChatScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f8f9fa",
+    backgroundColor: c.canvas,
   },
 
-  // Header
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#e8e8e8",
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerCenter: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  headerAvatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: "#4CAF50",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#1a1a1a",
-  },
-  headerSubtitle: {
-    fontSize: 11,
-    color: "#888",
-    fontWeight: "500",
-  },
+  body: { flex: 1 },
 
   // Empty state
   emptyState: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 32,
-    paddingBottom: 60,
+    paddingVertical: 20,
   },
   emptyAvatar: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "#e8f5e9",
+    backgroundColor: c.pale,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
   },
   emptyTitle: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: "800",
-    color: "#1a1a1a",
+    color: c.forest,
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: "#888",
+    color: c.muted,
     textAlign: "center",
     lineHeight: 20,
     marginBottom: 28,
@@ -374,17 +354,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#fff",
+    backgroundColor: c.paper,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: c.line,
   },
   suggestionText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#333",
+    fontSize: 15,
+    fontWeight: "700",
+    color: c.forest,
     flex: 1,
   },
 
@@ -410,7 +390,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: "#4CAF50",
+    backgroundColor: c.pale,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 2,
@@ -422,14 +402,14 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
   },
   userBubble: {
-    backgroundColor: "#4CAF50",
+    backgroundColor: c.forest,
     borderBottomRightRadius: 4,
   },
   assistantBubble: {
-    backgroundColor: "#fff",
+    backgroundColor: c.paper,
     borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: "#e8e8e8",
+    borderColor: c.line,
     flexShrink: 1,
   },
   messageText: {
@@ -437,10 +417,10 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   userText: {
-    color: "#fff",
+    color: c.paper,
   },
   assistantText: {
-    color: "#1a1a1a",
+    color: c.forest,
   },
 
   // Typing indicator
@@ -454,41 +434,42 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#4CAF50",
+    backgroundColor: c.green,
   },
 
-  // Input
-  inputBar: {
+  inputBar: { paddingHorizontal: 16, paddingVertical: 10 },
+  composer: {
     flexDirection: "row",
     alignItems: "flex-end",
-    paddingHorizontal: 12,
-    paddingTop: 10,
-    backgroundColor: "#fff",
-    borderTopWidth: 1,
-    borderTopColor: "#e8e8e8",
-    gap: 8,
+    gap: 4,
+    padding: 4,
+    backgroundColor: c.paper,
+    borderWidth: 1,
+    borderColor: c.line,
+    borderRadius: 22,
   },
+  composerFocused: { borderColor: c.green },
   textInput: {
     flex: 1,
-    backgroundColor: "#f0f0f0",
-    borderRadius: 20,
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingTop: 10,
-    paddingBottom: 10,
+    paddingBottom: 12,
+    textAlignVertical: "center",
+    includeFontPadding: false,
+    minHeight: 44,
+    maxHeight: 116,
     fontSize: 15,
-    maxHeight: 100,
-    color: "#1a1a1a",
+    lineHeight: 22,
+    color: c.forest,
   },
   sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#4CAF50",
+    width: 44,
+    height: 44,
+    borderRadius: 18,
+    backgroundColor: c.green,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 1,
   },
-  sendBtnDisabled: {
-    backgroundColor: "#c8e6c9",
-  },
+  sendBtnDisabled: { backgroundColor: c.pale },
+  sendBtnPressed: { opacity: 0.75 },
 });

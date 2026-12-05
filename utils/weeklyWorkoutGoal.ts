@@ -20,6 +20,7 @@ export function getWeeklyWorkoutGoal(
   completions: (string | number)[],
   targets: WeeklyTargets,
   now: Date,
+  includeDays = false,
 ) {
   const currentWeek = weekKey(now);
   const targetWeeks = Object.keys(targets).sort().reverse();
@@ -37,10 +38,35 @@ export function getWeeklyWorkoutGoal(
   }
 
   const target = targetFor(currentWeek);
-  const days = daysByWeek.get(currentWeek)?.size ?? 0;
-  const milestoneWeeks = [...daysByWeek].filter(
-    ([week, workoutDays]) => week < currentWeek && workoutDays.size >= targetFor(week),
-  ).length;
+  const thisWeek = daysByWeek.get(currentWeek);
+  const days = thisWeek?.size ?? 0;
+  const completedDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(now);
+    date.setDate(now.getDate() - ((now.getDay() + 6) % 7) + index);
+    return thisWeek?.has(dayKey(date)) ?? false;
+  });
+  const metWeeks = [...daysByWeek]
+    .filter(([week, workoutDays]) => workoutDays.size >= targetFor(week))
+    .map(([week]) => week)
+    .sort();
+  const thisWeekMet = days >= target;
+  const milestoneWeeks = metWeeks.length - Number(thisWeekMet);
+  const previousWeek = (week: string) => {
+    const date = new Date(`${week}T12:00:00`);
+    date.setDate(date.getDate() - 7);
+    return dayKey(date);
+  };
 
-  return { target, days, milestoneWeeks };
+  let bestStreak = 0;
+  let run = 0;
+  let lastMetWeek: string | undefined;
+  for (const week of metWeeks) {
+    run = lastMetWeek === previousWeek(week) ? run + 1 : 1;
+    bestStreak = Math.max(bestStreak, run);
+    lastMetWeek = week;
+  }
+  // An unfinished current week leaves the previous streak active until Sunday ends.
+  const currentStreak = lastMetWeek === (thisWeekMet ? currentWeek : previousWeek(currentWeek)) ? run : 0;
+
+  return { target, days, milestoneWeeks, currentStreak, bestStreak, ...(includeDays && { completedDays }) };
 }
