@@ -15,6 +15,7 @@ export interface LoggerExercise {
   muscle: string;
   equipment?: string;
   instructions?: string | null;
+  notes?: string;
   mode: LoggingMode;
   rows: LoggerRow[];
   hasPreviousSets: boolean;

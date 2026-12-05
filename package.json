@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "postinstall": "node scripts/patch-matt-voice.cjs"
+    "postinstall": "node scripts/patch-matt-voice.cjs && node scripts/patch-expo-xcode27.cjs",
+    "preios": "node scripts/patch-expo-xcode27.cjs"
   },
   "jest": {
     "preset": "jest-expo",

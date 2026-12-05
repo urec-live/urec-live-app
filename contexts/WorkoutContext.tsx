@@ -29,6 +29,7 @@ export interface WorkoutSession {
   startTime: number;
   endTime?: number;
   setDetails?: SetDetail[];
+  notes?: string;
 }
 
 export interface DailyWorkout {

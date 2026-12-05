@@ -3,18 +3,20 @@ import { usePreventRemove } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 
 import { ExerciseReplacementSheet, replacementDemos } from "@/components/exercise/equipment-demo-gallery";
+import PlanExercisePicker from "@/components/PlanExercisePicker";
 import { MattAvatar } from "@/components/matt/MattAvatar";
 import { MattVoice } from "@/components/matt/MattVoice";
 import { SortablePlanExercise } from "@/components/matt/SortablePlanExercise";
 import { useGym } from "@/contexts/GymContext";
 import { previousWorkoutSets } from "@/utils/previousWorkoutSets";
 import { plannedSetTargets, TargetInput } from "@/components/matt/TargetFields";
+import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
 import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlan } from "@/contexts/PlanContext";
@@ -30,6 +32,23 @@ import {
   type LoggerCoach, type LoggerExercise as ExerciseBlock, type LoggerRow as Row,
 } from "@/services/mattLogger";
 import type { MattAction } from "@/services/mattWorkout";
+
+const EXERCISE_NOTE_MAX_LENGTH = 1000;
+const restColors = {
+  ink: "#153F35",
+  muted: "#597269",
+  green: "#007D5A",
+  trackOff: "#DCE5E0",
+  control: "#EEF6F1",
+  border: "#D9E6DE",
+};
+
+const REST_STEP_SECONDS = 15;
+const MAX_REST_SECONDS = 300;
+
+function formatCountdown(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 const EMPTY_HISTORY: SessionResponse[] = [];
 
@@ -143,6 +162,10 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
   const { gym } = useGym();
   const [blocks, setBlocks] = useState(() => buildBlocks(day, catalog, history));
   const liveBlocks = useRef(blocks);
+  const [exerciseMenuKey, setExerciseMenuKey] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
+  const menuBlock = blocks.find((block) => block.key === exerciseMenuKey);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [replacementKey, setReplacementKey] = useState<string | null>(null);
   const nextReplacement = useRef(0);
   const variations = useMemo(() => new Map(catalog.map((exercise) =>
@@ -157,6 +180,11 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [sessionId] = useState(() => `plan-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const [elapsed, setElapsed] = useState(0);
+  const [restEnabled, setRestEnabled] = useState(false);
+  const [restDuration, setRestDuration] = useState(60);
+  const [restStartedAt, setRestStartedAt] = useState(0);
+  const [restDeadline, setRestDeadline] = useState<number | null>(null);
+  const [restRemaining, setRestRemaining] = useState(0);
   const nextRowKey = useRef(1000);
   const [dragging, setDragging] = useState(false);
   const scrollRef = useAnimatedRef<ComponentRef<typeof Animated.ScrollView>>();
@@ -167,7 +195,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
   const onScroll = useAnimatedScrollHandler((event) => { scrollY.value = event.contentOffset.y; });
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [finished, setFinished] = useState(false);
   const [error, setError] = useState("");
   const savingRef = useRef(false);
   const checkedCount = blocks.reduce((total, block) =>
@@ -182,13 +210,25 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
   }, [catalog, day, dirty, history, startedAt]);
 
   useEffect(() => {
-    if (startedAt == null || saved) return;
+    if (startedAt == null || finished) return;
     const update = () => setElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
-  }, [startedAt, saved]);
+  }, [startedAt, finished]);
 
-  usePreventRemove((dirty || startedAt != null) && !saved, ({ data }) => {
+  useEffect(() => {
+    if (restDeadline == null || finished) return;
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((restDeadline - Date.now()) / 1000));
+      setRestRemaining(remaining);
+      if (remaining === 0) clearInterval(interval);
+    };
+    const interval = setInterval(update, 250);
+    update();
+    return () => clearInterval(interval);
+  }, [restDeadline, finished]);
+
+  usePreventRemove((dirty || startedAt != null) && !finished, ({ data }) => {
     if (savingRef.current) return;
     Alert.alert("Discard this workout?", "Sets entered in this workout will be lost.", [
       { text: "Keep logging", style: "cancel" },
@@ -288,10 +328,29 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
   }
 
   function completeSet(block: ExerciseBlock, row: Row, reported?: SetDetail) {
+    if (savingRef.current || startedAt == null) return;
     const latestBlock = liveBlocks.current.find((item) => item.key === block.key);
     const latestRow = latestBlock?.rows.find((item) => item.key === row.key);
     if (!latestBlock || !latestRow || latestRow.loggedAt != null) return;
     patch(block.key, row.key, logRow(latestBlock, latestRow, reported), `Logged ${block.name}, set ${block.rows.indexOf(row) + 1}.`);
+    if (restEnabled) {
+      const now = Date.now();
+      setRestRemaining(restDuration);
+      setRestStartedAt(now);
+      setRestDeadline(now + restDuration * 1000);
+    }
+  }
+
+  function adjustRest(delta: number) {
+    const now = Date.now();
+    if (restDeadline != null && restDeadline > now) {
+      const remainingMs = Math.min(MAX_REST_SECONDS * 1000, Math.max(0, restDeadline - now + delta * 1000));
+      setRestRemaining(Math.ceil(remainingMs / 1000));
+      setRestDeadline(now + remainingMs);
+    } else {
+      setRestDuration((duration) => Math.min(MAX_REST_SECONDS, Math.max(REST_STEP_SECONDS, duration + delta)));
+      setRestDeadline(null);
+    }
   }
 
   function voiceResult() {
@@ -372,6 +431,30 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
     return voiceResult().session;
   }
 
+  function addExercises(exercises: Exercise[]) {
+    if (savingRef.current) return;
+    setPickerOpen(false);
+    const currentBlocks = liveBlocks.current;
+    const additions: ExerciseBlock[] = exercises
+      .filter((exercise) => !currentBlocks.some((block) => block.exerciseId === exercise.id))
+      .map((exercise) => ({
+        key: `added-${exercise.id}`,
+        exerciseId: exercise.id,
+        name: exercise.name,
+        muscle: exercise.muscleGroup,
+        equipment: equipmentLabel(exercise.equipmentType),
+        instructions: exercise.instructions,
+        mode: exercise.loggingMode,
+        rows: [{ key: nextRowKey.current++ }],
+        hasPreviousSets: false,
+      }));
+    if (!additions.length) return;
+
+    const nextBlocks = [...currentBlocks, ...additions];
+    const next = liveCoach.current;
+    publish(nextBlocks, next && remainingCoach(nextBlocks, next));
+  }
+
   function replaceExercise(exercise: Exercise) {
     if (savingRef.current) return;
     const block = liveBlocks.current.find((item) => item.key === replacementKey);
@@ -406,45 +489,43 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
     }, `Switching to ${describeTargets(replacement)}. Do those sets look right?`));
   }
 
-  function showDetails(block: ExerciseBlock) {
+  function closeExerciseMenu() {
     Keyboard.dismiss();
-    const { exerciseId } = block;
-    Alert.alert(block.name, undefined, [
-      {
-        text: "Open Workout",
-        onPress: () => {
-          if (exerciseId == null) router.push({ pathname: "/workout/library", params: { muscle: block.muscle } });
-          else router.push({ pathname: "/exercise/[id]", params: { id: exerciseId } });
-        },
-      },
-      {
-        text: "Open Equipment",
-        onPress: () => {
-          if (!gym) {
-            Alert.alert("Connect a gym to browse equipment", undefined, [
-              { text: "Cancel", style: "cancel" },
-              { text: "Gym settings", onPress: () => router.push("/settings/gym") },
-            ]);
-            return;
-          }
-          if (exerciseId == null) {
-            router.push("/equipment");
-            return;
-          }
-          router.push({
-            pathname: "/workout/equipment/[exercise]",
-            params: { exercise: block.name, exerciseId, loggingMode: block.mode, muscle: block.muscle },
-          });
-        },
-      },
-      { text: "Cancel", style: "cancel" },
-    ], { cancelable: true });
+    setExerciseMenuKey(null);
+    setNoteDraft(null);
+  }
+
+  function openWorkout(block: ExerciseBlock) {
+    closeExerciseMenu();
+    if (block.exerciseId == null) router.push({ pathname: "/workout/library", params: { muscle: block.muscle } });
+    else router.push({ pathname: "/exercise/[id]", params: { id: block.exerciseId } });
+  }
+
+  function openEquipment(block: ExerciseBlock) {
+    closeExerciseMenu();
+    if (block.exerciseId == null) {
+      router.push("/equipment");
+      return;
+    }
+    router.push({
+      pathname: "/workout/equipment/[exercise]",
+      params: { exercise: block.name, exerciseId: block.exerciseId, loggingMode: block.mode, muscle: block.muscle },
+    });
+  }
+
+  function saveNote(block: ExerciseBlock, draft: string) {
+    if (savingRef.current) return;
+    const notes = draft.trim() || undefined;
+    if (notes !== block.notes) {
+      publish(liveBlocks.current.map((item) => item.key === block.key ? { ...item, notes } : item),
+        liveCoach.current);
+    }
+    closeExerciseMenu();
   }
 
   async function finish() {
     const blocksToSave = liveBlocks.current;
-    if (startedAt == null || savingRef.current || saved ||
-      !blocksToSave.some((block) => block.rows.some((row) => row.loggedAt != null))) return false;
+    if (startedAt == null || savingRef.current || finished) return false;
     Keyboard.dismiss();
     savingRef.current = true;
     setSaving(true);
@@ -476,13 +557,14 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
         startTime: Math.min(...starts),
         endTime: Math.max(...ends),
         durationSeconds: duration,
+        notes: block.notes,
         setDetails,
       }];
     });
     try {
-      await saveWorkoutSessions(requests);
+      if (requests.length) await saveWorkoutSessions(requests);
       publish(liveBlocks.current, null);
-      setSaved(true);
+      setFinished(true);
       return true;
     } catch {
       setError("Could not save your workout. Try again.");
@@ -493,21 +575,29 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
     }
   }
 
-  if (saved) return (
+  if (finished) return (
     <View style={s.page}>
       <Header />
       <View style={s.content}>
-        <Text style={s.title}>Workout saved</Text>
-        <Text style={s.detail}>{checkedCount} {checkedCount === 1 ? "set" : "sets"} logged. History syncs when connected.</Text>
-        <Pressable accessibilityRole="button" style={s.link} onPress={() => router.replace("/history")}>
-          <Text style={s.linkText}>View history</Text>
-        </Pressable>
+        <Text style={s.title}>{checkedCount ? "Workout saved" : "Workout ended"}</Text>
+        {checkedCount ? (
+          <>
+            <Text style={s.detail}>{checkedCount} {checkedCount === 1 ? "set" : "sets"} logged. History syncs when connected.</Text>
+            <Pressable accessibilityRole="button" style={s.link} onPress={() => router.replace("/history")}>
+              <Text style={s.linkText}>View history</Text>
+            </Pressable>
+          </>
+        ) : <Text style={s.detail}>No sets logged.</Text>}
       </View>
     </View>
   );
 
   const started = startedAt != null;
-  const elapsedLabel = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
+  const elapsedLabel = formatCountdown(elapsed);
+  const resting = restDeadline != null && restRemaining > 0;
+  const adjustableRest = resting ? restRemaining : restDuration;
+  const restTotal = restDeadline == null ? 0 : Math.ceil((restDeadline - restStartedAt) / 1000);
+  const restFraction = restTotal > 0 ? Math.min(1, restRemaining / restTotal) : 0;
   const sortable = { scrollRef, scrollY, contentHeight, onDragging: setDragging, disabled: saving };
 
   return (
@@ -515,7 +605,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
       <KeyboardAvoidingView style={s.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Header label={started ? "Finish" : "Start"}
           action={started ? () => void finish() : () => setStartedAt(Date.now())}
-          disabled={saving || (started ? !checkedCount : !canStart)} />
+          disabled={saving || (!started && !canStart)} />
         <View style={s.planHeading}>
           <View style={s.exerciseInfo}>
             {!!(day.label || planName) && <Text style={s.planTitle}>{day.label || planName}</Text>}
@@ -532,6 +622,69 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
             {!coach && <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><MattAvatar size={30} /></View>}
             <Text style={[s.linkText, coach && s.mattActionText]}>{coach ? "Stop Matt" : "Matt"}</Text>
           </Pressable>
+        </View>
+        <View style={[s.restPanel, restEnabled && s.restPanelEnabled]}>
+          <View style={s.restRow}>
+            <View style={s.restHeading}>
+              <MaterialCommunityIcons name="timer-outline" size={20} color={restColors.green} />
+              <Text style={s.restLabel}>Rest timer</Text>
+            </View>
+            <Pressable accessibilityRole="switch" accessibilityLabel="Rest timer"
+              accessibilityState={{ checked: restEnabled, disabled: saving }} disabled={saving}
+              style={({ pressed }) => [s.restToggle, (pressed || saving) && s.disabled]}
+              onPress={() => {
+                setRestEnabled(!restEnabled);
+                if (restEnabled) setRestDeadline(null);
+              }}>
+              <View style={[s.restToggleTrack, restEnabled && s.restToggleOn]}>
+                <View style={s.restToggleThumb} />
+              </View>
+            </Pressable>
+          </View>
+          {restEnabled && (
+            <>
+              <View style={[s.restRow, s.restControls]}>
+                {resting ? (
+                  <Text style={s.restCountdown}>{formatCountdown(restRemaining)}</Text>
+                ) : (
+                  <Text accessibilityLiveRegion="polite" style={s.restStatus}>
+                    {restDeadline != null ? "Rest complete" : (
+                      <>Rest for <Text style={s.restDuration}>{formatCountdown(restDuration)}</Text></>
+                    )}
+                  </Text>
+                )}
+                <View style={s.restActions}>
+                  {[-REST_STEP_SECONDS, REST_STEP_SECONDS].map((delta) => {
+                    const subtracting = delta < 0;
+                    const disabled = saving || (subtracting
+                      ? !resting && adjustableRest <= REST_STEP_SECONDS
+                      : adjustableRest >= MAX_REST_SECONDS);
+                    return (
+                      <Pressable key={delta} accessibilityRole="button" hitSlop={{ top: 4, bottom: 4 }}
+                        accessibilityLabel={subtracting ? "Subtract 15 seconds" : "Add 15 seconds"}
+                        disabled={disabled}
+                        style={({ pressed }) => [s.restButton, (pressed || disabled) && s.disabled]}
+                        onPress={() => adjustRest(delta)}>
+                        <Text style={s.restButtonText}>{subtracting ? "−15s" : "+15s"}</Text>
+                      </Pressable>
+                    );
+                  })}
+                  {resting && (
+                    <Pressable accessibilityRole="button" disabled={saving} hitSlop={{ top: 4, bottom: 4 }}
+                      style={({ pressed }) => [s.restButton, s.restSkip, (pressed || saving) && s.disabled]}
+                      onPress={() => setRestDeadline(null)}>
+                      <Text style={s.restSkipText}>Skip</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+              {resting && (
+                <View accessible={false} style={s.restTrack}>
+                  <View style={[s.restFill, { width: `${restFraction * 100}%` }]} />
+                </View>
+              )}
+            </>
+          )}
         </View>
         <Animated.ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16}
           onContentSizeChange={(_, height) => { contentHeight.value = height; }} scrollEnabled={!dragging}
@@ -569,10 +722,14 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
                         </Pressable>
                       )}
                     <Pressable accessibilityRole="button" accessibilityLabel={`About ${block.name}`}
-                      disabled={saving} style={s.info} onPress={() => showDetails(block)}>
+                      disabled={saving} style={s.info} onPress={() => {
+                        Keyboard.dismiss();
+                        setExerciseMenuKey(block.key);
+                      }}>
                       <MaterialCommunityIcons name="information-outline" size={23} color={c.green} />
                     </Pressable>
                   </View>
+                  {!!block.notes && <Text style={s.detail}>{block.notes}</Text>}
                   {block.exerciseId == null ? (
                     <Pressable accessibilityRole="button" style={s.link}
                       onPress={() => router.push({ pathname: "/workout/library", params: { muscle: block.muscle } })}>
@@ -592,7 +749,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
                           <View style={s.mattActions}>
                             <CoachButton label="Set done" block={block} primary disabled={saving || !next || skipped}
                               onPress={() => next && withSetAlert(() => completeSet(block, next))} />
-                            <CoachButton label="I got the Machine" block={block} disabled={saving || !next} onPress={() => {
+                            <CoachButton label="I got the Equipment/I'm ready" block={block} disabled={saving || !next} onPress={() => {
                               setEquipmentClaim((previous) => previous + 1);
                               claim(block);
                             }} />
@@ -612,7 +769,50 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
               </SortablePlanExercise>
             ))}
           </View>
+          <Pressable accessibilityRole="button" disabled={saving}
+            style={[s.addExercise, saving && s.disabled]} onPress={() => {
+              Keyboard.dismiss();
+              setPickerOpen(true);
+            }}>
+            <Text style={s.linkText}>+ Add Exercise</Text>
+          </Pressable>
         </Animated.ScrollView>
+        {menuBlock && (
+          <WorkoutSheet title={noteDraft == null ? "Exercise options" : "Exercise note"} subtitle={menuBlock.name}
+            close={closeExerciseMenu}>
+            <View style={s.exerciseMenu}>
+              {noteDraft == null ? (
+                <>
+                  <WorkoutSheetButton label="Open Workout" onPress={() => openWorkout(menuBlock)} />
+                  <WorkoutSheetButton label={gym ? "Open Equipment" : "Connect a gym"}
+                    onPress={() => {
+                      if (gym) openEquipment(menuBlock);
+                      else {
+                        closeExerciseMenu();
+                        router.push("/settings/gym");
+                      }
+                    }} />
+                  <WorkoutSheetButton label={menuBlock.notes ? "Edit note" : "Add note"}
+                    disabled={menuBlock.exerciseId == null} onPress={() => setNoteDraft(menuBlock.notes ?? "")} />
+                </>
+              ) : (
+                <>
+                  <Text style={s.detail}>Log at least one set to save this note in History.</Text>
+                  <TextInput accessibilityLabel="Exercise note" multiline maxLength={EXERCISE_NOTE_MAX_LENGTH}
+                    style={s.noteInput} value={noteDraft} onChangeText={setNoteDraft}
+                    placeholder="e.g. Use seat position 4" placeholderTextColor={c.muted} />
+                  <WorkoutSheetButton label="Save note" disabled={saving}
+                    onPress={() => saveNote(menuBlock, noteDraft)} />
+                </>
+              )}
+            </View>
+          </WorkoutSheet>
+        )}
+        {pickerOpen && (
+          <PlanExercisePicker dayName="Today’s workout" addLabel="Add to workout"
+            existingIds={blocks.flatMap((block) => block.exerciseId == null ? [] : [block.exerciseId])}
+            onClose={() => setPickerOpen(false)} onAdd={addExercises} />
+        )}
         {replacementBlock && !!demos?.length && (
           <ExerciseReplacementSheet name={replacementBlock.name} demos={demos}
             close={() => setReplacementKey(null)} replace={replaceExercise} />
@@ -733,10 +933,42 @@ const s = StyleSheet.create({
   planTitle: { color: c.forest, fontSize: 17, fontWeight: "700" },
   detail: { color: c.muted, fontSize: 14 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  addExercise: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: c.pale },
   linkText: { color: c.green, fontWeight: "700" },
   planHeading: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4 },
   mattButton: { minHeight: 44, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 12, backgroundColor: c.pale },
   mattRunning: { backgroundColor: c.green },
+  restPanel: {
+    marginHorizontal: 20, marginTop: 8, paddingHorizontal: 12,
+    borderRadius: 12, borderWidth: 1, borderColor: restColors.border, backgroundColor: c.paper,
+  },
+  restPanelEnabled: { paddingBottom: 8 },
+  restRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", minHeight: 44, columnGap: 8 },
+  restHeading: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
+  restLabel: { color: restColors.ink, fontSize: 16, fontWeight: "700", flexShrink: 1 },
+  restToggle: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
+  restToggleTrack: { width: 44, height: 28, borderRadius: 14, padding: 3, backgroundColor: restColors.trackOff },
+  restToggleOn: { alignItems: "flex-end", backgroundColor: restColors.green },
+  restToggleThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: c.paper },
+  restControls: { minHeight: 36, rowGap: 8 },
+  restStatus: { color: restColors.muted, fontSize: 14, fontWeight: "500" },
+  restDuration: { color: restColors.ink, fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  restCountdown: { color: restColors.ink, fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  restActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
+  restButton: {
+    minHeight: 36, minWidth: 50, paddingHorizontal: 8, paddingVertical: 6,
+    alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: restColors.control,
+  },
+  restButtonText: { color: restColors.green, fontSize: 14, fontWeight: "700" },
+  restSkip: { backgroundColor: restColors.green },
+  restSkipText: { color: c.paper, fontSize: 14, fontWeight: "700" },
+  restTrack: { height: 4, marginTop: 8, backgroundColor: restColors.control, borderRadius: 2, overflow: "hidden" },
+  restFill: { height: "100%", backgroundColor: restColors.green },
+  exerciseMenu: { marginTop: 12, gap: 10 },
+  noteInput: {
+    minHeight: 100, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 12,
+    color: c.forest, fontSize: 16, textAlignVertical: "top",
+  },
   voicePanel: { padding: 12, backgroundColor: c.pale, borderRadius: 12 },
   activeCard: { borderWidth: 2, borderColor: c.green },
   mattActions: { gap: 6, marginTop: 4 },
