@@ -241,7 +241,9 @@ it("adds an exercise from the picker to the active workout only", async () => {
 });
 
 it("runs an opt-in rest countdown after logged sets and allows adjusting or skipping it", () => {
-  jest.useFakeTimers();
+  // StatusBar keeps its setImmediate handle in a module field. A fake handle later passed to the real
+  // clearImmediate throws off Node's immediate count, and Jest hangs after the last test.
+  jest.useFakeTimers({ doNotFake: ["setImmediate", "clearImmediate"] });
   try {
     render(<WorkoutSessionScreen />);
     const toggle = screen.getByLabelText("Rest timer");
