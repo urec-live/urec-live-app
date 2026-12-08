@@ -44,7 +44,7 @@ describe("Local map layout (dev builds)", () => {
     await AsyncStorage.setItem("dev:local-map-layout", "on");
     let fresh: typeof import("@/services/mapLayout") | undefined;
     jest.isolateModules(() => {
-      fresh = jest.requireActual("@/services/mapLayout");
+      fresh = jest.requireActual<typeof import("@/services/mapLayout")>("@/services/mapLayout");
     });
     expect(await fresh!.usesLocalMapLayout()).toBe(true);
   });
