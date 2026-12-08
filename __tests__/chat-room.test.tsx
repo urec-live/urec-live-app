@@ -171,7 +171,9 @@ describe("Community chat", () => {
   it("drops a sheet action when the screen closes before the sheet has finished closing", async () => {
     const { unmount } = render(<CommunityChatScreen />);
     fireEvent(await screen.findByText("mine"), "longPress");
-    jest.useFakeTimers();
+    // StatusBar keeps its setImmediate handle in a module field. A fake handle later passed to the real
+    // clearImmediate throws off Node's immediate count, and Jest hangs after the last test.
+    jest.useFakeTimers({ doNotFake: ["setImmediate", "clearImmediate"] });
     try {
       fireEvent.press(screen.getByText("Delete message"));
       // Back out of the chat while the sheet is still animating away
