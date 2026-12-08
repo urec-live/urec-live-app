@@ -325,6 +325,14 @@ PODS:
   - livekit-react-native-webrtc (144.1.2):
     - React-Core
     - WebRTC-SDK (= 144.7559.10)
+  - MapboxCommon (24.33.1):
+    - Turf (= 4.0.0)
+  - MapboxCoreMaps (11.33.1):
+    - MapboxCommon (= 24.33.1)
+  - MapboxMaps (11.33.1):
+    - MapboxCommon (= 24.33.1)
+    - MapboxCoreMaps (= 11.33.1)
+    - Turf (= 4.0.0)
   - MattPocket (1.0.0):
     - ExpoModulesCore
   - RCTDeprecation (0.81.5)
@@ -2069,6 +2077,37 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - rnmapbox-maps (10.3.19):
+    - MapboxMaps (~> 11.33.0)
+    - React
+    - React-Core
+    - rnmapbox-maps/DynamicLibrary (= 10.3.19)
+    - Turf
+  - rnmapbox-maps/DynamicLibrary (10.3.19):
+    - hermes-engine
+    - MapboxMaps (~> 11.33.0)
+    - RCTRequired
+    - RCTTypeSafety
+    - React
+    - React-Core
+    - React-Core-prebuilt
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Turf
+    - Yoga
   - RNReanimated (4.1.6):
     - hermes-engine
     - RCTRequired
@@ -2317,6 +2356,7 @@ PODS:
   - SDWebImageWebPCoder (0.14.6):
     - libwebp (~> 1.0)
     - SDWebImage/Core (~> 5.17)
+  - Turf (4.0.0)
   - WatchConnectivity (2.0.0):
     - hermes-engine
     - RCTRequired
@@ -2452,6 +2492,7 @@ DEPENDENCIES:
   - ReactNativeDependencies (from `../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec`)
   - "RNCAsyncStorage (from `../node_modules/@react-native-async-storage/async-storage`)"
   - RNGestureHandler (from `../node_modules/react-native-gesture-handler`)
+  - "rnmapbox-maps (from `../node_modules/@rnmapbox/maps`)"
   - RNReanimated (from `../node_modules/react-native-reanimated`)
   - RNScreens (from `../node_modules/react-native-screens`)
   - RNSVG (from `../node_modules/react-native-svg`)
@@ -2464,10 +2505,14 @@ SPEC REPOS:
     - libavif
     - libdav1d
     - libwebp
+    - MapboxCommon
+    - MapboxCoreMaps
+    - MapboxMaps
     - SDWebImage
     - SDWebImageAVIFCoder
     - SDWebImageSVGCoder
     - SDWebImageWebPCoder
+    - Turf
     - WebRTC-SDK
     - ZXingObjC
 
@@ -2679,6 +2724,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@react-native-async-storage/async-storage"
   RNGestureHandler:
     :path: "../node_modules/react-native-gesture-handler"
+  rnmapbox-maps:
+    :path: "../node_modules/@rnmapbox/maps"
   RNReanimated:
     :path: "../node_modules/react-native-reanimated"
   RNScreens:
@@ -2731,6 +2778,9 @@ SPEC CHECKSUMS:
   libwebp: 02b23773aedb6ff1fd38cec7a77b81414c6842a8
   livekit-react-native: 18f76b7835473da7cb223dba1f485df2d16f9476
   livekit-react-native-webrtc: 5ff3e8d229a3fcd34f99fe4cb1c2c93f92017b0c
+  MapboxCommon: b74a90adf98eb35eeb627123808a9e849c86af48
+  MapboxCoreMaps: fc964f2200ecdee75168e248ff64c2eb6b840564
+  MapboxMaps: 486dd7fd3a997243eebd11eb49321bec7ba2ef37
   MattPocket: eeb39427d5ce24b6f21ee6d86bce2cb5d513c9d0
   RCTDeprecation: 943572d4be82d480a48f4884f670135ae30bf990
   RCTRequired: 8f3cfc90cc25cf6e420ddb3e7caaaabc57df6043
@@ -2799,6 +2849,7 @@ SPEC CHECKSUMS:
   ReactNativeDependencies: 71ce9c28beb282aa720ea7b46980fff9669f428a
   RNCAsyncStorage: 3a4f5e2777dae1688b781a487923a08569e27fe4
   RNGestureHandler: 2914750df066d89bf9d8f48a10ad5f0051108ac3
+  rnmapbox-maps: ca552662db7e83c0ded8440c2cd3984910722697
   RNReanimated: e5c702a3e24cc1c68b2de67671713f35461678f4
   RNScreens: d8d6f1792f6e7ac12b0190d33d8d390efc0c1845
   RNSVG: f2641bf17a3e397882659348d7668667a0805f00
@@ -2807,11 +2858,12 @@ SPEC CHECKSUMS:
   SDWebImageAVIFCoder: afe194a084e851f70228e4be35ef651df0fc5c57
   SDWebImageSVGCoder: 15a300a97ec1c8ac958f009c02220ac0402e936c
   SDWebImageWebPCoder: e38c0a70396191361d60c092933e22c20d5b1380
+  Turf: c9eb11a65d96af58cac523460fd40fec5061b081
   WatchConnectivity: 678c21fe050e0f317f92918135e1945ee761bf9b
   WebRTC-SDK: 1d7fc2ae91da6edd63e25f3882ff24f86a8d9d8b
   Yoga: 5934998fbeaef7845dbf698f698518695ab4cd1a
   ZXingObjC: 8898711ab495761b2dbbdec76d90164a6d7e14c5
 
-PODFILE CHECKSUM: b831513925642343de5fa819bd1318ce79a3e619
+PODFILE CHECKSUM: 2a8c75939095f3e65b60dbf9c5c4ec15c8486bdc
 
 COCOAPODS: 1.16.2

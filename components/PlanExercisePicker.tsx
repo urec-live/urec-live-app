@@ -12,8 +12,8 @@ import { useCachedResource } from "@/hooks/useCachedResource";
 import { isSelectableExercise } from "@/utils/exerciseCatalog";
 import { cacheKeys, fetchPlanCatalog, STALE_MS } from "@/services/cachedResources";
 
-export default function PlanExercisePicker({ existingIds, dayName, onClose, onAdd }: {
-  existingIds: number[]; dayName: string; onClose: () => void; onAdd: (items: Exercise[]) => void;
+export default function PlanExercisePicker({ existingIds, dayName, addLabel = "Add to day", onClose, onAdd }: {
+  existingIds: number[]; dayName: string; addLabel?: string; onClose: () => void; onAdd: (items: Exercise[]) => void;
 }) {
   const { user } = useAuth();
   const catalog = useCachedResource(user ? cacheKeys.planCatalog(user.username) : null, fetchPlanCatalog, { staleTime: STALE_MS.catalog });
@@ -78,7 +78,7 @@ export default function PlanExercisePicker({ existingIds, dayName, onClose, onAd
         {detail && <View style={s.message}><View style={s.summary}><Text style={s.name}>{detail.name}</Text><Pressable accessibilityLabel="Close exercise details" onPress={() => setDetail(null)}><MaterialCommunityIcons name="close" size={24} /></Pressable></View><Text style={s.caption}>{detail.instructions || "No instructions available for this exercise."}</Text></View>}
         <View style={s.footer}>
           {selected.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 56, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>{selected.map(item => <Pressable key={item.id} accessibilityLabel={`Deselect ${item.name}`} onPress={() => setSelected(prev => prev.filter(e => e.id !== item.id))} style={s.selection}><Text style={s.selectionText}>{item.name}</Text><MaterialCommunityIcons name="close" size={15} color={c.forest} /></Pressable>)}</ScrollView>}
-          <View style={s.footerRow}><View style={{ flex: 1 }}><Text style={s.selectionCount}>{selected.length} selected</Text><Text style={s.caption}>For {dayName}</Text></View><Pressable accessibilityRole="button" disabled={!selected.length} style={[s.add, !selected.length && s.addDisabled]} onPress={() => onAdd(selected)}><Text style={s.addText}>Add to day</Text><MaterialCommunityIcons name="arrow-right" size={20} color={c.forest} /></Pressable></View>
+          <View style={s.footerRow}><View style={{ flex: 1 }}><Text style={s.selectionCount}>{selected.length} selected</Text><Text style={s.caption}>For {dayName}</Text></View><Pressable accessibilityRole="button" disabled={!selected.length} style={[s.add, !selected.length && s.addDisabled]} onPress={() => onAdd(selected)}><Text style={s.addText}>{addLabel}</Text><MaterialCommunityIcons name="arrow-right" size={20} color={c.forest} /></Pressable></View>
         </View>
         </View>
         {filter && <View style={s.filterOverlay}>

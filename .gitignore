@@ -44,7 +44,7 @@ yarn-error.*
 app-example
 
 # Android and iOS native source should be tracked; only ignore generated build outputs
-/android/.gradle/
+.gradle/
 /android/build/
 /android/**/build/
 /android/local.properties

@@ -237,7 +237,7 @@ describe("DM inbox", () => {
 describe("History", () => {
   it("selects a different week and shows only its detailed workouts", async () => {
     mockApi.getMyHistory.mockResolvedValue({ content: [
-      { ...session(1, "Bench Press"), startedAt: "2026-11-09T14:00:00Z", endedAt: "2026-11-09T14:10:00Z" },
+      { ...session(1, "Bench Press"), notes: "Pause at the bottom.", startedAt: "2026-11-09T14:00:00Z", endedAt: "2026-11-09T14:10:00Z" },
       { ...session(2, "Row"), startedAt: "2026-11-02T14:00:00Z", endedAt: "2026-11-02T14:10:00Z" },
     ], totalPages: 1, totalElements: 2, number: 0 });
     render(<HistoryScreen />);
@@ -245,6 +245,7 @@ describe("History", () => {
     expect(screen.queryByText("Weekly summary")).toBeNull();
     fireEvent.press(latestDay);
     expect(screen.getByText("Bench Press")).toBeTruthy();
+    expect(screen.getByText("Pause at the bottom.")).toBeTruthy();
     expect(screen.queryByText("Row")).toBeNull();
     expect(screen.getByLabelText("November 9, 2026, workout day")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("November 2, 2026, workout day"));

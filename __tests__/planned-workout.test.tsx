@@ -2,10 +2,13 @@ import "react-native-gesture-handler/jestSetup";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import WorkoutSessionScreen from "@/app/workout-session";
 
-import { Alert } from "react-native";
 import type { DayPlanResponse } from "@/services/planAPI";
 
 import { SafeAreaProvider } from "react-native-safe-area-context";
+
+jest.mock("react-native-safe-area-context", () =>
+  jest.requireActual("react-native-safe-area-context/jest/mock").default,
+);
 
 const mockPush = jest.fn();
 const mockVoice = jest.fn();
@@ -47,6 +50,16 @@ jest.mock("@/services/machineAPI", () => ({ machineAPI: {} }));
 jest.mock("@/services/cachedResources", () => ({
   cacheKeys: { planCatalog: () => "catalog", exerciseHistory: () => "history" }, STALE_MS: { user: 30000 }, fetchPlanCatalog: jest.fn(),
 }));
+
+it("finishes an empty workout without saving a session", () => {
+  mockSave.mockClear();
+  render(<WorkoutSessionScreen />);
+  fireEvent.press(screen.getByRole("button", { name: "Start" }));
+  fireEvent.press(screen.getByRole("button", { name: "Finish" }));
+
+  expect(screen.getByText("Workout ended")).toBeTruthy();
+  expect(mockSave).not.toHaveBeenCalled();
+});
 
 it("loads per-set and legacy targets in plan order and saves only checked sets", async () => {
   render(<WorkoutSessionScreen />);
@@ -105,27 +118,25 @@ it("uses grey set history from the same weekday and supports reordering and edit
 });
 
 it("offers workout and equipment details for a card", () => {
-  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   render(<WorkoutSessionScreen />);
   fireEvent.press(screen.getByLabelText("About Pulldown"));
-  const options = alert.mock.calls[0][2]!;
-  options.find((option) => option.text === "Open Workout")!.onPress?.();
-  options.find((option) => option.text === "Open Equipment")!.onPress?.();
+  fireEvent.press(screen.getByRole("button", { name: "Open Workout" }));
+  fireEvent.press(screen.getByLabelText("About Pulldown"));
+  fireEvent.press(screen.getByRole("button", { name: "Open Equipment" }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: 11 } });
   expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/workout/equipment/[exercise]" }));
-  alert.mockRestore();
 });
 
 
 it("keeps Matt on the workout log, follows the card order, and stops without clearing sets", () => {
   render(<WorkoutSessionScreen />);
-  expect(screen.queryByText("I got the Machine")).toBeNull();
+  expect(screen.queryByText("I got the Equipment/I'm ready")).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: "Start Matt" }));
 
   const voice = () => mockVoice.mock.lastCall![0];
   expect(voice().session.queue[0].name).toBe("Pulldown");
   expect(voice().opening).toContain("Does that look right?");
-  expect(screen.getAllByText("I got the Machine")).toHaveLength(2);
+  expect(screen.getAllByText("I got the Equipment/I'm ready")).toHaveLength(2);
   fireEvent.press(screen.getByRole("button", { name: "Set done: Pulldown" }));
   fireEvent.press(screen.getByRole("button", { name: "Set done: Pulldown" }));
   expect(voice().session.queue[0].name).toBe("Row");
@@ -141,7 +152,7 @@ it("claims any card and applies voice switches and target edits to the same rows
   fireEvent.press(screen.getByRole("button", { name: "Start Matt" }));
   const voice = () => mockVoice.mock.lastCall![0];
 
-  fireEvent.press(screen.getByRole("button", { name: "I got the Machine: Row" }));
+  fireEvent.press(screen.getByRole("button", { name: "I got the Equipment/I'm ready: Row" }));
   expect(voice().session.queue[0].name).toBe("Row");
   act(() => voice().onTranscript("The barbell is taken, I'm going with Pulldown", voice().session.revision));
   expect(voice().session.queue[0].name).toBe("Pulldown");
@@ -199,4 +210,87 @@ it("replaces only unfinished sets with the selected GIF variation", async () => 
     mockDay.items[0] = original;
     mockCatalog = [];
   }
+});
+
+it("adds an exercise from the picker to the active workout only", async () => {
+  mockCatalog = [
+    { id: 30, name: "Push-up", muscleGroup: "Chest", equipmentType: "NONE", loggingMode: "REPS" },
+  ];
+  try {
+    const workout = render(<WorkoutSessionScreen />);
+    fireEvent.press(screen.getByRole("button", { name: "Start" }));
+    fireEvent.press(screen.getByRole("button", { name: "+ Add Exercise" }));
+    fireEvent.changeText(screen.getByLabelText("Search exercises"), "push");
+    fireEvent.press(screen.getByRole("checkbox", { name: "Push-up" }));
+    fireEvent.press(screen.getByRole("button", { name: /Add to workout/ }));
+
+    fireEvent.changeText(screen.getByLabelText("Push-up, set 1, Reps"), "12");
+    fireEvent.press(screen.getByLabelText("Log Push-up set 1"));
+    fireEvent.press(screen.getByRole("button", { name: "Finish" }));
+    expect(await screen.findByText("Workout saved")).toBeTruthy();
+    expect(mockSave).toHaveBeenLastCalledWith([
+      expect.objectContaining({ exerciseId: 30, setDetails: [{ reps: 12 }] }),
+    ]);
+
+    workout.unmount();
+    render(<WorkoutSessionScreen />);
+    expect(screen.queryByRole("header", { name: "Push-up" })).toBeNull();
+  } finally {
+    mockCatalog = [];
+  }
+});
+
+it("runs an opt-in rest countdown after logged sets and allows adjusting or skipping it", () => {
+  jest.useFakeTimers();
+  try {
+    render(<WorkoutSessionScreen />);
+    const toggle = screen.getByLabelText("Rest timer");
+    expect(toggle.props.accessibilityState.checked).toBe(false);
+    fireEvent.press(screen.getByRole("button", { name: "Start" }));
+    fireEvent.press(screen.getByLabelText("Log Pulldown set 1"));
+    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+
+    fireEvent.press(toggle);
+    fireEvent.press(screen.getByRole("button", { name: "Add 15 seconds" }));
+    expect(screen.getByText("Rest for 1:15")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Log Pulldown set 2"));
+    expect(screen.getByText("1:15")).toBeTruthy();
+
+    act(() => jest.advanceTimersByTime(5000));
+    expect(screen.getByText("1:10")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Subtract 15 seconds" }));
+    expect(screen.getByText("0:55")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Skip" }));
+    expect(screen.getByText("Rest for 1:15")).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText("Log Row set 1"));
+    act(() => jest.advanceTimersByTime(75000));
+    expect(screen.getByText("Rest complete")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it("edits a workout note and saves it with the exercise's logged sets", async () => {
+  render(<WorkoutSessionScreen />);
+  fireEvent.press(screen.getByLabelText("About Pulldown"));
+  fireEvent.press(screen.getByRole("button", { name: "Add note" }));
+  fireEvent.changeText(screen.getByLabelText("Exercise note"), "Seat at 3");
+  fireEvent.press(screen.getByRole("button", { name: "Save note" }));
+
+  fireEvent.press(screen.getByLabelText("About Pulldown"));
+  fireEvent.press(screen.getByRole("button", { name: "Edit note" }));
+  expect(screen.getByLabelText("Exercise note").props.value).toBe("Seat at 3");
+  fireEvent.changeText(screen.getByLabelText("Exercise note"), "  Seat at 4  ");
+  fireEvent.press(screen.getByRole("button", { name: "Save note" }));
+  expect(screen.getByText("Seat at 4")).toBeTruthy();
+
+  fireEvent.press(screen.getByRole("button", { name: "Start" }));
+  fireEvent.press(screen.getByLabelText("Log Pulldown set 1"));
+  fireEvent.press(screen.getByRole("button", { name: "Finish" }));
+  expect(await screen.findByText("Workout saved")).toBeTruthy();
+  expect(mockSave).toHaveBeenLastCalledWith([
+    expect.objectContaining({ exerciseId: 11, notes: "Seat at 4" }),
+  ]);
 });
