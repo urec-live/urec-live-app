@@ -30,6 +30,7 @@ function groupSessionsByDate(sessions: SessionResponse[]): DailyWorkout[] {
       muscleGroup,
       startTime: new Date(s.startedAt).getTime(),
       endTime: s.endedAt ? new Date(s.endedAt).getTime() : undefined,
+      notes: s.notes ?? undefined,
       setDetails: s.setDetails?.map((d) => ({ reps: d.reps ?? undefined, weightLbs: d.weightLbs ?? undefined, durationSeconds: d.durationSeconds ?? undefined, distanceMeters: d.distanceMeters ?? undefined })),
     });
     if (!day.muscleGroups.includes(muscleGroup)) {
@@ -239,6 +240,9 @@ export default function HistoryScreen() {
                         {session.machineCode ? `${session.machineCode} · ` : ""}
                         {formatDuration(session.startTime, session.endTime)}
                       </Text>
+                      {!!session.notes?.trim() && (
+                        <Text style={styles.sessionNote}>{session.notes}</Text>
+                      )}
                       {!!session.setDetails?.length && (
                         <View style={styles.setList}>
                           {session.setDetails.map((set, i) => (
@@ -324,6 +328,7 @@ const styles = StyleSheet.create({
   sessionCard: { borderTopWidth: 1, borderTopColor: c.line, paddingVertical: 12, gap: 4 },
   exerciseName: { fontSize: 15, fontWeight: "700", color: c.forest },
   sessionMeta: { fontSize: 13, color: c.muted },
+  sessionNote: { color: c.forest, fontSize: 14, lineHeight: 20 },
   setList: { marginTop: 5, borderRadius: 12, backgroundColor: c.canvas, paddingHorizontal: 10, paddingVertical: 6, gap: 4 },
   setLabel: { color: c.forest, fontWeight: "700" },
   setsText: { fontSize: 12, lineHeight: 18, color: c.muted },
