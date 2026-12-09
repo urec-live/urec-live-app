@@ -390,12 +390,11 @@ describe("Mapbox indoor map (token set)", () => {
     fireEvent.press(screen.getByLabelText(/Treadmill, In Use/));
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:2:1");
   });
-  it("shows a button for each mapped floor (no Level 2) and switches the map to it", async () => {
+  it("shows a button for each of the five floors and switches the map to it", async () => {
     render(<Equipment />);
     openList();
     await screen.findByText("Treadmill");
-    for (const name of ["Level 1", "Level 3", "Level 4", "Level 5"]) expect(pill(name)).toBeTruthy();
-    expect(pill("Level 2")).toBeNull();
+    for (const name of ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5"]) expect(pill(name)).toBeTruthy();
     fireEvent.press(screen.getByLabelText(/Treadmill, In Use, Level 1/));
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:2:-1");
     // Another floor clears the selection, as the backend floor tabs do.
@@ -415,17 +414,17 @@ describe("Mapbox indoor map (token set)", () => {
     mockApi.listAll.mockResolvedValue(racks);
     const placed = placeEquipment(racks);
     const last = placed.at(-1)!;
-    expect(last.floorId).toBe("l5"); // the zones fill Level 1, then 4, then 5
+    expect(last.floorId).toBe("l5"); // the zones fill Level 1, then 2, 4 and 5
     render(<Equipment />);
     openList();
     await screen.findByText("Rack 00");
-    for (const [name, id] of [["Level 1", "l1"], ["Level 3", "l3"], ["Level 4", "l4"], ["Level 5", "l5"]]) {
+    for (const [name, id] of [["Level 1", "l1"], ["Level 2", "l2"], ["Level 3", "l3"], ["Level 4", "l4"], ["Level 5", "l5"]]) {
       const n = placed.filter((p) => p.floorId === id).length;
       expect(n > 0).toBe(id !== "l3"); // no Fitness on Level 3
       expect(pill(name, String(n))).toBeTruthy();
     }
     fireEvent.changeText(screen.getByLabelText(SEARCH), "Rack 59");
-    for (const [name, n] of [["Level 1", "0"], ["Level 3", "0"], ["Level 4", "0"], ["Level 5", "1"]])
+    for (const [name, n] of [["Level 1", "0"], ["Level 2", "0"], ["Level 3", "0"], ["Level 4", "0"], ["Level 5", "1"]])
       expect(pill(name, n)).toBeTruthy();
     fireEvent.press(screen.getByLabelText(/Rack 59, Available, Level 5/));
     expect(screen.getByTestId("indoor-map").props.children).toBe(`l5:60:${last.machine.id}:1`);

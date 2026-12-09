@@ -1,16 +1,17 @@
-# Equipment tab: Mapbox indoor map (Levels 1, 3, 4 and 5)
+# Equipment tab: Mapbox indoor map (Levels 1 to 5)
 
 When a Mapbox token is configured, the Equipment tab draws the real UREC building with Mapbox instead of the backend's illustrative SVG floors:
 
 - **Floor data**: `constants/indoorVenue.ts` holds four floors in Mapbox's custom indoor schema (facility > structure > floor > room, each room with a `floor_id`; see https://docs.mapbox.com/help/dive-deeper/indoor-mapping/). It is an illustrative trace, not a survey.
   - The outlines come from OpenStreetMap: the main block (way 1051865705), the stair and elevator strip (1051865707) and the east wing (1051865706), which is turned about 9°.
   - **Level 1** (main block and strip): the rooms were traced from its wayfinding sign: Fitness north and south, pool, two locker rooms, restrooms, wet classroom, stairs, elevator and staff rooms. The sign photo was taken at an angle, so the trace is stretched (×1.09 east–west, ×1.25 north–south) onto the OSM outline. That way the floors line up when you switch between them.
-  - **Levels 3, 4 and 5** were traced from each level's evacuation plan, fitted to the OSM outline, and named from the level's directory sign.
+  - **Levels 2, 3, 4 and 5** were traced from each level's evacuation plan, fitted to the OSM outline, and named from the level's directory sign.
+    - Level 2: the pool below is open to this floor; Cycling Studio, Group Fitness Studio, restrooms and Fitness Assessment along the north; Fitness (with the central stairs and partition, as on Level 1); Mats #1 and Mats #2 in the east wing. Its east wall runs straight, without the wing's canopy bump.
     - Level 3: the four courts (Gym), Lockers, restrooms, University Recreation Offices, Welcome Desk, Demo Kitchen, stairs and elevator.
     - Level 4: the running track around the open courts and around Fitness in the east wing, open-to-below areas and a terrace.
     - Level 5: the east wing only (the main block below it is roof), with Fitness, the Mind & Body Studio and open-to-below areas.
   - There is no reference image for **Level 2**, so it has no tab.
-- **Equipment**: no machine has a real position yet, so `utils/indoorPlacement.ts` lays every machine of the gym out in rows across the Fitness areas of **Levels 1, 4 and 5**. Each floor gets a share by area: with 95 machines that is about 70, 17 and 8. Machines are grouped by their first muscle group (A–Z, ungrouped last), then sorted by name, and the groups run on from Level 1 to Level 4 to Level 5. Level 3 (courts, offices) and the Mind & Body Studio get none. The spacing shrinks to fit any count. In the turned east wing the rows stay north-up. Backend `floorX`/`floorY` values are ignored in this mode.
+- **Equipment**: no machine has a real position yet, so `utils/indoorPlacement.ts` lays every machine of the gym out in rows across the Fitness areas of **Levels 1, 2, 4 and 5**. Each floor gets a share by area: with 160 machines that is 62, 76, 15 and 7. Machines are grouped by their first muscle group (A–Z, ungrouped last), then sorted by name, and the groups run on from Level 1 to Level 2, 4 and 5. Level 3 (courts, offices) and the Mind & Body Studio get none. The spacing shrinks to fit any count. In the turned east wing the rows stay north-up. Backend `floorX`/`floorY` values are ignored in this mode.
 - **Floors**: Mapbox's experimental indoor floor selector isn't exposed by `@rnmapbox/maps`. So the floor buttons in the top panel's floor row (**Level 1**, **Level 3**, **Level 4**, **Level 5**, each with its number of matching machines) come from the venue data, and every layer filters on `floor_id`, which is the custom-UI approach Mapbox's indoor docs describe.
   - Switching floors fits the camera to that floor's outline. Level 5 is smaller, because it has only the east wing.
   - A floor button clears the selected machine, as the backend floor tabs do.
@@ -37,7 +38,8 @@ Not included: navigation or routes, staff placement of machines, Level 2, the Le
 ## Manual test
 
 1. Open **Equipment**. Behind the panels you see the Mapbox basemap with the UREC building and its Level 1 rooms, tilted in 3D: Fitness on the east side, the pool on the west, lockers between them. Walls stand up, and machines are boxes. The floor fits between the top panel and the sheet's title bar. The Mapbox logo and ⓘ sit just above the title bar, and the **3D** (on), **Rotate** (off) and **Machines** (on) buttons sit at the top right, under the top panel.
-2. The floor row shows **Level 1**, **Level 3**, **Level 4** and **Level 5** (no Level 2) on one line, each with its number of machines. Level 3 shows 0, and the four numbers add up to the gym's machine count. On Level 1 the boxes sit in tidy rows in both Fitness rooms, and none are on the central stairs or the partition. No wall runs across the middle of the Fitness area. With the list open, each machine's row names its floor ("Level 1", "Level 4" or "Level 5"), not "Location not mapped".
+2. The floor row shows **Level 1** to **Level 5** on one line, each with its number of machines. Level 3 shows 0, and the five numbers add up to the gym's machine count. On Level 1 the boxes sit in tidy rows in both Fitness rooms, and none are on the central stairs or the partition. No wall runs across the middle of the Fitness area. With the list open, each machine's row names its floor ("Level 1", "Level 2", "Level 4" or "Level 5"), not "Location not mapped".
+   - Tap **Level 2**. The whole building again: the pool's open-to-below area in the west block, the studios along the north wall, machines in rows on Fitness north and south of the central stairs, and Mats #1 and #2 in the east wing.
    - Tap **Level 3**. The map moves to the whole building: the four courts in the west block (no walls around them) and the east wing beyond the stair strip, with Lockers, restrooms, the offices and the Welcome Desk. There are no machines on this floor.
    - Tap **Level 4**. The running track loops around the open courts and around Fitness in the east wing. The machines stand in rows inside the track, between the elevator core and the open-to-below box.
    - Tap **Level 5**. The map zooms in on the east wing only. Machines stand in Fitness, west of the Mind & Body Studio.
@@ -57,17 +59,18 @@ Check on a mid-range Android phone that panning in 3D stays smooth. If walls hid
 ## Automated checks
 
 - `npm test -- __tests__/indoor-map.test.ts __tests__/indoor-map-view.test.tsx __tests__/equipment-tab.test.tsx`:
-  - Venue data: Levels 1, 3, 4 and 5 (no Level 2), unique ids, one default floor, rooms on every floor and inside its outline, Level 5 without the roof. Fitness zones are only on Levels 1, 4 and 5, inside the Fitness rooms, and clear of every other room (stairs, partition, voids, studio).
-  - Placement: 0/1/95/160 machines inside a zone on their own floor, at least 1.5 m apart, spread over Levels 1, 4 and 5 (none on Level 3), grouped and deterministic.
+  - Venue data: Levels 1 to 5, unique ids, one default floor, rooms on every floor and inside its outline, Level 5 without the roof, Level 2 without the canopy bump. Fitness zones are only on Levels 1, 2, 4 and 5, inside the Fitness rooms, and clear of every other room (stairs, partition, voids, studio).
+  - Placement: 0/1/95/160 machines inside a zone on their own floor, at least 1.5 m apart, spread over Levels 1, 2, 4 and 5 (none on Level 3), grouped and deterministic.
   - Walls: one wall-thick quad inside each edge for either winding, every wall inside its own room or its floor's outline, unique ids, walls on every floor, the partition included. There are no walls around open floor (Fitness, courts, the track, voids, the Welcome Desk) or on the machines' floor.
   - Boxes: centred and sized right, no two overlapping on a floor with 160 machines.
   - Toggles (`@rnmapbox/maps` mocked): starts in 3D facing north; **3D** off gives pitch 0, no walls and dots; **Rotate** on unlocks rotation and keeps it on later fits, off turns back to north; **Machines** off removes the boxes and dots but keeps the walls.
   - Floors (`@rnmapbox/maps` mocked): the camera fits the shown floor and every layer filters on it; a selected machine on another floor doesn't move the camera.
-  - The tab in Mapbox mode: Level 1 by default, no backend floors, the four floor buttons (no Level 2), a floor button switches the map and clears the selection, per-floor counts follow a search, and a list pick switches to the machine's floor.
+  - The tab in Mapbox mode: Level 1 by default, no backend floors, the five floor buttons, a floor button switches the map and clears the selection, per-floor counts follow a search, and a list pick switches to the machine's floor.
 - Full suite: `npm run lint`, `npx tsc --noEmit`, `npm test -- --runInBand`.
 
 ## Platform status
 
+- Android (Level 2): passed on 2026-12-09, Pixel_8_Pro emulator, local map-demo backend. On start, the backend added Level 2 to the existing demo database. The floor row read Level 1 63 (one machine an admin had placed), Level 2 75, Level 3 0, Level 4 15, and Level 5 7. Level 2 drew in 3D and 2D: the pool open to below, the studios, machines in rows north and south of the central stairs, and the Mats rooms. iOS pending.
 - Android (Levels 3–5 and 3D): passed on 2026-12-01, Pixel_8_Pro emulator, the same dev build, local map-demo backend (160 machines; this map ignores the demo's floor plans).
   - Step 1: all four floors drawn in 3D and in 2D.
   - Step 2: the floor row read Level 1 125, Level 3 0, Level 4 20, Level 5 15. Level 3 showed the courts and the wing, Level 4 the track with boxes inside it, and Level 5 only the wing.

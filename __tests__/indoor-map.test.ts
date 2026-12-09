@@ -66,8 +66,8 @@ const sameFloorPairs = <T extends { floorId: string }>(xs: T[]) =>
 describe("venue data (Mapbox indoor schema)", () => {
   const floors = INDOOR_FLOORS.map((f) => f.id);
 
-  it("has Levels 1, 3, 4 and 5 (no Level 2 map yet), unique ids and one default floor", () => {
-    expect(INDOOR_FLOORS.map((f) => f.name)).toEqual(["Level 1", "Level 3", "Level 4", "Level 5"]);
+  it("has Levels 1 to 5, unique ids and one default floor", () => {
+    expect(INDOOR_FLOORS.map((f) => f.name)).toEqual(["Level 1", "Level 2", "Level 3", "Level 4", "Level 5"]);
     const ids = props.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     const floorProps = props.filter((p) => p.type === "floor");
@@ -83,13 +83,14 @@ describe("venue data (Mapbox indoor schema)", () => {
   });
 
   it("leaves the roof off Level 5 and fits each floor's camera to its own outline", () => {
-    const [l1, l3, , l5] = INDOOR_FLOORS;
+    const [l1, l2, l3, , l5] = INDOOR_FLOORS;
     expect(l5.bounds.sw[0]).toBeGreaterThan(l3.bounds.sw[0] + 0.0005); // starts east of the courts
-    expect(l3.bounds.ne[0]).toBeGreaterThan(l1.bounds.ne[0]); // the east wing is upstairs only
+    expect(l2.bounds.ne[0]).toBeGreaterThan(l1.bounds.ne[0]); // the east wing is upstairs only
+    expect(l3.bounds.ne[0]).toBeGreaterThan(l2.bounds.ne[0]); // Level 2 has no canopy bump
   });
 
-  it("keeps the fitness zones on open Fitness floor on Levels 1, 4 and 5", () => {
-    expect([...new Set(FITNESS_ZONES.map((z) => z.floorId))]).toEqual(["l1", "l4", "l5"]);
+  it("keeps the fitness zones on open Fitness floor on Levels 1, 2, 4 and 5", () => {
+    expect([...new Set(FITNESS_ZONES.map((z) => z.floorId))]).toEqual(["l1", "l2", "l4", "l5"]);
     FITNESS_ZONES.forEach((z) => {
       const box = zoneRing(z);
       const fitness = rooms.filter((r) => r.floor === z.floorId && r.cls === "strength");
@@ -121,10 +122,10 @@ describe("placeEquipment", () => {
     );
     if (n > 1) expect(min).toBeGreaterThan(1.5); // metres
   });
-  it("spreads the machines over the Fitness floors of Levels 1, 4 and 5", () => {
+  it("spreads the machines over the Fitness floors of Levels 1, 2, 4 and 5", () => {
     const placed = placeEquipment(machines(95));
     const count = (f: string) => placed.filter((p) => p.floorId === f).length;
-    ["l1", "l4", "l5"].forEach((f) => expect(count(f)).toBeGreaterThan(5));
+    ["l1", "l2", "l4", "l5"].forEach((f) => expect(count(f)).toBeGreaterThan(3));
     expect(count("l3")).toBe(0);
   });
   it("groups by muscle group (ungrouped last), then name, deterministically", () => {
@@ -143,7 +144,7 @@ describe("placeEquipment", () => {
     const plan = (id: number, floorNumber: number, illustrative = false): FloorPlanResponse => ({
       id, floorNumber, illustrative, name: `Floor ${id}`, imageUrl: null, width: 2680, height: 900, equipment: [],
     });
-    const plans = [plan(7, 4), plan(8, 2), plan(9, 1, true)];
+    const plans = [plan(7, 4), plan(8, 6), plan(9, 1, true)];
     const saved = (floorPlanId: number | null, floorX: number | null = 2000, floorY: number | null = 400) => ({
       ...machine(99, "Legs"), floorPlanId, floorX, floorY,
     });

@@ -27,7 +27,7 @@ function savedSpot(machine: MachineDto, floorPlans: FloorPlanResponse[]) {
 }
 
 // shortcut: machines staff haven't placed yet are laid out in rows across the Fitness zones of
-// Levels 1, 4 and 5 (grouped by first muscle group, then name; each floor gets a share by area),
+// Levels 1, 2, 4 and 5 (grouped by first muscle group, then name; each floor gets a share by area),
 // so they can land on top of placed ones; drop the grid once every machine has a saved spot.
 export function placeEquipment(
   machines: MachineDto[],

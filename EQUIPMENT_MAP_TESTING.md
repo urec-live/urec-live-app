@@ -13,7 +13,7 @@ bash scripts/run-local-standalone.sh \
   --spring.jpa.hibernate.ddl-auto=update --server.port=8080
 ```
 
-This developer launcher includes test-scope H2. It never sources `.env`. The `map-demo` profile refuses remote database URLs, adds 160 unplaced equipment instances to the building's floors (Levels 1, 3, 4 and 5, created by the backend's `VenueFloorsInitializer`), and preserves existing demo edits on subsequent starts. It excludes the older generic equipment initializer. Place machines in the admin Floor Map before the steps below; see `docs/MAP_PLACEMENT_TESTING.md`. Steps 1–3 were written for the earlier four illustrative floors (Ground to Level 4).
+This developer launcher includes test-scope H2. It never sources `.env`. The `map-demo` profile refuses remote database URLs, adds 160 unplaced equipment instances to the building's floors (Levels 1 to 5, created by the backend's `VenueFloorsInitializer`), and preserves existing demo edits on subsequent starts. It excludes the older generic equipment initializer. Place machines in the admin Floor Map before the steps below; see `docs/MAP_PLACEMENT_TESTING.md`. Steps 1–3 were written for the earlier four illustrative floors (Ground to Level 4).
 
 Member app (from `app/`):
 
