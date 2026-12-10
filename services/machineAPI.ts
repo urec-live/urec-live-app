@@ -14,6 +14,9 @@ export interface MachineDto {
   floorY?: number | null;
   floorLabel?: string | null;
   floorPlanId?: number | null;
+  /** Only on a copy the admin placed in the local map layout: the machine it copies, and its number. */
+  typeId?: number;
+  copy?: number;
 }
 
 export type AreaKind =

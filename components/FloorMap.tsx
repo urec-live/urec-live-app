@@ -281,7 +281,7 @@ export default function FloorMap(p: FloorMapProps) {
                   ? p.onSelectEquipment(eq)
                   : router.push({
                       pathname: "/machine/[id]",
-                      params: { id: String(eq.id) },
+                      params: { id: String(eq.typeId ?? eq.id) },
                     })
               }
             />

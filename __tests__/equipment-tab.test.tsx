@@ -86,6 +86,10 @@ jest.mock("@/components/equipment/IndoorMap", () => {
   };
 });
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
+let mockLocalLayout = false;
+jest.mock("@/services/mapLayout", () => ({
+  isLocalMapLayout: () => mockLocalLayout,
+}));
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual(
     "@react-native-async-storage/async-storage/jest/async-storage-mock",
@@ -184,6 +188,7 @@ beforeEach(async () => {
   mockApi.getFloorPlans.mockResolvedValue(floors);
   mockApi.getExercisesByEquipmentId.mockResolvedValue([]);
   mockIndoor = false;
+  mockLocalLayout = false;
 });
 it("preserves Ground during search, then switches and opens a cross-floor result", async () => {
   render(<Equipment />);
@@ -400,6 +405,35 @@ describe("Mapbox indoor map (token set)", () => {
     // Another floor clears the selection, as the backend floor tabs do.
     fireEvent.press(pill("Level 4")!);
     expect(screen.getByTestId("indoor-map").props.children).toBe("l4:2:undefined:-1");
+  });
+  it("shows the admin's numbered copies in the local map layout, and opens the copied machine", async () => {
+    mockLocalLayout = true;
+    const copy = (n: number, x: number): MachineDto => ({
+      ...treadmill,
+      id: -(2000 + n),
+      typeId: 2,
+      copy: n,
+      name: `Treadmill #${n}`,
+      status: "No live status",
+      floorPlanId: 9,
+      floorX: x,
+      floorY: 100,
+    });
+    mockApi.getFloorPlans.mockResolvedValue([
+      { ...floors[1], id: 9, name: "Level 1", equipment: [copy(1, 100), copy(2, 300)] },
+    ]);
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Treadmill #2");
+    expect(screen.queryByText("Cable Station")).toBeNull(); // the machines themselves are the catalog
+    expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:undefined:-1");
+    fireEvent.press(screen.getByLabelText(/Treadmill #2, No live status, Level 1/));
+    expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:-2002:-1");
+    fireEvent.press(screen.getByText("View equipment"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/machine/[id]",
+      params: { id: "2" },
+    });
   });
   it("counts matches per floor and jumps to the floor of a machine picked from the list", async () => {
     const racks: MachineDto[] = Array.from({ length: 60 }, (_, i) => ({

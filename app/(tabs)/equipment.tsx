@@ -41,6 +41,7 @@ import MapTopPanel from "@/components/equipment/MapTopPanel";
 import ResultsSheet from "@/components/equipment/ResultsSheet";
 import { markerColor } from "@/components/EquipmentMarker";
 import { isPositioned, MapResult, searchEquipment } from "@/utils/equipmentMap";
+import { isLocalMapLayout } from "@/services/mapLayout";
 
 export default function Equipment() {
   const { gym, loading } = useGym(),
@@ -94,8 +95,13 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   const { revalidate: revalidateMachines, refresh: refreshMachines } =
     machineResource;
   const { refresh: refreshFloors } = floorResource;
+  // The Developer switch can flip while this tab stays mounted: read it on every render, and
+  // re-render on focus in case nothing else changed.
+  const localLayout = isLocalMapLayout();
+  const [, rerender] = useState(localLayout);
   useFocusEffect(
     useCallback(() => {
+      rerender(isLocalMapLayout());
       revalidateMachines();
       void refreshFloors();
     }, [revalidateMachines, refreshFloors]),
@@ -132,17 +138,22 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   });
   const machines = useMemo(
     () =>
-      raw.map((m) => {
-        const exercises = legacy[cacheKeys.machineExercises(m.id)];
-        return m.exerciseNames !== undefined || !exercises
-          ? m
-          : {
-              ...m,
-              exerciseNames: exercises.map((e) => e.name),
-              muscleGroups: [...new Set(exercises.map((e) => e.muscleGroup))],
-            };
-      }),
-    [raw, legacy],
+      // Local map layout (dev): the admin's numbered copies of machines, from the floor plans
+      localLayout
+        ? (floorResource.data ?? []).flatMap((f) => f.equipment)
+        : raw.map((m) => {
+            const exercises = legacy[cacheKeys.machineExercises(m.id)];
+            return m.exerciseNames !== undefined || !exercises
+              ? m
+              : {
+                  ...m,
+                  exerciseNames: exercises.map((e) => e.name),
+                  muscleGroups: [
+                    ...new Set(exercises.map((e) => e.muscleGroup)),
+                  ],
+                };
+          }),
+    [raw, legacy, localLayout, floorResource.data],
   );
   // Mapbox mode puts machines at the spots staff saved, and the rest on the venue's Fitness floors.
   const placed = useMemo(
@@ -278,7 +289,9 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             onPress={() =>
               router.push({
                 pathname: "/machine/[id]",
-                params: { id: String(selected.machine!.id) },
+                params: {
+                  id: String(selected.machine!.typeId ?? selected.machine!.id),
+                },
               })
             }
           >

@@ -21,6 +21,7 @@ describe("floor map", () => {
     expect(markerColor("Available")).toBe("#4CAF50");
     expect(markerColor("In Use")).toBe("#FF5722");
     expect(markerColor("Something else")).toBe("#9E9E9E");
+    expect(markerColor("No live status")).toBe("#57718B"); // local map layout copies, not Out of Order grey
   });
 
   it("lists Out of Order in the legend", () => {

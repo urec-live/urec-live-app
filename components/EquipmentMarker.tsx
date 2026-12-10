@@ -22,6 +22,7 @@ const STATUS_COLORS: Record<string, string> = {
   "in use": "#FF5722",
   reserved: "#FF9800",
   [OUT_OF_ORDER_STATUS.toLowerCase()]: OUT_OF_ORDER_COLOR,
+  "no live status": "#57718B", // local map layout copies, which aren't real machines
 };
 
 export function markerColor(status: string): string {
