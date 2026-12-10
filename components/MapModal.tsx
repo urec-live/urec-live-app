@@ -27,13 +27,16 @@ export default function MapModal({
   allMachines,
   targetEquipment,
 }: MapModalProps) {
-  // Find which floor this equipment is on
-  const initialFloorIdx = useMemo(() => {
-    if (!targetEquipment) return 0;
-    const idx = floors.findIndex((floor) =>
-      floor.equipment.some((eq) => eq.id === targetEquipment.id),
-    );
-    return idx >= 0 ? idx : 0;
+  // The floor and marker of the machine's first copy (or of the machine itself, on the
+  // backend's no-floors "Gym Floor")
+  const { initialFloorIdx, markerId } = useMemo(() => {
+    const isTarget = (eq: MachineDto) =>
+      (eq.typeId ?? eq.id) === targetEquipment?.id;
+    const idx = floors.findIndex((floor) => floor.equipment.some(isTarget));
+    return {
+      initialFloorIdx: Math.max(idx, 0),
+      markerId: floors[idx]?.equipment.find(isTarget)?.id ?? targetEquipment?.id,
+    };
   }, [targetEquipment, floors]);
 
   const floorName = useMemo(() => {
@@ -85,7 +88,7 @@ export default function MapModal({
         <FloorMap
           floors={floors}
           allMachines={allMachines}
-          highlightedEquipmentId={targetEquipment.id}
+          highlightedEquipmentId={markerId}
           initialFloorIdx={initialFloorIdx}
         />
       </View>

@@ -35,7 +35,6 @@ const mockApi = {
   listAll: jest.fn(),
   getFloorPlans: jest.fn(),
   getFloorPlan: jest.fn(),
-  getExercisesByEquipmentId: jest.fn(),
 };
 jest.mock("@/services/machineAPI", () => ({
   machineAPI: new Proxy(
@@ -86,10 +85,6 @@ jest.mock("@/components/equipment/IndoorMap", () => {
   };
 });
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
-let mockLocalLayout = false;
-jest.mock("@/services/mapLayout", () => ({
-  isLocalMapLayout: () => mockLocalLayout,
-}));
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual(
     "@react-native-async-storage/async-storage/jest/async-storage-mock",
@@ -184,11 +179,8 @@ beforeEach(async () => {
   jest.clearAllMocks();
   await clearCache();
   setLiveSinceSource(() => 0);
-  mockApi.listAll.mockResolvedValue([cable, treadmill]);
   mockApi.getFloorPlans.mockResolvedValue(floors);
-  mockApi.getExercisesByEquipmentId.mockResolvedValue([]);
   mockIndoor = false;
-  mockLocalLayout = false;
 });
 it("preserves Ground during search, then switches and opens a cross-floor result", async () => {
   render(<Equipment />);
@@ -234,22 +226,17 @@ it("searches places and clears an empty search", async () => {
   fireEvent.press(screen.getAllByText("Clear filters")[0]);
   expect(screen.getByText("Cable Station")).toBeTruthy();
 });
-it("loads equipment before maps and searches legacy exercise metadata", async () => {
-  const { exerciseNames: _e, muscleGroups: _m, ...old } = cable;
-  mockApi.listAll.mockResolvedValue([old]);
-  mockApi.getFloorPlans.mockReturnValue(new Promise(() => {}));
-  mockApi.getExercisesByEquipmentId.mockResolvedValue([
-    { id: 3, name: "Legacy face pull", muscleGroup: "Back" },
+it("lists the machines from the floor plans, not the machine list", async () => {
+  // No floors yet: the backend's one "Gym Floor" (id 0) lists every machine, none of them mapped
+  mockApi.getFloorPlans.mockResolvedValue([
+    { ...floors[0], id: 0, name: "Gym Floor", equipment: [cable, treadmill] },
   ]);
   render(<Equipment />);
   openList();
   await screen.findByText("Cable Station");
-  await waitFor(() =>
-    expect(mockApi.getExercisesByEquipmentId).toHaveBeenCalledWith(1),
-  );
-  fireEvent.changeText(screen.getByLabelText(SEARCH), "legacy");
-  await waitFor(() => expect(screen.getByText("Cable Station")).toBeTruthy());
-  expect(screen.getByText("Location not mapped")).toBeTruthy();
+  expect(screen.getByText("Treadmill")).toBeTruthy();
+  expect(screen.getAllByText("Location not mapped")).toHaveLength(2);
+  expect(mockApi.listAll).not.toHaveBeenCalled();
 });
 describe("full-screen map with sliding panels", () => {
   it("starts with the map full screen, the search panel open and the results closed", async () => {
@@ -406,8 +393,7 @@ describe("Mapbox indoor map (token set)", () => {
     fireEvent.press(pill("Level 4")!);
     expect(screen.getByTestId("indoor-map").props.children).toBe("l4:2:undefined:-1");
   });
-  it("shows the admin's numbered copies in the local map layout, and opens the copied machine", async () => {
-    mockLocalLayout = true;
+  it("shows the admin's numbered copies, and opens the copied machine", async () => {
     const copy = (n: number, x: number): MachineDto => ({
       ...treadmill,
       id: -(2000 + n),
@@ -445,7 +431,7 @@ describe("Mapbox indoor map (token set)", () => {
       exerciseNames: ["Squat"],
       muscleGroups: ["Legs"],
     }));
-    mockApi.listAll.mockResolvedValue(racks);
+    mockApi.getFloorPlans.mockResolvedValue([{ ...floors[0], equipment: racks }]);
     const placed = placeEquipment(racks);
     const last = placed.at(-1)!;
     expect(last.floorId).toBe("l5"); // the zones fill Level 1, then 2, 4 and 5

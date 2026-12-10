@@ -20,17 +20,10 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useFocusEffect, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useGym } from "@/contexts/GymContext";
-import {
-  useCachedResource,
-  useCachedResources,
-} from "@/hooks/useCachedResource";
-import {
-  cacheKeys,
-  fetchFloorPlans,
-  STALE_MS,
-} from "@/services/cachedResources";
+import { useCachedResource } from "@/hooks/useCachedResource";
+import { cacheKeys, fetchFloorPlans } from "@/services/cachedResources";
 import { peekCached, subscribeCached } from "@/services/resourceCache";
-import { machineAPI, MachineDto, Exercise } from "@/services/machineAPI";
+import { MachineDto } from "@/services/machineAPI";
 import websocketService from "@/services/websocketService";
 import FloorMap from "@/components/FloorMap";
 import IndoorMap, { indoorMapEnabled } from "@/components/equipment/IndoorMap";
@@ -41,7 +34,6 @@ import MapTopPanel from "@/components/equipment/MapTopPanel";
 import ResultsSheet from "@/components/equipment/ResultsSheet";
 import { markerColor } from "@/components/EquipmentMarker";
 import { isPositioned, MapResult, searchEquipment } from "@/utils/equipmentMap";
-import { isLocalMapLayout } from "@/services/mapLayout";
 
 export default function Equipment() {
   const { gym, loading } = useGym(),
@@ -82,29 +74,16 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   const [pageHeight, setPageHeight] = useState(0),
     [topCover, setTopCover] = useState(0),
     [peek, setPeek] = useState(0);
-  const machineResource = useCachedResource<MachineDto[]>(
-    cacheKeys.machines,
-    machineAPI.listAll,
-    { live: true, staleTime: STALE_MS.live },
-  );
   const floorResource = useCachedResource(
     cacheKeys.floorPlans,
     fetchFloorPlans,
     { staleTime: 0, live: true },
   );
-  const { revalidate: revalidateMachines, refresh: refreshMachines } =
-    machineResource;
   const { refresh: refreshFloors } = floorResource;
-  // The Developer switch can flip while this tab stays mounted: read it on every render, and
-  // re-render on focus in case nothing else changed.
-  const localLayout = isLocalMapLayout();
-  const [, rerender] = useState(localLayout);
   useFocusEffect(
     useCallback(() => {
-      rerender(isLocalMapLayout());
-      revalidateMachines();
       void refreshFloors();
-    }, [revalidateMachines, refreshFloors]),
+    }, [refreshFloors]),
   );
   const connected = useSyncExternalStore(
     websocketService.onConnectionChange,
@@ -112,48 +91,21 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     () => null,
   );
   useEffect(() => {
-    if (connected) void refreshMachines();
-  }, [connected, refreshMachines]);
-  const key = cacheKeys.machines;
+    if (connected) void refreshFloors();
+  }, [connected, refreshFloors]);
+  const key = cacheKeys.floorPlans;
   const timestamp = useSyncExternalStore(
     useCallback((cb) => subscribeCached(key, cb), [key]),
     () => peekCached(key)?.updatedAt ?? 0,
     () => 0,
   );
   const live =
-    connected !== null && timestamp >= connected && !machineResource.error;
-  const raw = useMemo(() => machineResource.data ?? [], [machineResource.data]);
-  const requests = useMemo(
-    () =>
-      raw
-        .filter((m) => m.exerciseNames === undefined)
-        .map((m) => ({
-          key: cacheKeys.machineExercises(m.id),
-          fetcher: () => machineAPI.getExercisesByEquipmentId(m.id),
-        })),
-    [raw],
-  );
-  const { data: legacy } = useCachedResources<Exercise[]>(requests, {
-    staleTime: STALE_MS.catalog,
-  });
+    connected !== null && timestamp >= connected && !floorResource.error;
+  // The numbered copies staff placed on the floors (with no floors, the backend's one
+  // "Gym Floor" lists every machine)
   const machines = useMemo(
-    () =>
-      // Local map layout (dev): the admin's numbered copies of machines, from the floor plans
-      localLayout
-        ? (floorResource.data ?? []).flatMap((f) => f.equipment)
-        : raw.map((m) => {
-            const exercises = legacy[cacheKeys.machineExercises(m.id)];
-            return m.exerciseNames !== undefined || !exercises
-              ? m
-              : {
-                  ...m,
-                  exerciseNames: exercises.map((e) => e.name),
-                  muscleGroups: [
-                    ...new Set(exercises.map((e) => e.muscleGroup)),
-                  ],
-                };
-          }),
-    [raw, legacy, localLayout, floorResource.data],
+    () => (floorResource.data ?? []).flatMap((f) => f.equipment),
+    [floorResource.data],
   );
   // Mapbox mode puts machines at the spots staff saved, and the rest on the venue's Fitness floors.
   const placed = useMemo(
@@ -237,7 +189,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     setSelectedKey(null);
   };
   const refresh = () => {
-    void Promise.all([refreshMachines(), refreshFloors()]);
+    void refreshFloors();
   };
   const muscleOptions = [
     ...new Set(machines.flatMap((m) => m.muscleGroups ?? [])),
@@ -501,13 +453,13 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
           </Text>
           <Pressable accessibilityRole="button" onPress={refresh}>
             <Text style={s.link}>
-              {machineResource.refreshing ? "Refreshing…" : "Refresh"}
+              {floorResource.refreshing ? "Refreshing…" : "Refresh"}
             </Text>
           </Pressable>
         </View>
-        {machineResource.error || floorResource.error ? (
+        {floorResource.error ? (
           <Text accessibilityRole="alert" style={s.notice}>
-            Couldn’t refresh {machineResource.error ? "equipment" : "the map"}.
+            Couldn’t refresh the map.
             Check your connection and try Refresh.
           </Text>
         ) : null}
@@ -540,7 +492,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             </View>
           ))}
         </View>
-        {machineResource.loading ? (
+        {floorResource.loading ? (
           <View style={s.center}>
             <ActivityIndicator color="#216C50" />
             <Text style={s.muted}>Loading machines...</Text>
@@ -551,7 +503,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             data={results}
             keyExtractor={(r) => r.key}
             keyboardShouldPersistTaps="handled"
-            refreshing={machineResource.refreshing}
+            refreshing={floorResource.refreshing}
             onRefresh={refresh}
             ListEmptyComponent={
               <View style={{ padding: 24 }}>

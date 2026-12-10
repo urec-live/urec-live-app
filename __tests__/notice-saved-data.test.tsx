@@ -9,7 +9,7 @@ import BackendUnreachableNotice from "@/components/BackendUnreachableNotice";
 import api from "@/services/authAPI";
 import { resetBackendStatus } from "@/services/backendStatus";
 import { cacheKeys } from "@/services/cachedResources";
-import type { MachineDto } from "@/services/machineAPI";
+import type { FloorPlanResponse, MachineDto } from "@/services/machineAPI";
 import { clearCache, writeCached } from "@/services/resourceCache";
 
 jest.mock("expo-router", () => ({
@@ -68,7 +68,16 @@ describe("The unreachable notice with saved data", () => {
 
   it("keeps the saved machines on screen and shows the bar when the refresh can't reach the server", async () => {
     // Saved earlier; live updates aren't connected, so it's due for a refresh
-    writeCached(cacheKeys.machines, [cable]);
+    const floor: FloorPlanResponse = {
+      id: 0,
+      name: "Gym Floor",
+      width: 800,
+      height: 600,
+      floorNumber: 1,
+      imageUrl: null,
+      equipment: [cable],
+    };
+    writeCached(cacheKeys.floorPlans, [floor]);
 
     render(
       <View>

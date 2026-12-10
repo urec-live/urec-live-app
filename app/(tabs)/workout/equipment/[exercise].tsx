@@ -276,9 +276,11 @@ export default function EquipmentAvailability() {
 
                   {/* Locate on map button */}
                   {floors.some((f) =>
-                    f.equipment.some((eq) => eq.id === item.id)
+                    f.equipment.some((eq) => (eq.typeId ?? eq.id) === item.id)
                   ) && (
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Locate ${item.name} on the map`}
                       style={styles.locateBtn}
                       onPress={(e) => {
                         e.stopPropagation();

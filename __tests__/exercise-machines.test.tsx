@@ -17,10 +17,11 @@ jest.mock("@/contexts/WorkoutContext", () => ({
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "sam" } }) }));
 
 const mockGetByExercise = jest.fn();
+const mockGetFloorPlans = jest.fn();
 jest.mock("@/services/machineAPI", () => ({
   machineAPI: {
     getByExercise: (...args: unknown[]) => mockGetByExercise(...args),
-    getFloorPlans: () => Promise.resolve([]),
+    getFloorPlans: () => mockGetFloorPlans(),
     getFloorPlan: () => Promise.reject(new Error("no floor plan")),
     checkIn: jest.fn(),
     checkOut: jest.fn(),
@@ -46,6 +47,26 @@ describe("Machines for an exercise", () => {
     jest.clearAllMocks();
     await clearCache();
     mockGetByExercise.mockResolvedValue([]);
+    mockGetFloorPlans.mockResolvedValue([]);
+  });
+
+  it("offers Locate for a machine with a copy placed on a floor", async () => {
+    mockGetByExercise.mockResolvedValue([
+      { id: 1, code: "LPA", name: "Leg Press A", status: "Available", exercise: "Leg Press" },
+      { id: 2, code: "LPB", name: "Leg Press B", status: "Available", exercise: "Leg Press" },
+    ]);
+    mockGetFloorPlans.mockResolvedValue([
+      {
+        id: 7, name: "Level 1", width: 800, height: 600, floorNumber: 1, imageUrl: null,
+        equipment: [
+          { id: -1002, typeId: 1, copy: 2, code: "LPA", name: "Leg Press A #2", status: "No live status",
+            exercise: "Leg Press", floorPlanId: 7, floorX: 100, floorY: 100 },
+        ],
+      },
+    ]);
+    render(<ExerciseMachines />);
+    expect(await screen.findByLabelText("Locate Leg Press A on the map")).toBeTruthy();
+    expect(screen.queryByLabelText("Locate Leg Press B on the map")).toBeNull();
   });
 
   it("returns to the previous screen when navigation history exists", async () => {

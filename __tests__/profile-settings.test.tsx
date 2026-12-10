@@ -4,8 +4,6 @@ import { Switch } from "react-native";
 
 import Profile from "@/app/(tabs)/profile";
 import ProfileSettings from "@/app/(tabs)/profile/settings";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { isLocalMapLayout, setLocalMapLayout } from "@/services/mapLayout";
 import { clearCache } from "@/services/resourceCache";
 
 jest.mock("@/contexts/GymContext", () => ({ useGym: () => ({ gym: null }) }));
@@ -112,22 +110,6 @@ describe("Profile settings", () => {
     settings.unmount();
     renderSettings();
     expect(publicSwitch().props.value).toBe(true);
-  });
-
-  it("turns on the developer Local map layout switch, and remembers it", async () => {
-    const settings = renderSettings();
-    expect(switchNamed("Local map layout").props.value).toBe(false);
-
-    await act(async () => {
-      fireEvent(switchNamed("Local map layout"), "valueChange", true);
-    });
-
-    expect(isLocalMapLayout()).toBe(true);
-    expect(await AsyncStorage.getItem("dev:local-map-layout")).toBe("on");
-    settings.unmount();
-    renderSettings();
-    expect(switchNamed("Local map layout").props.value).toBe(true);
-    await act(() => setLocalMapLayout(false));
   });
 
   it("puts the Public Profile switch back if saving fails", async () => {
