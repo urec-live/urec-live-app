@@ -1,0 +1,169 @@
+{
+  "supportEmail": "mdasthanmay@gmail.com",
+  "blocks": [
+    {
+      "kind": "p",
+      "text": "Your workouts are personal. This policy explains what UREC Live collects, why it is used, and how you can request deletion."
+    },
+    {
+      "kind": "p",
+      "text": "Last updated: December 11, 2026. This policy covers the UREC Live app, its supporting services, and this privacy website. UREC Live is responsible for the data described here. Contact: mdasthanmay@gmail.com."
+    },
+    {
+      "kind": "h2",
+      "text": "Information we collect"
+    },
+    {
+      "kind": "dt",
+      "text": "Account and profile"
+    },
+    {
+      "kind": "dd",
+      "text": "Email address, username, account identifier, account creation date, access roles, profile visibility and any biography you provide. For password sign-in, we store a password hash. Google sign-in supplies your email and Google account identifier; we do not receive your Google password."
+    },
+    {
+      "kind": "dt",
+      "text": "Workouts and plans"
+    },
+    {
+      "kind": "dd",
+      "text": "Exercises, sets, repetitions, weight lifted, duration, distance, workout times, notes, custom exercises and workout plans. We use these records to show history, progress, statistics and personal records."
+    },
+    {
+      "kind": "dt",
+      "text": "Body measurements"
+    },
+    {
+      "kind": "dd",
+      "text": "If you enter your height or body weight, those measurements and your weigh-in history stay on this device and are available to your account in the app."
+    },
+    {
+      "kind": "dt",
+      "text": "Gym activity and support"
+    },
+    {
+      "kind": "dd",
+      "text": "If you connect to a gym, we process your gym connection, equipment check-ins and check-outs, staff-help requests, equipment issue descriptions and their status and timestamps."
+    },
+    {
+      "kind": "dt",
+      "text": "Community features"
+    },
+    {
+      "kind": "dd",
+      "text": "When you use available social features, we process profile information, badges, leaderboard scores, community messages and direct messages, including photos you send, participants and timestamps."
+    },
+    {
+      "kind": "dt",
+      "text": "Technical information"
+    },
+    {
+      "kind": "dd",
+      "text": "Authentication tokens, locally cached app data and preferences help maintain your session and load your information. Our servers and hosting providers may process IP addresses, request details, timestamps and error or security logs to deliver and protect the service."
+    },
+    {
+      "kind": "dt",
+      "text": "Notifications"
+    },
+    {
+      "kind": "dd",
+      "text": "If you enable workout nudges, your Expo push token is registered with UREC Live so Expo and Apple or Google can deliver notifications to your device."
+    },
+    {
+      "kind": "dt",
+      "text": "Privacy requests"
+    },
+    {
+      "kind": "dd",
+      "text": "If you contact us, we receive your email address, message and information needed to verify and resolve your request."
+    },
+    {
+      "kind": "h2",
+      "text": "How we use information"
+    },
+    {
+      "kind": "p",
+      "text": "We use information to create and authenticate accounts, save and display workouts, operate gym and community features you choose to use, respond to support requests, troubleshoot problems and protect accounts against misuse."
+    },
+    {
+      "kind": "h2",
+      "text": "Camera, photos and device storage"
+    },
+    {
+      "kind": "p",
+      "text": "The QR scanner requests camera permission to read equipment codes. The scanner reads codes on your device; its scanning flow does not upload camera photos or video. When you send a photo in chat, the app asks for camera permission to take one, or opens your device’s photo picker so you can choose one; only the photo you choose to send is uploaded. The app resizes it on your device, and our server removes embedded metadata, such as location and camera details, before storing it. You can revoke camera access in your device settings. The app stores session tokens and cached information on your device. Signing out clears account credentials and user-scoped cached resources. Deleting your account is a separate request."
+    },
+    {
+      "kind": "h2",
+      "text": "Who can receive information"
+    },
+    {
+      "kind": "p",
+      "text": "Service providers that host our app services and database process information needed to operate UREC Live. Google processes sign-in information when you choose Google sign-in. Authorized gym staff can access information needed to manage equipment and respond to help and issue reports. Other members can see information you choose to make public and messages you share with them. We may disclose information when required by law or necessary to address security threats."
+    },
+    {
+      "kind": "p",
+      "text": "Where GIF and sticker features are available, your searches and a hashed account identifier are sent through our backend to KLIPY to retrieve results. Loading media from its delivery servers may disclose your IP address and request information to those servers. Shared media references, reactions and message reports are stored to provide chat and moderation features."
+    },
+    {
+      "kind": "p",
+      "text": "Photos you send in chat are stored on our app servers or with our storage provider, Cloudflare (R2), depending on how the service is configured. Members who can see the message load its photo through links that expire, and authorized staff can view photos in messages reported to them. Deleting a message hides its photo from other members; the photo is kept for moderation while your account is active."
+    },
+    {
+      "kind": "p",
+      "text": "Where the equipment map is shown with Mapbox, the app loads map styles and tiles from Mapbox. Mapbox processes your IP address, device and request information and the app’s access token to deliver the map and count map loads. The app turns off optional Mapbox telemetry and does not send your location; the floor plan and equipment positions are drawn from data already in the app."
+    },
+    {
+      "kind": "p",
+      "text": "If you allow sharing in the UREC AI assistant, recent conversation messages and retrieved website passages may be sent to Groq to generate answers. If optional search is enabled, a search query derived from your question is sent to Tavily to find relevant official UREC pages. Avoid including sensitive personal information in chatbot messages. Provider processing depends on which features are configured for the service."
+    },
+    {
+      "kind": "h2",
+      "text": "Matt voice coaching"
+    },
+    {
+      "kind": "p",
+      "text": "If you choose Allow and start Matt, ElevenLabs receives and processes microphone audio, conversation transcripts, workout context such as exercise names, completed sets and targets, and connected gym and equipment context when available. This lets Matt respond, guide your workout and help log sets. ElevenLabs may retain conversation data according to the voice agent’s configured audio and transcript retention settings."
+    },
+    {
+      "kind": "p",
+      "text": "You can decline and log the workout manually. Use Stop Matt to end the voice session, or revoke microphone access in device settings. Starting Matt again requires permission to share data for the new session."
+    },
+    {
+      "kind": "p",
+      "text": "This privacy website uses no advertising or analytics scripts and loads no third-party fonts. Its hosting provider may process connection and request information to deliver and secure the website. Sending an email request also involves your email provider and ours."
+    },
+    {
+      "kind": "h2",
+      "text": "Retention and deletion"
+    },
+    {
+      "kind": "p",
+      "text": "Account information and associated records are retained while your account is active to provide the service. In the app, open Profile → Settings → Delete account to delete your account. If you can’t sign in, contact us to request deletion. We complete verified email requests within 30 days after verifying your request and email you when the process is complete."
+    },
+    {
+      "kind": "p",
+      "text": "Deletion covers your account credentials and profile, workout history and plans, gym associations, social records, messages and chat photos, and personal identifiers in support reports and activity records. Equipment maintenance records may remain after your personal identifiers are removed. We also request deletion from service providers where applicable."
+    },
+    {
+      "kind": "p",
+      "text": "If a specific record must be retained for a legal obligation, security investigation or fraud prevention, we explain the record, reason and applicable retention period in our response, unless disclosure is legally restricted. We restrict retained information to that purpose. Backup copies may persist until the hosting provider’s backup rotation removes them; we explain the applicable period in our response and reapply deletion if a backup is restored."
+    },
+    {
+      "kind": "h2",
+      "text": "Your choices and security"
+    },
+    {
+      "kind": "p",
+      "text": "You can change your profile visibility, revoke camera access, sign out, or contact us to request access, correction or deletion of your information. Depending on where you live, additional privacy rights may apply. We verify requests to protect your account. We use password hashing and authenticated access controls; no system can guarantee absolute security."
+    },
+    {
+      "kind": "h2",
+      "text": "Changes and contact"
+    },
+    {
+      "kind": "p",
+      "text": "We will update this page and its date when our practices change. For privacy questions or requests, email mdasthanmay@gmail.com. Do not send your password, sign-in codes or identity documents by email."
+    }
+  ]
+}

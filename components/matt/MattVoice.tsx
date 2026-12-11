@@ -44,7 +44,6 @@ async function gymContext(gym: Props["gym"], exercise?: string) {
 
 type Props = {
   gym?: { id: number; name: string } | null;
-  username: string;
   session: MattSession;
   compact?: boolean;
   equipmentClaim?: number;
@@ -320,7 +319,7 @@ function VoiceControls(props: Props) {
         }
         const context = await gymContext(live.current.gym, live.current.session.queue[0]?.name);
         if (!active || paused.current) return;
-        const { session, username, opening, compact } = live.current;
+        const { session, opening, compact } = live.current;
         announced.current = session.revision;
         apiRef.current.startSession({
           connectionType: "webrtc",
@@ -336,7 +335,7 @@ function VoiceControls(props: Props) {
                   " Use the tools to log a set, skip an exercise, or end the workout. Do not log a set from a target confirmation.",
               } : {}),
             }),
-            user_name: username,
+            user_name: "",
             coaching_style: "standard",
           },
         });

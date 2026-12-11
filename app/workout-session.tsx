@@ -12,6 +12,7 @@ import { ExerciseReplacementSheet, replacementDemos } from "@/components/exercis
 import PlanExercisePicker from "@/components/PlanExercisePicker";
 import { MattAvatar } from "@/components/matt/MattAvatar";
 import { MattVoice } from "@/components/matt/MattVoice";
+import { confirmMattVoice } from "@/services/aiConsent";
 import { SortablePlanExercise } from "@/components/matt/SortablePlanExercise";
 import { useGym } from "@/contexts/GymContext";
 import { previousWorkoutSets } from "@/utils/previousWorkoutSets";
@@ -115,7 +116,7 @@ export default function WorkoutSessionScreen() {
   }
   if (history.loading) return <Message detail="Loading previous sets…" busy />;
   return <Logger key={user.username} day={day} planName={activePlan?.name ?? ""} catalog={catalog ?? []}
-    username={user.username} openMatt={coach === "matt"} history={history.data ?? EMPTY_HISTORY} historyUnavailable={!!history.error && !history.data} />;
+    openMatt={coach === "matt"} history={history.data ?? EMPTY_HISTORY} historyUnavailable={!!history.error && !history.data} />;
 }
 
 function Header({ action, label, disabled }: { action?: () => void; label?: string; disabled?: boolean }) {
@@ -154,8 +155,8 @@ function Message({ detail, busy, retry }: { detail: string; busy?: boolean; retr
   );
 }
 
-function Logger({ day, planName, catalog, history, historyUnavailable, username, openMatt }: {
-  username: string; openMatt: boolean; day: DayPlanResponse; planName: string; catalog: Exercise[]; history: SessionResponse[]; historyUnavailable: boolean;
+function Logger({ day, planName, catalog, history, historyUnavailable, openMatt }: {
+  openMatt: boolean; day: DayPlanResponse; planName: string; catalog: Exercise[]; history: SessionResponse[]; historyUnavailable: boolean;
 }) {
   const navigation = useNavigation();
   const { currentSession, saveWorkoutSessions } = useWorkout();
@@ -262,6 +263,11 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
 
   const canStart = !currentSession && blocks.some((block) => block.exerciseId != null);
   function startMatt() {
+    if (savingRef.current || (!canStart && startedAt == null)) return;
+    confirmMattVoice(activateMatt);
+  }
+
+  function activateMatt() {
     if (savingRef.current || (!canStart && startedAt == null)) return;
     const next: LoggerCoach = { revision: ++nextRevision.current, skipped: [], deferred: [] };
     const first = coachQueue(liveBlocks.current, next)[0];
@@ -691,7 +697,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, username,
           contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {voice && (
             <View style={s.voicePanel}>
-              <MattVoice compact gym={gym} username={username} session={voice.session}
+              <MattVoice compact gym={gym} session={voice.session}
                 opening={voice.opening} cueLine={voice.line} equipmentClaim={equipmentClaim} onTranscript={onTranscript} act={act} />
             </View>
           )}

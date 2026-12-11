@@ -64,7 +64,7 @@ afterEach(() => jest.useRealTimers());
 
 it("shares the committed voice edit immediately and does not start another reply", async () => {
   const onTranscript = jest.fn(() => ({ session: updated, line }));
-  const view = render(<MattVoice compact username="test" session={before} act={actWorkout} onTranscript={onTranscript} />);
+  const view = render(<MattVoice compact session={before} act={actWorkout} onTranscript={onTranscript} />);
   const hooks = mockConversation.mock.lastCall![0] as {
     onConnect: () => void;
     onMessage: (message: { source: string; message: string }) => void;
@@ -81,16 +81,16 @@ it("shares the committed voice edit immediately and does not start another reply
   });
   expect(JSON.parse(await hooks.clientTools.get_session_state())).toMatchObject(committed);
 
-  view.rerender(<MattVoice compact username="test" session={updated} act={actWorkout} onTranscript={onTranscript} />);
+  view.rerender(<MattVoice compact session={updated} act={actWorkout} onTranscript={onTranscript} />);
   act(() => jest.advanceTimersByTime(1000));
   expect(mockSendUserMessage).not.toHaveBeenCalled();
 });
 
 it("still asks Matt to announce a change made in the workout UI", async () => {
-  const view = render(<MattVoice compact username="test" session={before} act={actWorkout} />);
+  const view = render(<MattVoice compact session={before} act={actWorkout} />);
   const hooks = mockConversation.mock.lastCall![0] as { onConnect: () => void };
   await act(async () => hooks.onConnect());
-  view.rerender(<MattVoice compact username="test" session={updated} act={actWorkout} cueLine={line} />);
+  view.rerender(<MattVoice compact session={updated} act={actWorkout} cueLine={line} />);
   act(() => jest.advanceTimersByTime(1000));
   expect(mockSendUserMessage).toHaveBeenCalledTimes(1);
   expect(mockSendUserMessage).toHaveBeenCalledWith(expect.stringContaining(line));
@@ -103,7 +103,7 @@ it.each([
   ["Please be quiet.", null],
 ])("waits without a deadline after %s", async (request, resume) => {
   const onTranscript = jest.fn();
-  const props = { compact: true, username: "test", session: before, act: actWorkout, onTranscript };
+  const props = { compact: true, session: before, act: actWorkout, onTranscript };
   const view = render(<MattVoice {...props} equipmentClaim={0} />);
   const hooks = mockConversation.mock.lastCall![0] as {
     onConnect: () => void;

@@ -187,6 +187,9 @@ export default function LoginScreen() {
               : "Don't have an account? Register"}
           </Text>
         </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => router.push("/privacy-policy")}>
+          <Text style={styles.toggleText}>Privacy policy</Text>
+        </Pressable>
       </View>
     </LinearGradient>
   );

@@ -8,10 +8,11 @@ import { workoutColors as c } from "@/components/workout/palette";
 
 type Icon = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
-export function ProfilePage({ title, subtitle, back, action, children }: {
+export function ProfilePage({ title, subtitle, back, onBack, action, children }: {
   title: string;
   subtitle?: string;
   back?: boolean;
+  onBack?: () => void;
   action?: ReactNode;
   children: ReactNode;
 }) {
@@ -26,7 +27,7 @@ export function ProfilePage({ title, subtitle, back, action, children }: {
         <View style={styles.headerRow}>
           {back && (
             <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}
-              onPress={() => router.canGoBack() ? router.back() : router.replace("/profile")}>
+              onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace("/profile"))}>
               <MaterialCommunityIcons name="chevron-left" size={26} color={c.green} />
             </Pressable>
           )}

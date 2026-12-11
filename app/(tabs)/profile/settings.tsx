@@ -83,6 +83,8 @@ export default function ProfileSettings() {
           onPress={() => router.push("/settings/gym")} />
       </ProfileGroup>
       <ProfileGroup title="Privacy">
+        <ProfileRow icon="shield-account-outline" title="Privacy policy" description="How UREC Live uses your information"
+          onPress={() => router.push("/privacy-policy")} />
         <ProfileRow icon="account-outline" title="Public profile" description="Let others see your stats and PRs"
           trailing={
             <Switch accessibilityLabel="Public profile" value={isPublic} disabled={savingPrivacy}

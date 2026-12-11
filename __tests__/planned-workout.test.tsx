@@ -1,5 +1,6 @@
 import "react-native-gesture-handler/jestSetup";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import WorkoutSessionScreen from "@/app/workout-session";
 
 import type { DayPlanResponse } from "@/services/planAPI";
@@ -128,10 +129,32 @@ it("offers workout and equipment details for a card", () => {
 });
 
 
+function answerMattConsent(allow: boolean) {
+  const prompt = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  fireEvent.press(screen.getByRole("button", { name: "Start Matt" }));
+  const [title, disclosure, buttons] = prompt.mock.lastCall!;
+  expect(title).toBe("Use Matt voice coaching?");
+  expect(disclosure).toContain("ElevenLabs");
+  const button = buttons?.find(({ text }) => text === (allow ? "Allow and start Matt" : "Not now"));
+  expect(button).toBeDefined();
+  act(() => button?.onPress?.());
+  prompt.mockRestore();
+}
+
+it("keeps voice off when consent is declined and still supports manual logging", () => {
+  mockVoice.mockClear();
+  render(<WorkoutSessionScreen />);
+  answerMattConsent(false);
+  expect(mockVoice).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByRole("button", { name: "Start" }));
+  fireEvent.press(screen.getByLabelText("Log Pulldown set 1"));
+  expect(screen.getByText("1 set logged")).toBeTruthy();
+});
+
 it("keeps Matt on the workout log, follows the card order, and stops without clearing sets", () => {
   render(<WorkoutSessionScreen />);
   expect(screen.queryByText("I got the Equipment/I'm ready")).toBeNull();
-  fireEvent.press(screen.getByRole("button", { name: "Start Matt" }));
+  answerMattConsent(true);
 
   const voice = () => mockVoice.mock.lastCall![0];
   expect(voice().session.queue[0].name).toBe("Pulldown");
@@ -149,7 +172,7 @@ it("keeps Matt on the workout log, follows the card order, and stops without cle
 
 it("claims any card and applies voice switches and target edits to the same rows", () => {
   render(<WorkoutSessionScreen />);
-  fireEvent.press(screen.getByRole("button", { name: "Start Matt" }));
+  answerMattConsent(true);
   const voice = () => mockVoice.mock.lastCall![0];
 
   fireEvent.press(screen.getByRole("button", { name: "I got the Equipment/I'm ready: Row" }));

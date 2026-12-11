@@ -78,6 +78,7 @@ function RootLayoutNav() {
           <Stack.Screen name="users/[username]" options={{ headerShown: false }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
         </Stack.Protected>
+        <Stack.Screen name="privacy-policy" />
       </Stack>
       {user ? <ActiveExerciseTracker /> : null}
     </>

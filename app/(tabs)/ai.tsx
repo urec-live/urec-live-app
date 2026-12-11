@@ -21,6 +21,7 @@ import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
+import { confirmAssistantSharing } from "@/services/aiConsent";
 import { ChatMessage, ChatSource, chatAPI } from "@/services/chatAPI";
 
 interface DisplayMessage {
@@ -59,9 +60,10 @@ function suggestionsForGym(gymName?: string) {
 
 export default function AiTab() {
   const { gym } = useGym();
+  const { user } = useAuth();
   return (
     <View style={{ flex: 1, backgroundColor: c.canvas }}>
-      <ChatScreen key={gym?.id ?? "independent"} gymName={gym?.name} />
+      <ChatScreen key={JSON.stringify([user?.username, gym?.id])} gymName={gym?.name} />
     </View>
   );
 }
@@ -81,6 +83,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
   const [input, setInput] = useState("");
   const [composerFocused, setComposerFocused] = useState(false);
   const [sending, setSending] = useState(false);
+  const allowedSharing = useRef(false);
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -141,6 +144,18 @@ function ChatScreen({ gymName }: { gymName?: string }) {
     },
     [messages, sending]
   );
+
+  function sendWithConsent(text: string) {
+    if (!text.trim() || sending) return;
+    if (allowedSharing.current) {
+      void sendMessage(text);
+      return;
+    }
+    confirmAssistantSharing(() => {
+      allowedSharing.current = true;
+      void sendMessage(text);
+    });
+  }
 
   const renderMessage = ({ item }: { item: DisplayMessage }) => {
     const isUser = item.role === "user";
@@ -238,7 +253,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
                 <Pressable
                   key={s}
                   style={styles.suggestionChip}
-                  onPress={() => sendMessage(s)}
+                  onPress={() => sendWithConsent(s)}
                 >
                   <Text style={styles.suggestionText}>{s}</Text>
                   <MaterialCommunityIcons
@@ -280,7 +295,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
               multiline
               maxLength={1000}
               editable={!sending}
-              onSubmitEditing={() => sendMessage(input)}
+              onSubmitEditing={() => sendWithConsent(input)}
               blurOnSubmit={false}
             />
             <Pressable
@@ -292,7 +307,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
                 sendDisabled && styles.sendBtnDisabled,
                 pressed && styles.sendBtnPressed,
               ]}
-              onPress={() => sendMessage(input)}
+              onPress={() => sendWithConsent(input)}
               disabled={sendDisabled}
             >
               {sending ? (

@@ -19,7 +19,7 @@ import { MattVoice } from "@/components/matt/MattVoice";
 import { plannedSetTargets, TargetFields, TargetInput } from "@/components/matt/TargetFields";
 import { fetchPlanCatalog } from "@/services/cachedResources";
 import type { Exercise } from "@/services/exerciseAPI";
-import { MattGreeting } from "@/components/matt/MattGreeting";
+import { confirmMattVoice } from "@/services/aiConsent";
 import {
   cue,
   type MattExercise,
@@ -86,9 +86,8 @@ function Workout({ username }: { username: string }) {
   const [reload, setReload] = useState(0);
   const [draft, setDraft] = useState<MattExercise[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [preview, setPreview] = useState(false);
-  const greeted = useRef(false);
   const s = model.session;
   const dow = new Date().getDay() || 7;
   const today = plan?.days.find(
@@ -127,21 +126,10 @@ function Workout({ username }: { username: string }) {
   useEffect(() => {
     if (focused) return fetchPlan();
   }, [focused, fetchPlan, reload]);
-  const [greeting, setGreeting] = useState<string | null>(null);
+  const sessionId = s && !s.ended ? s.id : null;
   useEffect(() => {
-    if (!focused) {
-      setGreeting(null);
-      return;
-    }
-    if (!model.ready || loading || loadError || greeted.current || s) return;
-    greeted.current = true;
-    const line = !plan
-      ? "Let's put together a workout plan."
-      : today
-        ? "Ready to get moving?"
-        : "It's a rest day. Want to take a look at what's coming up?";
-    setGreeting("Hey, good to see you! It's Matt. " + line);
-  }, [focused, loading, loadError, model.ready, plan, s, today]);
+    if (!sessionId) setVoiceEnabled(false);
+  }, [sessionId]);
 
   const exercise = useCallback(function exercise(
     item: DayPlanItemResponse,
@@ -237,7 +225,6 @@ function Workout({ username }: { username: string }) {
           revision: 1,
         };
       });
-      setGreeting(null);
       setDraft(null);
     } catch (err) {
       Alert.alert(
@@ -307,11 +294,10 @@ function Workout({ username }: { username: string }) {
         ) : (
           <>
             <View style={styles.card}>
-              <Button title={voiceEnabled ? "Stop Matt" : "Start Matt"} onPress={() => setVoiceEnabled(!voiceEnabled)} />
+              <Button title={voiceEnabled ? "Stop Matt" : "Start Matt"} onPress={() => voiceEnabled ? setVoiceEnabled(false) : confirmMattVoice(() => setVoiceEnabled(true))} />
               {voiceEnabled && <MattVoice
                 key={gym?.id ?? "independent"}
                 gym={gym}
-                username={username}
                 session={s}
                 act={model.act}
               />}
@@ -374,7 +360,6 @@ function Workout({ username }: { username: string }) {
         <>
           <View style={styles.hero}>
             <MattAvatar size={126} />
-            {focused && greeting && <MattGreeting line={greeting} />}
             <Text style={styles.heading}>Hey {username}!</Text>
             <Text style={styles.sub}>
               {!plan
