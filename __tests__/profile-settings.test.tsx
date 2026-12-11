@@ -46,6 +46,11 @@ jest.mock("@/services/sessionAPI", () => ({
 }));
 jest.mock("@/services/badgeAPI", () => ({ badgeAPI: { getMyBadges: () => Promise.resolve({ earned: [] }) } }));
 
+const mockDeleteAccount = jest.fn();
+jest.mock("@/services/authAPI", () => ({
+  authAPI: { deleteAccount: () => mockDeleteAccount() },
+}));
+
 const mockUpdateMyProfile = jest.fn();
 jest.mock("@/services/socialAPI", () => ({
   socialAPI: { updateMyProfile: (...args: unknown[]) => mockUpdateMyProfile(...args) },
@@ -79,9 +84,25 @@ describe("Profile settings", () => {
     expect(screen.getByText("My gym")).toBeTruthy();
     expect(screen.getByText("Public profile")).toBeTruthy();
     expect(screen.getByText("My equipment reports")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Delete account" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete account" })).toBeTruthy();
     expect(screen.queryByText("Workout plan")).toBeNull();
     expect(screen.queryByText("UREC AI")).toBeNull();
+  });
+
+  it("requires confirmation and lets the user retry a failed deletion", async () => {
+    mockDeleteAccount.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(undefined);
+    renderSettings();
+    fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+    const submit = () => screen.getByRole("button", { name: "Permanently delete account" });
+    fireEvent.press(submit());
+    expect(mockDeleteAccount).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByLabelText("Type DELETE to confirm"), "DELETE");
+    await act(async () => { fireEvent.press(submit()); });
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(submit()); });
+    expect(mockDeleteAccount).toHaveBeenCalledTimes(2);
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(auth)/login");
   });
 
   it("opens My equipment reports", () => {

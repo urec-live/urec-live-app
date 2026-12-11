@@ -15,7 +15,7 @@ interface AuthContextType {
   signIn: (username: string, password: string) => Promise<void>;
   signInWithGoogle: (idToken: string) => Promise<void>;
   signUp: (username: string, email: string, password: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: (options?: { deletedAccount?: boolean }) => Promise<void>;
   restoreToken: () => Promise<void>;
   isSignedIn: boolean;
 }
@@ -135,22 +135,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const signOut = async () => {
+  const signOut = async ({ deletedAccount = false } = {}) => {
     try {
       setLoading(true);
-      if (user) await disableNudgeNotifications(user.username).catch(() => {});
-      // Clear stored tokens and user data
-      await AsyncStorage.removeItem('accessToken');
-      await AsyncStorage.removeItem('refreshToken');
-      await AsyncStorage.removeItem('user');
-      // ...and the saved copies of this member's stats, history and messages
+      if (user && !deletedAccount) await disableNudgeNotifications(user.username).catch(() => {});
+      const keys = ['accessToken', 'refreshToken', 'user'];
+      if (deletedAccount && user) {
+        const { username } = user;
+        keys.push(
+          `active_workout:${username}`,
+          `pending_workout_sessions:${username}`,
+          `gym:${username}`,
+          `matt:session:${username}`,
+          `weekly_workout_targets:${username}`,
+          `body-measurements:${encodeURIComponent(username)}`,
+          `workout-nudge-token:${username}`,
+        );
+      }
+      await AsyncStorage.multiRemove(keys);
       await clearUserCache();
-
-      setUser(null);
-      setIsSignedIn(false);
     } catch (error) {
       console.error('Sign out error:', error);
     } finally {
+      setUser(null);
+      setIsSignedIn(false);
       setLoading(false);
     }
   };

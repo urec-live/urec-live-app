@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Alert, Linking, Pressable, StyleSheet, Switch, Text } from "react-native";
+import { useRef, useState } from "react";
+import { Alert, Pressable, StyleSheet, Switch, Text, TextInput } from "react-native";
 import { ProfileGroup, ProfilePage, ProfileRow } from "@/components/profile/ProfilePage";
 import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,6 +8,7 @@ import { useGym } from "@/contexts/GymContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { cacheKeys } from "@/services/cachedResources";
 import { peekCached, writeCached } from "@/services/resourceCache";
+import { authAPI } from "@/services/authAPI";
 import { socialAPI } from "@/services/socialAPI";
 
 export default function ProfileSettings() {
@@ -19,7 +20,11 @@ export default function ProfileSettings() {
   const [isPublic, setIsPublic] = useState(() => privacyKey ? peekCached<boolean>(privacyKey)?.data ?? false : false);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [privacyError, setPrivacyError] = useState(false);
-  const [deletionLinkError, setDeletionLinkError] = useState(false);
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  const [deletionPending, setDeletionPending] = useState(false);
+  const [deletionError, setDeletionError] = useState(false);
+  const deleting = useRef(false);
 
   async function handlePublicToggle(value: boolean) {
     if (savingPrivacy) return;
@@ -37,13 +42,23 @@ export default function ProfileSettings() {
     }
   }
 
-  async function handleDeletionPress() {
-    setDeletionLinkError(false);
+  async function deleteAccount() {
+    if (confirmation !== "DELETE" || deleting.current) return;
+    deleting.current = true;
+    setDeletionPending(true);
+    setDeletionError(false);
     try {
-      await Linking.openURL("https://urec-live-privacy.onrender.com/delete-account/");
+      await authAPI.deleteAccount();
     } catch {
-      setDeletionLinkError(true);
+      setDeletionError(true);
+      deleting.current = false;
+      setDeletionPending(false);
+      return;
     }
+    resetWorkout();
+    await signOut({ deletedAccount: true });
+    router.replace("/(auth)/login");
+    Alert.alert("Account deleted", "Your UREC Live account has been deleted.");
   }
 
   function handleLogoutPress() {
@@ -81,15 +96,30 @@ export default function ProfileSettings() {
           onPress={() => router.push("/my-reports")} />
       </ProfileGroup>
       <ProfileGroup title="Account">
-        <ProfileRow icon="account-remove-outline" title="Delete account" description="Request permanent account and data deletion"
-          danger external onPress={handleDeletionPress} />
-        {deletionLinkError && (
-          <Text accessibilityRole="alert" style={styles.error}>
-            Couldn’t open the deletion page. Email mdasthanmay@gmail.com with the subject UREC Live account deletion request.
-          </Text>
-        )}
+        <ProfileRow icon="account-remove-outline" title="Delete account" description="Permanently delete your account and data"
+          danger onPress={() => setConfirmingDeletion(true)} />
+        {confirmingDeletion && <>
+          <Text style={styles.confirmation}>This permanently deletes your profile, workouts, plans and chat history. Type DELETE to confirm.</Text>
+          <TextInput accessibilityLabel="Type DELETE to confirm" autoCapitalize="characters"
+            autoCorrect={false} editable={!deletionPending} value={confirmation}
+            onChangeText={setConfirmation} style={styles.input} />
+          {deletionError && <Text accessibilityRole="alert" style={styles.error}>
+            Couldn’t confirm account deletion. Try again, or sign in to check whether your account still exists.
+          </Text>}
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: confirmation !== "DELETE" || deletionPending }}
+            disabled={confirmation !== "DELETE" || deletionPending} onPress={deleteAccount} style={styles.logout}>
+            <Text style={styles.error}>{deletionPending ? "Deleting account…" : "Permanently delete account"}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={deletionPending} onPress={() => {
+            setConfirmingDeletion(false);
+            setConfirmation("");
+            setDeletionError(false);
+          }} style={styles.logout}>
+            <Text style={styles.logoutLabel}>Cancel</Text>
+          </Pressable>
+        </>}
       </ProfileGroup>
-      <Pressable accessibilityRole="button" style={styles.logout} onPress={handleLogoutPress}>
+      <Pressable accessibilityRole="button" style={styles.logout} disabled={deletionPending} onPress={handleLogoutPress}>
         <Text style={styles.logoutLabel}>Log out</Text>
       </Pressable>
     </ProfilePage>
@@ -97,6 +127,8 @@ export default function ProfileSettings() {
 }
 
 const styles = StyleSheet.create({
+  confirmation: { color: c.forest, paddingHorizontal: 15, paddingBottom: 8 },
+  input: { marginHorizontal: 15, padding: 12, minHeight: 44, borderWidth: 1, borderColor: c.green, color: c.forest, borderRadius: 8 },
   error: { color: "#AD2C2C", paddingHorizontal: 15, paddingBottom: 12, fontSize: 13 },
   logout: { minHeight: 44, padding: 10, alignItems: "center", justifyContent: "center", backgroundColor: c.pale, borderRadius: 14 },
   logoutLabel: { color: c.forest, fontSize: 15, fontWeight: "700" },

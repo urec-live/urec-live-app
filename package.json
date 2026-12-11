@@ -11,6 +11,7 @@
     "lint": "expo lint",
     "test": "jest",
     "postinstall": "node scripts/patch-matt-voice.cjs && node scripts/patch-expo-xcode27.cjs",
+    "eas-build-pre-install": "node scripts/validate-production-origin.cjs",
     "preios": "node scripts/patch-expo-xcode27.cjs"
   },
   "jest": {

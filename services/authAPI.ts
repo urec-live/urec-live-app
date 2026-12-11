@@ -86,6 +86,10 @@ api.interceptors.response.use(
 );
 
 export const authAPI = {
+  deleteAccount: async () => {
+    await api.delete('/auth/account', { data: { confirmation: 'DELETE' } });
+  },
+
   register: async (username: string, email: string, password: string) => {
     const response = await api.post('/auth/register', {
       username,
