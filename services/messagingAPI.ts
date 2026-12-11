@@ -64,7 +64,23 @@ export interface ChatReportResponse {
 
 const messageUrl = (channel: ChatChannel, id: number) => `/messaging/${channel}/messages/${id}`;
 
+export interface ChatModerationSettings {
+  blockedUsers: string[];
+  mediaEnabled: boolean;
+}
+
 export const messagingAPI = {
+  getModeration: async (): Promise<ChatModerationSettings> =>
+    (await api.get<ChatModerationSettings>('/messaging/moderation')).data,
+
+  blockUser: async (username: string): Promise<void> => {
+    await api.put(`/messaging/moderation/blocks/${encodeURIComponent(username)}`);
+  },
+
+  unblockUser: async (username: string): Promise<void> => {
+    await api.delete(`/messaging/moderation/blocks/${encodeURIComponent(username)}`);
+  },
+
   /** The newest page of community chat, or the page before message `before`; oldest first. */
   getCommunityHistory: async (before?: number): Promise<ChatMessageResponse[]> => {
     const res = await api.get('/messaging/community/history', {

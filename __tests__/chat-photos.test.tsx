@@ -31,6 +31,8 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 
 const mockPush = jest.fn();
+jest.mock("@/services/cachedResources", () => ({ cacheKeys: { user: jest.fn() } }));
+jest.mock("@/services/resourceCache", () => ({ peekCached: jest.fn(), writeCached: jest.fn() }));
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useLocalSearchParams: () => ({}),
@@ -68,6 +70,7 @@ const mockApi = {
 };
 jest.mock("@/services/messagingAPI", () => ({
   messagingAPI: {
+    getModeration: async () => ({ blockedUsers: [], mediaEnabled: true }),
     getCommunityHistory: (...a: unknown[]) => mockApi.getCommunityHistory(...a),
     getDMHistory: jest.fn(async () => []),
     getConversations: jest.fn(async () => []),

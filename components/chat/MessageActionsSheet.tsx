@@ -13,6 +13,7 @@ interface MessageActionsSheetProps {
   onReact: (emoji: string) => void;
   onDelete: () => void;
   onReport: () => void;
+  onBlock?: () => void;
   onClose: () => void;
 }
 
@@ -24,6 +25,7 @@ export default function MessageActionsSheet({
   onReact,
   onDelete,
   onReport,
+  onBlock,
   onClose,
 }: MessageActionsSheetProps) {
   return (
@@ -58,6 +60,12 @@ export default function MessageActionsSheet({
             <Pressable onPress={onReport} accessibilityRole="button" style={styles.action}>
               <MaterialCommunityIcons name="flag-outline" size={20} color="#E53935" />
               <Text style={[styles.actionText, styles.destructive]}>Report message</Text>
+            </Pressable>
+          )}
+          {!isMine && onBlock && (
+            <Pressable onPress={onBlock} accessibilityRole="button" style={styles.action}>
+              <MaterialCommunityIcons name="block-helper" size={20} color="#E53935" />
+              <Text style={[styles.actionText, styles.destructive]}>Block member</Text>
             </Pressable>
           )}
           <Pressable onPress={onClose} accessibilityRole="button" style={styles.action}>

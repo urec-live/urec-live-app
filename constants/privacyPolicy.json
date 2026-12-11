@@ -51,7 +51,7 @@
     },
     {
       "kind": "dd",
-      "text": "When you use available social features, we process profile information, badges, leaderboard scores, community messages and direct messages, including photos you send, participants and timestamps."
+      "text": "When you use available social features, we process profile information, badges, leaderboard scores, community messages and direct messages, including photos you send where available, participants, timestamps, message reports and member blocks. We use automated text checks and reports to enforce chat rules."
     },
     {
       "kind": "dt",
@@ -155,7 +155,7 @@
     },
     {
       "kind": "p",
-      "text": "You can change your profile visibility, revoke camera access, sign out, or contact us to request access, correction or deletion of your information. Depending on where you live, additional privacy rights may apply. We verify requests to protect your account. We use password hashing and authenticated access controls; no system can guarantee absolute security."
+      "text": "You can manage blocked chat members in Profile → Settings, change your profile visibility, revoke camera access, sign out, or contact us to request access, correction or deletion of your information. Depending on where you live, additional privacy rights may apply. We verify requests to protect your account. We use password hashing and authenticated access controls; no system can guarantee absolute security."
     },
     {
       "kind": "h2",

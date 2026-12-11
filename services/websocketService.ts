@@ -160,7 +160,6 @@ class WebSocketService {
               (msg: IMessage) => {
                 try {
                   const data = JSON.parse(msg.body);
-                  console.log("[WS] Community message received:", data);
                   this.communityCallbacks.forEach((cb) => cb(data));
                 } catch (e) {
                   console.error("[WS] Error parsing community message:", e);

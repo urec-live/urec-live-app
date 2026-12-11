@@ -9,6 +9,7 @@ import { useWorkout } from "@/contexts/WorkoutContext";
 import { cacheKeys } from "@/services/cachedResources";
 import { peekCached, writeCached } from "@/services/resourceCache";
 import { authAPI } from "@/services/authAPI";
+import { messagingAPI } from "@/services/messagingAPI";
 import { socialAPI } from "@/services/socialAPI";
 
 export default function ProfileSettings() {
@@ -25,6 +26,35 @@ export default function ProfileSettings() {
   const [deletionPending, setDeletionPending] = useState(false);
   const [deletionError, setDeletionError] = useState(false);
   const deleting = useRef(false);
+
+  const [blockedUsers, setBlockedUsers] = useState<string[] | null>(null);
+  const [blocksBusy, setBlocksBusy] = useState(false);
+  const [blocksError, setBlocksError] = useState(false);
+
+  async function loadBlockedUsers() {
+    setBlocksBusy(true);
+    setBlocksError(false);
+    try {
+      setBlockedUsers((await messagingAPI.getModeration()).blockedUsers);
+    } catch {
+      setBlocksError(true);
+    } finally {
+      setBlocksBusy(false);
+    }
+  }
+
+  async function unblock(username: string) {
+    setBlocksBusy(true);
+    setBlocksError(false);
+    try {
+      await messagingAPI.unblockUser(username);
+      setBlockedUsers((list) => list?.filter((member) => member !== username) ?? null);
+    } catch {
+      setBlocksError(true);
+    } finally {
+      setBlocksBusy(false);
+    }
+  }
 
   async function handlePublicToggle(value: boolean) {
     if (savingPrivacy) return;
@@ -85,6 +115,14 @@ export default function ProfileSettings() {
       <ProfileGroup title="Privacy">
         <ProfileRow icon="shield-account-outline" title="Privacy policy" description="How UREC Live uses your information"
           onPress={() => router.push("/privacy-policy")} />
+        <ProfileRow icon="block-helper" title="Blocked members" description={blocksBusy ? "Updating…" : "Manage who can interact with you in chat"}
+          onPress={blocksBusy ? undefined : loadBlockedUsers} />
+        {blockedUsers?.length === 0 && <Text style={styles.confirmation}>No blocked members.</Text>}
+        {blockedUsers?.map((username) => (
+          <ProfileRow key={username} icon="account-outline" title={`Unblock ${username}`}
+            description="Allow chat again" onPress={blocksBusy ? undefined : () => void unblock(username)} />
+        ))}
+        {blocksError && <Text accessibilityRole="alert" style={styles.error}>Couldn’t update blocked members. Try again.</Text>}
         <ProfileRow icon="account-outline" title="Public profile" description="Let others see your stats and PRs"
           trailing={
             <Switch accessibilityLabel="Public profile" value={isPublic} disabled={savingPrivacy}

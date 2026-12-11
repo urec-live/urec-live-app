@@ -18,7 +18,10 @@ import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { ChatRow, useChatMessages } from "@/hooks/useChatMessages";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
-import { ChatChannel, ChatMessageResponse, messagingAPI, ReportReason } from "@/services/messagingAPI";
+import { ChatChannel, ChatMessageResponse, ChatModerationSettings, messagingAPI, ReportReason } from "@/services/messagingAPI";
+import { cacheKeys } from "@/services/cachedResources";
+import { peekCached, writeCached } from "@/services/resourceCache";
+import type { ConversationSummary } from "@/services/messagingAPI";
 import { toChatActionError } from "@/utils/chatErrors";
 import { PhotoPermissionError, PhotoSource, pickChatPhoto, PreparedPhoto } from "@/utils/chatPhotos";
 import { confirmAsync } from "@/utils/confirm";
@@ -61,6 +64,26 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
   const me = user?.username;
   const chat = useChatMessages({ channel, partner, me, onIncoming });
   const { upsert } = chat;
+
+  const [moderation, setModeration] = useState<ChatModerationSettings | null>(null);
+  const [blockPending, setBlockPending] = useState(false);
+  const blockVersion = useRef(0);
+  const isBlocked = !!partner && !!moderation?.blockedUsers.includes(partner);
+  const visibleRows = chat.rows.filter(({ message }) =>
+    !moderation?.blockedUsers.includes(message.senderUsername) &&
+    !moderation?.blockedUsers.includes(message.recipientUsername ?? ""));
+
+  useEffect(() => {
+    if (!me) return;
+    let active = true;
+    const previousVersion = blockVersion.current;
+    void messagingAPI.getModeration()
+      .then((settings) => {
+        if (active && previousVersion === blockVersion.current) setModeration(settings);
+      })
+      .catch(() => { /* Text chat remains available when settings can't load. */ });
+    return () => { active = false; };
+  }, [me, partner]);
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selected, setSelected] = useState<ChatMessageResponse | null>(null);
@@ -129,6 +152,36 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
     },
     [channel, upsert, showNotice],
   );
+
+  const blockMember = async (username: string) => {
+    if (!username || username === me || blockPending) return;
+    const confirmed = await confirmAsync({
+      title: `Block ${username}?`,
+      message: "You won’t be able to message each other or see each other’s community posts. You can unblock them in Settings.",
+      confirmText: "Block",
+      destructive: true,
+    });
+    if (!confirmed) return;
+    setBlockPending(true);
+    try {
+      await messagingAPI.blockUser(username);
+      blockVersion.current++;
+      if (me) {
+        const key = cacheKeys.user(me, "dm-conversations");
+        const cached = peekCached<ConversationSummary[]>(key);
+        if (cached) writeCached(key, cached.data.filter((item) => item.partnerUsername !== username));
+      }
+      setModeration((settings) => ({
+        mediaEnabled: settings?.mediaEnabled ?? false,
+        blockedUsers: [...new Set([...(settings?.blockedUsers ?? []), username])],
+      }));
+      showNotice(`${username} is blocked.`);
+    } catch {
+      showNotice("Couldn’t block this member. Try again.");
+    } finally {
+      setBlockPending(false);
+    }
+  };
 
   const submitReport = async (reason: ReportReason, note: string) => {
     if (!reporting) return;
@@ -202,7 +255,12 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
             <MaterialCommunityIcons name={community ? "chevron-left" : "arrow-left"} size={community ? 26 : 24} color={community ? c.green : "#1a1a1a"} />
           </Pressable>
           {title}
-          {!community && <View style={{ width: 40 }} />}
+          {!community && partner && (
+            <Pressable style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Block member"
+              disabled={blockPending || isBlocked} onPress={() => void blockMember(partner)}>
+              <MaterialCommunityIcons name="block-helper" size={20} color={isBlocked ? c.muted : c.green} />
+            </Pressable>
+          )}
         </View>
 
         <KeyboardAvoidingView
@@ -216,24 +274,24 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
             <View style={styles.center}>
               <ActivityIndicator size="large" color={accent} accessibilityLabel="Loading messages" />
             </View>
-          ) : chat.loadError && chat.rows.length === 0 ? (
+          ) : chat.loadError && visibleRows.length === 0 ? (
             <View style={styles.center} accessibilityRole="alert">
               <Text style={[styles.emptyText, community && styles.communityMuted]}>{"Couldn't load messages."}</Text>
               <Pressable onPress={chat.reload} style={[styles.retryBtn, community && styles.communityRetry]} accessibilityRole="button">
                 <Text style={styles.retryText}>Try again</Text>
               </Pressable>
             </View>
-          ) : chat.rows.length === 0 ? (
+          ) : visibleRows.length === 0 ? (
             <View style={styles.center}>
               <View style={community && styles.emptyIcon}>
                 <MaterialCommunityIcons name="chat-outline" size={community ? 30 : 44} color={community ? c.green : "#ccc"} />
               </View>
-              <Text style={[styles.emptyText, community && styles.communityMuted]}>{emptyText}</Text>
+              <Text style={[styles.emptyText, community && styles.communityMuted]}>{isBlocked ? "This member is blocked. You can unblock them in Settings." : emptyText}</Text>
             </View>
           ) : (
             <FlatList
               inverted
-              data={chat.rows}
+              data={visibleRows}
               keyExtractor={(row) => row.key}
               renderItem={renderItem}
               contentContainerStyle={[styles.listContent, community && styles.communityList]}
@@ -251,12 +309,12 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
             </View>
           )}
 
-          <ChatComposer
+          {!isBlocked && <ChatComposer
             community={community}
             placeholder={placeholder}
             onSendText={(content) => chat.send({ kind: "TEXT", content })}
-            onOpenPicker={() => setPickerOpen(true)}
-            leading={
+            onOpenPicker={moderation?.mediaEnabled ? () => setPickerOpen(true) : undefined}
+            leading={moderation?.mediaEnabled && (
               <Pressable
                 style={styles.photoBtn}
                 onPress={() => setPhotoSourceOpen(true)}
@@ -266,8 +324,8 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
               >
                 <MaterialCommunityIcons name="camera-outline" size={26} color={accent} />
               </Pressable>
-            }
-          />
+            )}
+          />}
         </KeyboardAvoidingView>
 
         <GifStickerPicker
@@ -294,6 +352,7 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
           onReact={(emoji) => fromSheet((message) => toggleReaction(message, emoji))()}
           onDelete={fromSheet(deleteMessage)}
           onReport={fromSheet(setReporting)}
+          onBlock={fromSheet((message) => void blockMember(message.senderUsername))}
           onClose={() => setSelected(null)}
         />
 

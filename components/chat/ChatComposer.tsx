@@ -12,7 +12,7 @@ interface ChatComposerProps {
   community?: boolean;
   placeholder: string;
   onSendText: (text: string) => void;
-  onOpenPicker: () => void;
+  onOpenPicker?: () => void;
   /** Extra buttons before the input (the photo button goes here). */
   leading?: React.ReactNode;
 }
@@ -49,7 +49,7 @@ export default function ChatComposer({ community, placeholder, onSendText, onOpe
           <Text style={styles.counter}>{`${MESSAGE_MAX_LENGTH - input.length} left`}</Text>
         )}
       </View>
-      <Pressable
+      {onOpenPicker && <Pressable
         style={styles.iconBtn}
         onPress={onOpenPicker}
         accessibilityRole="button"
@@ -59,7 +59,7 @@ export default function ChatComposer({ community, placeholder, onSendText, onOpe
         <View style={[styles.gifBadge, community && styles.communityGif]}>
           <Text style={[styles.gifBadgeText, community && styles.communityAccent]}>GIF</Text>
         </View>
-      </Pressable>
+      </Pressable>}
       <Pressable
         style={[styles.sendBtn, community && styles.communitySend, !canSend && (community ? styles.communityDisabled : styles.sendBtnDisabled)]}
         onPress={handleSend}

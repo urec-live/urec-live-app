@@ -154,3 +154,9 @@ Maintain identical copies of this workflow in backend, app, and admin because th
 5. Add a shared API contract and a small cross-repository smoke test for login, equipment status, and WebSocket updates.
 
 These items are pending; this document does not configure CI, repository protections, runtimes, or database isolation automatically.
+
+## App Store chat moderation check
+
+Use two disposable member accounts on the matching app and backend. Open Community Chat on both. Long-press the second account's message, choose **Block member**, and confirm. Verify the message disappears, neither account receives the other's new posts or DMs, and reopening both chats keeps blocked history hidden. In Profile → Settings → Blocked members, unblock the account and verify chatting resumes. Test a synthetic prohibited phrase and confirm the sender sees feedback and nobody receives it.
+
+Keep production chat media disabled until photo and third-party media posting have an approved moderation workflow. The API config is `CHAT_MODERATION_MEDIA_ENABLED` (default false). The app reads the setting and hides media posting controls when disabled. The server applies a starter text policy and supports an optional comma-separated `CHAT_MODERATION_ADDITIONAL_PHRASES` list. Review existing content and exercise staff reporting and response before App Review.

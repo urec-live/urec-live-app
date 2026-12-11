@@ -7,6 +7,8 @@ import DMConversationScreen from "@/app/chat/dm/[username]";
 import type { ChatMessageResponse } from "@/services/messagingAPI";
 
 const mockPush = jest.fn();
+jest.mock("@/services/cachedResources", () => ({ cacheKeys: { user: jest.fn() } }));
+jest.mock("@/services/resourceCache", () => ({ peekCached: jest.fn(), writeCached: jest.fn() }));
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useLocalSearchParams: () => ({ username: "alex" }),
@@ -48,6 +50,8 @@ jest.mock("@/services/websocketService", () => ({
 }));
 
 const mockApi = {
+  getModeration: jest.fn(),
+  blockUser: jest.fn(),
   getCommunityHistory: jest.fn(),
   getDMHistory: jest.fn(),
   markRead: jest.fn(),
@@ -58,6 +62,8 @@ const mockApi = {
 };
 jest.mock("@/services/messagingAPI", () => ({
   messagingAPI: {
+    getModeration: () => mockApi.getModeration(),
+    blockUser: (...a: unknown[]) => mockApi.blockUser(...a),
     getCommunityHistory: (...a: unknown[]) => mockApi.getCommunityHistory(...a),
     getDMHistory: (...a: unknown[]) => mockApi.getDMHistory(...a),
     markRead: (...a: unknown[]) => mockApi.markRead(...a),
@@ -91,6 +97,8 @@ const live = (m: ChatMessageResponse) => act(() => mockLive.forEach((cb) => cb(m
 beforeEach(() => {
   jest.clearAllMocks();
   mockLive.length = 0;
+  mockApi.getModeration.mockResolvedValue({ blockedUsers: [], mediaEnabled: true });
+  mockApi.blockUser.mockResolvedValue(undefined);
   mockSendCommunity.mockReturnValue(true);
   mockApi.getCommunityHistory.mockResolvedValue([msg(1), msg(2, { senderUsername: "sam", content: "mine" })]);
   mockApi.getDMHistory.mockResolvedValue([msg(10, { type: "DM", recipientUsername: "sam", content: "hey sam" })]);
@@ -217,10 +225,31 @@ describe("Community chat", () => {
     expect(await screen.findByText("You've already reported this message, or it was removed.")).toBeTruthy();
   });
 
+  it("blocks a member and hides their current and subsequent chat messages", async () => {
+    mockConfirm.mockResolvedValue(true);
+    render(<CommunityChatScreen />);
+    fireEvent(await screen.findByText("message 1"), "longPress");
+    fireEvent.press(screen.getByText("Block member"));
+    await waitFor(() => expect(mockApi.blockUser).toHaveBeenCalledWith("alex"));
+    expect(screen.queryByText("message 1")).toBeNull();
+    live(msg(3));
+    expect(screen.queryByText("message 3")).toBeNull();
+    expect(screen.getByText("mine")).toBeTruthy();
+  });
+
+  it("hides the media controls when moderation settings disable media", async () => {
+    mockApi.getModeration.mockResolvedValue({ blockedUsers: [], mediaEnabled: false });
+    render(<CommunityChatScreen />);
+    await screen.findByText("message 1");
+    expect(screen.queryByLabelText("Send a photo")).toBeNull();
+    expect(screen.queryByLabelText("GIFs and stickers")).toBeNull();
+    expect(screen.getByLabelText("Message")).toBeTruthy();
+  });
+
   it("sends a GIF picked from the picker", async () => {
     render(<CommunityChatScreen />);
     await screen.findByText("message 1");
-    fireEvent.press(screen.getByLabelText("GIFs and stickers"));
+    fireEvent.press(await screen.findByLabelText("GIFs and stickers"));
     fireEvent.press((await screen.findAllByLabelText("Send this GIF"))[0]);
 
     expect(mockSendCommunity).toHaveBeenCalledWith(
