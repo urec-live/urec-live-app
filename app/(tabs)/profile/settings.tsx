@@ -132,6 +132,8 @@ export default function ProfileSettings() {
         {privacyError && <Text accessibilityRole="alert" style={styles.error}>Couldn’t save your privacy preference. Try again.</Text>}
       </ProfileGroup>
       <ProfileGroup title="Support">
+        <ProfileRow icon="lifebuoy" title="Help & support" description="Contact UREC Live or report a chat message"
+          onPress={() => router.push("/support")} />
         <ProfileRow icon="clipboard-check-outline" title="My equipment reports" description="Track repairs on reported machines"
           onPress={() => router.push("/my-reports")} />
       </ProfileGroup>

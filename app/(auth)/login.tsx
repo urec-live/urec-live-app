@@ -190,6 +190,9 @@ export default function LoginScreen() {
         <Pressable accessibilityRole="link" onPress={() => router.push("/privacy-policy")}>
           <Text style={styles.toggleText}>Privacy policy</Text>
         </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => router.push("/support")}>
+          <Text style={styles.toggleText}>Help & support</Text>
+        </Pressable>
       </View>
     </LinearGradient>
   );

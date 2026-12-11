@@ -255,6 +255,10 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
             <MaterialCommunityIcons name={community ? "chevron-left" : "arrow-left"} size={community ? 26 : 24} color={community ? c.green : "#1a1a1a"} />
           </Pressable>
           {title}
+          <Pressable style={styles.backBtn} accessibilityRole="link" accessibilityLabel="Help & support"
+            onPress={() => router.push("/support")}>
+            <MaterialCommunityIcons name="help-circle-outline" size={22} color={accent} />
+          </Pressable>
           {!community && partner && (
             <Pressable style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Block member"
               disabled={blockPending || isBlocked} onPress={() => void blockMember(partner)}>
