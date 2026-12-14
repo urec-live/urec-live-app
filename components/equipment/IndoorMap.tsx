@@ -12,15 +12,17 @@ import Mapbox, {
   SymbolLayer,
 } from "@rnmapbox/maps";
 import React, { useMemo } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { markerColor } from "@/components/EquipmentMarker";
 import {
   INDOOR_FLOORS,
   INDOOR_GEOJSON,
+  LEVEL_1,
   OPEN_CLASSES,
   polygon,
   toLngLat,
   VENUE_BOUNDS,
+  zoomToFit,
 } from "@/constants/indoorVenue";
 import type { MachineDto } from "@/services/machineAPI";
 import { areaColors, ViewInsets } from "@/utils/equipmentMap";
@@ -41,18 +43,6 @@ const FOCUS_M = 12; // metres shown around a selected machine
 // Members face west walking in, so the map starts turned 90° clockwise from north-up.
 // Set once: later fits keep whatever rotation the member gave it.
 const START = { heading: 270 };
-// At z17 the whole building still fits a small phone with the search panel open.
-const MIN_ZOOM = 17;
-// A floor fit shows some street around the floor: 1.3x its bounds is about the zoom the north-up map
-// had before its long side stood upright. Built once, so the camera's bounds keep their identity.
-const VIEW_SCALE = 1.3;
-const FLOOR_VIEWS = Object.fromEntries(
-  INDOOR_FLOORS.map(({ id, bounds: { sw, ne } }) => {
-    const dx = ((ne[0] - sw[0]) * (VIEW_SCALE - 1)) / 2;
-    const dy = ((ne[1] - sw[1]) * (VIEW_SCALE - 1)) / 2;
-    return [id, { sw: [sw[0] - dx, sw[1] - dy], ne: [ne[0] + dx, ne[1] + dy] }];
-  }),
-);
 const ROOM_COLOR = [
   "match",
   ["get", "class"],
@@ -121,7 +111,11 @@ export default function IndoorMap(p: Props) {
   const [sx, sy] = p.placed.find(
     (e) => e.machine.id === p.highlightedEquipmentId && e.floorId === p.floorId,
   )?.at ?? [undefined, undefined];
-  const floorBounds = FLOOR_VIEWS[p.floorId] ?? VENUE_BOUNDS;
+  const { view } = INDOOR_FLOORS.find((f) => f.id === p.floorId) ?? LEVEL_1;
+  const { width } = useWindowDimensions();
+  // A floor opens at the old north-up zoom (its longer side across the screen), and that's as far
+  // out as members can zoom on it.
+  const minZoom = zoomToFit(view.side, width - 2 * EDGE);
   const focus = useMemo(
     () =>
       sx === undefined || sy === undefined
@@ -167,12 +161,12 @@ export default function IndoorMap(p: Props) {
         config={{ show3dObjects: false, showPointOfInterestLabels: false }}
       />
       <Camera
-        bounds={focus ?? floorBounds}
+        bounds={focus ?? view.bounds}
         padding={padding}
         defaultSettings={START}
         pitch={is3d ? PITCH_3D : 0}
         animationDuration={500}
-        minZoomLevel={MIN_ZOOM}
+        minZoomLevel={minZoom}
         maxZoomLevel={22}
         // Mapbox keeps the camera's centre inside these, so the building never leaves the view.
         maxBounds={VENUE_BOUNDS}

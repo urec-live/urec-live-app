@@ -186,15 +186,30 @@ const bounds = (ring: Pt[]) => {
     ne: toLngLat([Math.max(...xs), Math.min(...ys)]),
   };
 };
+// What the map fits for a floor: a square around it, its side the floor's longer side. Across a portrait
+// screen that's the old north-up fit (the longer side spans the width), whichever way the map is turned.
+const view = (ring: Pt[]) => {
+  const xs = ring.map((p) => p[0]);
+  const ys = ring.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const side = Math.max(x1 - x0, y1 - y0);
+  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  return { side, bounds: bounds(rect(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2)) };
+};
 // Built once, so the camera's bounds keep their identity between renders.
 export const INDOOR_FLOORS = FLOORS.map(({ id, name, level, outline }) => ({
   id,
   name,
   level,
   bounds: bounds(outline),
+  view: view(outline),
 }));
 export const LEVEL_1 = INDOOR_FLOORS[0];
 export const VENUE_BOUNDS = bounds(FULL);
+
+/** The zoom at which `metres` on the ground span `points` on screen (Mapbox: 512-point tiles at zoom 0). */
+export const zoomToFit = (metres: number, points: number) =>
+  Math.log2(((40075016.686 / 512) * Math.cos((ORIGIN.lat * Math.PI) / 180) * points) / metres);
 
 export const polygon = (ring: Pt[]): GeoJSON.Polygon => ({
   type: "Polygon",

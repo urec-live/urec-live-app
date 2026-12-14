@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react-native";
 import React from "react";
+import { Dimensions } from "react-native";
 import IndoorMap from "@/components/equipment/IndoorMap";
-import { INDOOR_FLOORS, OPEN_CLASSES, VENUE_BOUNDS } from "@/constants/indoorVenue";
+import { INDOOR_FLOORS, OPEN_CLASSES, VENUE_BOUNDS, zoomToFit } from "@/constants/indoorVenue";
 
 // The real package is native ESM that Jest can't load; plain Views keep the props we check.
 jest.mock("@rnmapbox/maps", () => {
@@ -27,15 +28,13 @@ jest.mock("@rnmapbox/maps", () => {
 const camera = () => screen.getByTestId("camera").props;
 const bench = { id: 1, code: "M1", name: "Bench", status: "Available", exercise: "" };
 const placed = [{ machine: bench, floorId: "l1", at: [60, 10] as [number, number] }];
-const bounds = (id: string) => INDOOR_FLOORS.find((f) => f.id === id)!.bounds;
-// A floor fit: the floor's bounds 1.3x wider and taller about the same centre, so some street shows.
+const floor = (id: string) => INDOOR_FLOORS.find((f) => f.id === id)!;
+const bounds = (id: string) => floor(id).bounds;
+// A floor fit: the square around the floor, at the old north-up zoom, which is also as far out as it goes.
 const expectFloorView = (id: string) => {
-  const { sw, ne } = camera().bounds;
-  const f = bounds(id);
-  for (const k of [0, 1]) {
-    expect(sw[k] + ne[k]).toBeCloseTo(f.sw[k] + f.ne[k], 9);
-    expect((ne[k] - sw[k]) / (f.ne[k] - f.sw[k])).toBeCloseTo(1.3, 6);
-  }
+  const { view } = floor(id);
+  expect(camera().bounds).toBe(view.bounds);
+  expect(camera().minZoomLevel).toBe(zoomToFit(view.side, Dimensions.get("window").width - 32));
 };
 const map = () => screen.getByTestId("map").props;
 const shade = () => screen.getByTestId("layer:indoor-shade").props;
@@ -54,7 +53,7 @@ it("starts facing the way members walk in, rotatable and kept on the building", 
   expect(camera().defaultSettings).toEqual({ heading: 270 }); // north-up turned 90° clockwise
   expect(camera().heading).toBeUndefined(); // later fits keep the member's rotation
   expect(camera().maxBounds).toBe(VENUE_BOUNDS);
-  expect(camera().minZoomLevel).toBe(17);
+  expectFloorView("l1"); // opens at the old north-up zoom, and can't zoom out past it
   expect(map().rotateEnabled).not.toBe(false); // rnmapbox's default is on
   expect(screen.queryByRole("switch")).toBeNull(); // the switches live in the top panel now
 });
@@ -107,12 +106,16 @@ it("fits the shown floor and filters every layer to it", () => {
   expect(JSON.stringify(screen.getByTestId("layer:indoor-rooms").props.filter)).toContain('"l4"');
   expect(JSON.stringify(shade().filter)).toContain('"l4"');
   expect(JSON.stringify(screen.getByTestId("layer:equipment-boxes").props.filter)).toContain('"l4"');
+  const l4Zoom = camera().minZoomLevel;
+  screen.rerender(<IndoorMap {...base} floorId="l5" />);
+  expect(camera().minZoomLevel).toBeGreaterThan(l4Zoom); // the smaller floor opens closer
 });
 
 it("focuses a selected machine only on its own floor", () => {
   render(<IndoorMap {...base} highlightedEquipmentId={1} />);
   const span = (b: { sw: number[]; ne: number[] }) => b.ne[0] - b.sw[0];
   expect(span(camera().bounds)).toBeLessThan(span(bounds("l1")) / 2); // zoomed in on the bench
+  expect(camera().minZoomLevel).toBe(zoomToFit(floor("l1").view.side, Dimensions.get("window").width - 32));
   screen.rerender(<IndoorMap {...base} floorId="l5" highlightedEquipmentId={1} />);
   expectFloorView("l5");
 });

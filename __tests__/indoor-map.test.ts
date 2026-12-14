@@ -4,6 +4,7 @@ import {
   INDOOR_GEOJSON,
   toLngLat,
   Zone,
+  zoomToFit,
 } from "@/constants/indoorVenue";
 import type { FloorPlanResponse, MachineDto } from "@/services/machineAPI";
 import { footprint, placeEquipment } from "@/utils/indoorPlacement";
@@ -83,6 +84,29 @@ describe("venue data (Mapbox indoor schema)", () => {
     expect(l5.bounds.sw[0]).toBeGreaterThan(l3.bounds.sw[0] + 0.0005); // starts east of the courts
     expect(l2.bounds.ne[0]).toBeGreaterThan(l1.bounds.ne[0]); // the east wing is upstairs only
     expect(l3.bounds.ne[0]).toBeGreaterThan(l2.bounds.ne[0]); // Level 2 has no canopy bump
+  });
+
+  it("gives each floor a square view around it, its side the floor's longer side", () => {
+    const [x0, y0] = toLngLat([0, 0]);
+    const [x1, y1] = toLngLat([1, 1]);
+    const metres = (deg: number, perMetre: number) => Math.abs(deg / perMetre);
+    INDOOR_FLOORS.forEach(({ bounds: b, view: { side, bounds: v } }) => {
+      const [w, h] = [metres(b.ne[0] - b.sw[0], x1 - x0), metres(b.ne[1] - b.sw[1], y1 - y0)];
+      expect(side).toBeCloseTo(Math.max(w, h), 6);
+      expect(metres(v.ne[0] - v.sw[0], x1 - x0)).toBeCloseTo(side, 6);
+      expect(metres(v.ne[1] - v.sw[1], y1 - y0)).toBeCloseTo(side, 6);
+      for (const k of [0, 1]) {
+        expect(v.sw[k] + v.ne[k]).toBeCloseTo(b.sw[k] + b.ne[k], 9); // same centre
+        expect(v.sw[k]).toBeLessThanOrEqual(b.sw[k]);
+        expect(v.ne[k]).toBeGreaterThanOrEqual(b.ne[k]);
+      }
+    });
+  });
+
+  it("works out the zoom at which a length spans the screen", () => {
+    expect(zoomToFit(134, 416)).toBeCloseTo(17.6, 1); // the whole building across a Pixel 8 Pro
+    expect(zoomToFit(134, 832) - zoomToFit(134, 416)).toBeCloseTo(1); // twice the points, one zoom in
+    expect(zoomToFit(67, 416) - zoomToFit(134, 416)).toBeCloseTo(1);
   });
 
   it("keeps the fitness zones on open Fitness floor on Levels 1, 2, 4 and 5", () => {
