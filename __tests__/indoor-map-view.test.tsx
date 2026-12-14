@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import IndoorMap from "@/components/equipment/IndoorMap";
-import { INDOOR_FLOORS } from "@/constants/indoorVenue";
+import { INDOOR_FLOORS, VENUE_BOUNDS } from "@/constants/indoorVenue";
 
 // The real package is native ESM that Jest can't load; plain Views keep the props we check.
 jest.mock("@rnmapbox/maps", () => {
@@ -30,7 +30,7 @@ const placed = [{ machine: bench, floorId: "l1", at: [60, 10] as [number, number
 const bounds = (id: string) => INDOOR_FLOORS.find((f) => f.id === id)!.bounds;
 const map = () => screen.getByTestId("map").props;
 
-it("starts in 3D facing north, and the toggles switch to 2D and allow rotation", () => {
+it("starts facing the way members walk in, rotatable and kept on the building", () => {
   render(
     <IndoorMap
       placed={placed}
@@ -39,8 +39,25 @@ it("starts in 3D facing north, and the toggles switch to 2D and allow rotation",
       onSelectEquipment={jest.fn()}
     />,
   );
-  expect(camera()).toMatchObject({ pitch: 50, heading: 0 });
-  expect(map()).toMatchObject({ pitchEnabled: true, rotateEnabled: false });
+  expect(camera().defaultSettings).toEqual({ heading: 270 }); // north-up turned 90° clockwise
+  expect(camera().heading).toBeUndefined(); // later fits keep the member's rotation
+  expect(camera().maxBounds).toBe(VENUE_BOUNDS);
+  expect(camera().minZoomLevel).toBe(17);
+  expect(map().rotateEnabled).not.toBe(false); // rnmapbox's default is on
+  expect(screen.queryByRole("switch", { name: "Rotate map" })).toBeNull();
+});
+
+it("starts in 3D, and the toggle switches to 2D", () => {
+  render(
+    <IndoorMap
+      placed={placed}
+      floorId="l1"
+      insets={{ top: 100, bottom: 80 }}
+      onSelectEquipment={jest.fn()}
+    />,
+  );
+  expect(camera().pitch).toBe(50);
+  expect(map().pitchEnabled).toBe(true);
   expect(screen.getByTestId("layer:indoor-walls")).toBeTruthy();
   expect(screen.getByTestId("layer:equipment-boxes")).toBeTruthy();
   expect(screen.getByTestId("layer:equipment-boxes-dim")).toBeTruthy();
@@ -55,15 +72,7 @@ it("starts in 3D facing north, and the toggles switch to 2D and allow rotation",
   expect(screen.queryByTestId("layer:indoor-walls")).toBeNull();
   expect(screen.queryByTestId("layer:equipment-boxes")).toBeNull();
   expect(screen.getByTestId("layer:equipment-dots")).toBeTruthy();
-
-  fireEvent.press(screen.getByRole("switch", { name: "Rotate map", checked: false }));
-  expect(camera().heading).toBeUndefined(); // keeps the member's rotation on later fits
-  expect(map().rotateEnabled).toBe(true);
-  screen.getByRole("switch", { name: "Rotate map", checked: true });
-
-  fireEvent.press(screen.getByRole("switch", { name: "Rotate map" }));
-  expect(camera().heading).toBe(0); // back to north
-  expect(map().rotateEnabled).toBe(false);
+  expect(camera().heading).toBeUndefined(); // 2D keeps the rotation too
 });
 
 it("hides and shows the machines, in 3D and in 2D", () => {

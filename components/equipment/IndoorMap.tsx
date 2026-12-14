@@ -39,11 +39,11 @@ const EDGE = 16;
 const PITCH_3D = 50;
 const ALL_ZOOMS = { minZoomLevel: 0, maxZoomLevel: 24 }; // rnmapbox types make these required on FillExtrusionLayer
 const FOCUS_M = 12; // metres shown around a selected machine
-const MARGIN = 0.003; // degrees of panning room around the building
-const MAX_BOUNDS = {
-  ne: [VENUE_BOUNDS.ne[0] + MARGIN, VENUE_BOUNDS.ne[1] + MARGIN],
-  sw: [VENUE_BOUNDS.sw[0] - MARGIN, VENUE_BOUNDS.sw[1] - MARGIN],
-};
+// Members face west walking in, so the map starts turned 90° clockwise from north-up.
+// Set once: later fits keep whatever rotation the member gave it.
+const START = { heading: 270 };
+// At z17 the whole building still fits a small phone with the search panel open.
+const MIN_ZOOM = 17;
 const ROOM_COLOR = [
   "match",
   ["get", "class"],
@@ -76,7 +76,6 @@ interface Props {
 
 export default function IndoorMap(p: Props) {
   const [is3d, setIs3d] = useState(true);
-  const [rotate, setRotate] = useState(false);
   const [showMachines, setShowMachines] = useState(true);
   const equipment = useMemo<GeoJSON.FeatureCollection>(
     () => ({
@@ -139,7 +138,6 @@ export default function IndoorMap(p: Props) {
   const boxes = ["all", onFloor, ["==", ["geometry-type"], "Polygon"]] as const;
   const toggles = [
     ["3D view", "3D", is3d, setIs3d],
-    ["Rotate map", "Rotate", rotate, setRotate],
     ["Show machines", "Machines", showMachines, setShowMachines],
   ] as const;
   return (
@@ -148,7 +146,6 @@ export default function IndoorMap(p: Props) {
         style={StyleSheet.absoluteFill}
         styleURL="mapbox://styles/mapbox/standard"
         pitchEnabled={is3d}
-        rotateEnabled={rotate}
         scaleBarEnabled={false}
         logoPosition={{ bottom: bottom + 8, left: 8 }}
         attributionPosition={{ bottom: bottom + 8, right: 8 }}
@@ -161,13 +158,13 @@ export default function IndoorMap(p: Props) {
         <Camera
           bounds={focus ?? floorBounds}
           padding={padding}
+          defaultSettings={START}
           pitch={is3d ? PITCH_3D : 0}
-          // Unset keeps the member's rotation on every fit; turning rotation off turns the map back north.
-          heading={rotate ? undefined : 0}
           animationDuration={500}
-          minZoomLevel={16}
+          minZoomLevel={MIN_ZOOM}
           maxZoomLevel={22}
-          maxBounds={MAX_BOUNDS}
+          // Mapbox keeps the camera's centre inside these, so the building never leaves the view.
+          maxBounds={VENUE_BOUNDS}
         />
         <ShapeSource id="indoor" shape={INDOOR_GEOJSON}>
           <FillLayer
