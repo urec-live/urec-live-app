@@ -4,6 +4,7 @@ import {
   INDOOR_GEOJSON,
   toLngLat,
   Zone,
+  squareAround,
   zoomToFit,
 } from "@/constants/indoorVenue";
 import type { FloorPlanResponse, MachineDto } from "@/services/machineAPI";
@@ -90,7 +91,8 @@ describe("venue data (Mapbox indoor schema)", () => {
     const [x0, y0] = toLngLat([0, 0]);
     const [x1, y1] = toLngLat([1, 1]);
     const metres = (deg: number, perMetre: number) => Math.abs(deg / perMetre);
-    INDOOR_FLOORS.forEach(({ bounds: b, view: { side, bounds: v } }) => {
+    INDOOR_FLOORS.forEach(({ bounds: b, view: { side, centre, bounds: v } }) => {
+      expect(v).toEqual(squareAround(centre, side));
       const [w, h] = [metres(b.ne[0] - b.sw[0], x1 - x0), metres(b.ne[1] - b.sw[1], y1 - y0)];
       expect(side).toBeCloseTo(Math.max(w, h), 6);
       expect(metres(v.ne[0] - v.sw[0], x1 - x0)).toBeCloseTo(side, 6);

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react-native";
 import React from "react";
 import { Dimensions } from "react-native";
 import IndoorMap from "@/components/equipment/IndoorMap";
-import { INDOOR_FLOORS, OPEN_CLASSES, VENUE_BOUNDS, zoomToFit } from "@/constants/indoorVenue";
+import { INDOOR_FLOORS, OPEN_CLASSES, squareAround, zoomToFit } from "@/constants/indoorVenue";
 
 // The real package is native ESM that Jest can't load; plain Views keep the props we check.
 jest.mock("@rnmapbox/maps", () => {
@@ -52,7 +52,13 @@ it("starts facing the way members walk in, rotatable and kept on the building", 
   render(<IndoorMap {...base} />);
   expect(camera().defaultSettings).toEqual({ heading: 270 }); // north-up turned 90° clockwise
   expect(camera().heading).toBeUndefined(); // later fits keep the member's rotation
-  expect(camera().maxBounds).toBe(VENUE_BOUNDS);
+  // Mapbox keeps the whole (flat, north-up) screen inside maxBounds; the building's own outline forced
+  // a close-up. A square as tall as the screen at the opening zoom, plus a tenth, holds the opening view.
+  const { width, height } = Dimensions.get("window");
+  const { view } = floor("l1");
+  expect(camera().maxBounds).toEqual(
+    squareAround(view.centre, (1.1 * Math.max(width, height) * view.side) / (width - 32)),
+  );
   expectFloorView("l1"); // opens at the old north-up zoom, and can't zoom out past it
   expect(map().rotateEnabled).not.toBe(false); // rnmapbox's default is on
   expect(screen.queryByRole("switch")).toBeNull(); // the switches live in the top panel now
@@ -99,8 +105,11 @@ it("fits the shown floor and filters every layer to it", () => {
   render(<IndoorMap {...base} />);
   expectFloorView("l1");
   const l1 = camera().bounds;
+  const l1Limit = camera().maxBounds;
   screen.rerender(<IndoorMap {...base} insets={{ top: 100, bottom: 80 }} />);
-  expect(camera().bounds).toBe(l1); // same object on every render, or live updates would move the map
+  // Same objects on every render, or live updates would move the map.
+  expect(camera().bounds).toBe(l1);
+  expect(camera().maxBounds).toBe(l1Limit);
   screen.rerender(<IndoorMap {...base} floorId="l4" />);
   expectFloorView("l4");
   expect(JSON.stringify(screen.getByTestId("layer:indoor-rooms").props.filter)).toContain('"l4"');

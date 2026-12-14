@@ -186,6 +186,9 @@ const bounds = (ring: Pt[]) => {
     ne: toLngLat([Math.max(...xs), Math.min(...ys)]),
   };
 };
+/** A square of `side` metres around `centre`, as camera bounds. */
+export const squareAround = ([cx, cy]: Pt, side: number) =>
+  bounds(rect(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2));
 // What the map fits for a floor: a square around it, its side the floor's longer side. Across a portrait
 // screen that's the old north-up fit (the longer side spans the width), whichever way the map is turned.
 const view = (ring: Pt[]) => {
@@ -193,8 +196,8 @@ const view = (ring: Pt[]) => {
   const ys = ring.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const side = Math.max(x1 - x0, y1 - y0);
-  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
-  return { side, bounds: bounds(rect(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2)) };
+  const centre: Pt = [(x0 + x1) / 2, (y0 + y1) / 2];
+  return { side, centre, bounds: squareAround(centre, side) };
 };
 // Built once, so the camera's bounds keep their identity between renders.
 export const INDOOR_FLOORS = FLOORS.map(({ id, name, level, outline }) => ({

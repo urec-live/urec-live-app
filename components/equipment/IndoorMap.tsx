@@ -20,8 +20,8 @@ import {
   LEVEL_1,
   OPEN_CLASSES,
   polygon,
+  squareAround,
   toLngLat,
-  VENUE_BOUNDS,
   zoomToFit,
 } from "@/constants/indoorVenue";
 import type { MachineDto } from "@/services/machineAPI";
@@ -112,10 +112,17 @@ export default function IndoorMap(p: Props) {
     (e) => e.machine.id === p.highlightedEquipmentId && e.floorId === p.floorId,
   )?.at ?? [undefined, undefined];
   const { view } = INDOOR_FLOORS.find((f) => f.id === p.floorId) ?? LEVEL_1;
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   // A floor opens at the old north-up zoom (its longer side across the screen), and that's as far
   // out as members can zoom on it.
   const minZoom = zoomToFit(view.side, width - 2 * EDGE);
+  // Mapbox keeps the whole screen inside maxBounds, measured as if the map were flat and north-up.
+  // A square as tall as the screen at the opening zoom (plus a tenth) holds the opening view at any
+  // rotation, and zooming all the way out always comes back to it, so members can't wander off.
+  const limit = useMemo(
+    () => squareAround(view.centre, (1.1 * Math.max(width, height) * view.side) / (width - 2 * EDGE)),
+    [view, width, height],
+  );
   const focus = useMemo(
     () =>
       sx === undefined || sy === undefined
@@ -168,8 +175,7 @@ export default function IndoorMap(p: Props) {
         animationDuration={500}
         minZoomLevel={minZoom}
         maxZoomLevel={22}
-        // Mapbox keeps the camera's centre inside these, so the building never leaves the view.
-        maxBounds={VENUE_BOUNDS}
+        maxBounds={limit}
       />
       <ShapeSource id="indoor" shape={INDOOR_GEOJSON}>
         <FillLayer
