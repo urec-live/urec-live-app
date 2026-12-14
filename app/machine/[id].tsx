@@ -127,6 +127,11 @@ export default function MachineDetails() {
         <Text accessibilityRole="header" style={styles.title}>{machine.name}</Text>
       </View>
 
+      {(machine.category || machine.manufacturer || machine.model) && (
+        <Text style={styles.muscleGroups}>
+          {[machine.category, machine.manufacturer, machine.model].filter(Boolean).join(" · ")}
+        </Text>
+      )}
       {issue && <MachineIssueBanner issue={issue} />}
 
       {isOutOfOrder(status) && (
@@ -266,7 +271,11 @@ function ExerciseDemo({ exercise, position, onPress }: {
         style={styles.exerciseLink}
         onPress={onPress}
       >
-        <Text style={styles.exerciseName}>{exercise.name}</Text>
+        <View style={{flex: 1}}>
+          <Text style={styles.exerciseName}>{exercise.name}</Text>
+          {!!exercise.movementPattern && <Text style={styles.muscleGroups}>{exercise.movementPattern}</Text>}
+          {!!exercise.secondaryMuscles && <Text style={styles.muscleGroups}>Also works {exercise.secondaryMuscles}</Text>}
+        </View>
         <MaterialCommunityIcons name="chevron-right" size={22} color="#216C50" />
       </TouchableOpacity>
     </View>
@@ -375,7 +384,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  exerciseName: { flex: 1, color: "#1D3828", fontSize: 16, fontWeight: "700" },
+  exerciseName: { color: "#1D3828", fontSize: 16, fontWeight: "700" },
   retryText: { color: "#216C50", fontSize: 14, fontWeight: "600", paddingVertical: 8 },
   outOfOrderNotice: {
     flexDirection: "row",

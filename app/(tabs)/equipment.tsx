@@ -68,6 +68,7 @@ function EquipmentContent() {
 function ConnectedEquipment({ gymName }: { gymName: string }) {
   const router = useRouter();
   const [query, setQuery] = useState(""),
+    [category, setCategory] = useState(""),
     [muscle, setMuscle] = useState(""),
     [status, setStatus] = useState(""),
     [area, setArea] = useState("");
@@ -116,7 +117,18 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   );
   // Mapbox mode puts machines at the spots staff saved, and the rest on the venue's Fitness floors.
   const placed = useMemo(
-    () => (indoorMapEnabled ? placeEquipment(machines, floorResource.data ?? []) : []),
+    () => {
+      if (!indoorMapEnabled) return [];
+      const plans = floorResource.data ?? [];
+      const placements = placeEquipment(machines, plans);
+      // Keep fallback grid markers off levels with staff-managed placements.
+      const published = new Set(plans.filter(plan => !plan.illustrative && plan.id !== 0 &&
+        plan.equipment.some(m => m.floorPlanId === plan.id && m.floorX != null && m.floorY != null)).map(plan => 'l' + plan.floorNumber));
+      return placements.filter(({floorId, machine}) =>
+        !published.has(floorId) || plans.some(plan => !plan.illustrative &&
+          plan.id === machine.floorPlanId && 'l' + plan.floorNumber === floorId &&
+          machine.floorX != null && machine.floorY != null));
+    },
     [machines, floorResource.data],
   );
   const floorOf = useMemo(
@@ -135,8 +147,8 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   );
   const floor = floors.find((f) => f.id === floorId) ?? floors[0];
   const filters = useMemo(
-    () => ({ query, muscle, status, area }),
-    [query, muscle, status, area],
+    () => ({ query, category, muscle, status, area }),
+    [query, category, muscle, status, area],
   );
   // A new search starts at the top of the list, not wherever the last one was scrolled to.
   const list = useRef<FlatList<MapResult>>(null);
@@ -167,7 +179,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     [matches, floor?.id],
   );
   const selected = allResults.find((r) => r.key === selectedKey);
-  const active = !!(query || muscle || status || area);
+  const active = !!(query || category || muscle || status || area);
   const matchingIds = useMemo(
     () => new Set(matches.flatMap((r) => (r.machine ? [r.machine.id] : []))),
     [matches],
@@ -190,6 +202,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   };
   const clear = () => {
     setQuery("");
+    setCategory("");
     setMuscle("");
     setStatus("");
     setArea("");
@@ -198,6 +211,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   const refresh = () => {
     void refreshFloors();
   };
+  const categories = [...new Set(machines.flatMap(m => m.category ? [m.category] : []))].sort();
   const muscleOptions = [
     ...new Set(machines.flatMap((m) => m.muscleGroups ?? [])),
   ].sort();
@@ -347,14 +361,23 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             </Pressable>
           ) : null}
           <EquipmentFilters
-            count={[muscle, status, area].filter(Boolean).length}
+            count={[category, muscle, status, area].filter(Boolean).length}
             onClear={() => {
+              setCategory("");
               setMuscle("");
               setStatus("");
               setArea("");
               setSelectedKey(null);
             }}
           >
+            {categories.length > 0 && (
+              <EquipmentFilters.Group
+                label="Category"
+                value={category}
+                onChange={setCategory}
+                options={[{value: "", label: "All categories"}, ...categories.map(v => ({value:v,label:v}))]}
+              />
+            )}
             <EquipmentFilters.Group
               label="Muscle group"
               value={muscle}

@@ -1,6 +1,10 @@
 import api from "./authAPI";
 
 export interface MachineDto {
+  category?: string | null;
+  manufacturer?: string | null;
+  model?: string | null;
+  floorSize?: number | null;
   id: number;
   code: string;
   name: string;
@@ -72,6 +76,8 @@ export interface Machine {
 }
 
 export interface Exercise {
+  secondaryMuscles?: string | null;
+  movementPattern?: string | null;
   id: number;
   name: string;
   muscleGroup: string;

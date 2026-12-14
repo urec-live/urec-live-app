@@ -85,6 +85,7 @@ export const tokensMatch = (query: string, text: string) =>
     .every((t) => text.toLowerCase().includes(t));
 export interface MapFilters {
   query: string;
+  category?: string;
   muscle: string;
   status: string;
   area: string;
@@ -110,6 +111,7 @@ export function searchEquipment(
   for (const m of machines) {
     const floor = byId.get(m.id),
       area = areaOf(m, floor);
+    if (filters.category && m.category !== filters.category) continue;
     const names = m.exerciseNames ?? [m.exercise];
     if (
       filters.muscle &&
@@ -127,7 +129,7 @@ export function searchEquipment(
     if (
       !tokensMatch(
         filters.query,
-        [m.name, ...names, ...(m.muscleGroups ?? []), area?.name ?? ""].join(
+        [m.name, m.category, m.manufacturer, m.model, ...names, ...(m.muscleGroups ?? []), area?.name ?? ""].join(
           " ",
         ),
       )
@@ -141,7 +143,7 @@ export function searchEquipment(
       area,
     });
   }
-  if (!filters.muscle && !filters.status)
+  if (!filters.muscle && !filters.status && !filters.category)
     for (const floor of floors.filter((f) => f.id !== 0)) {
       for (const area of floor.layout?.areas ?? []) {
         if (

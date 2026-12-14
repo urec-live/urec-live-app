@@ -421,6 +421,32 @@ describe("Mapbox indoor map (token set)", () => {
       params: { id: "2" },
     });
   });
+  it("keeps fallback markers off staff-mapped levels", async () => {
+    const floorId = 99;
+    const preview = {
+      ...floors[0],
+      id: floorId,
+      name: "Level 2",
+      floorNumber: 2,
+      illustrative: false,
+      equipment: [{ ...treadmill, floorPlanId: floorId, floorX: 1100, floorY: 200 }],
+    };
+    const demo = {
+      ...floors[0],
+      illustrative: true,
+      equipment: Array.from({ length: 60 }, (_, i) => ({
+        ...cable,
+        id: 100 + i,
+        code: `DEMOMAP-${i}`,
+      })),
+    };
+    const placed = placeEquipment([...demo.equipment, ...preview.equipment], [demo, preview]);
+    expect(placed.filter((entry) => entry.floorId === "l2").length).toBeGreaterThan(1);
+    mockApi.getFloorPlans.mockResolvedValue([demo, preview]);
+    render(<Equipment />);
+    await waitFor(() => expect(pill("Level 2", "1")).toBeTruthy());
+    expect(pill("Level 1", String(placed.filter((entry) => entry.floorId === "l1").length))).toBeTruthy();
+  });
   it("counts matches per floor and jumps to the floor of a machine picked from the list", async () => {
     const racks: MachineDto[] = Array.from({ length: 60 }, (_, i) => ({
       ...cable,

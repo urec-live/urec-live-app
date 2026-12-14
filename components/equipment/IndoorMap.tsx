@@ -16,6 +16,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { markerColor } from "@/components/EquipmentMarker";
 import {
   INDOOR_FLOORS,
+  FLOOR_PX_PER_M,
   INDOOR_GEOJSON,
   INDOOR_WALLS,
   polygon,
@@ -97,7 +98,7 @@ export default function IndoorMap(p: Props) {
             geometry: { type: "Point", coordinates: toLngLat(at) },
             properties,
           },
-          { type: "Feature", geometry: polygon(footprint(at)), properties },
+          { type: "Feature", geometry: polygon(footprint(at, machine.floorSize ? machine.floorSize / FLOOR_PX_PER_M : 1)), properties },
         ] as const;
       }),
     }),

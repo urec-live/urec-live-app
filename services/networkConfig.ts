@@ -29,6 +29,10 @@ function getFallbackHost(): string {
 function resolveBackendOrigin(): string {
   // For web, use direct Railway URL
   if (Platform.OS === 'web') {
+    // Dedicated local photo-review preview, paired with the admin preview on 4212.
+    if (__DEV__ && typeof window !== 'undefined' && window.location.hostname === 'localhost' && window.location.port === '18121') {
+      return 'http://localhost:18120';
+    }
     const webOrigin = process.env.EXPO_PUBLIC_BACKEND_ORIGIN?.replace(/\/$/, '');
     if (webOrigin) {
       if (webOrigin.startsWith('http://') || webOrigin.startsWith('https://')) {

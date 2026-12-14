@@ -189,3 +189,10 @@ it("does not omit machines from a dense 300-machine floor", () => {
     }),
   ).toHaveLength(300);
 });
+
+it("combines published category and muscle filters with manufacturer and model search", () => {
+  const tagged = { ...machine, manufacturer: "Freemotion", model: "Genesis", category: "Cable strength" };
+  const filters = { query: "freemotion genesis", muscle: "Back", category: "Cable strength", status: "", area: "" };
+  expect(searchEquipment([tagged], [floor], filters).map(r => r.machine)).toEqual([tagged]);
+  expect(searchEquipment([tagged], [floor], { ...filters, category: "Cardio" })).toEqual([]);
+});
