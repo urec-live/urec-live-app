@@ -28,6 +28,15 @@ const camera = () => screen.getByTestId("camera").props;
 const bench = { id: 1, code: "M1", name: "Bench", status: "Available", exercise: "" };
 const placed = [{ machine: bench, floorId: "l1", at: [60, 10] as [number, number] }];
 const bounds = (id: string) => INDOOR_FLOORS.find((f) => f.id === id)!.bounds;
+// A floor fit: the floor's bounds 1.3x wider and taller about the same centre, so some street shows.
+const expectFloorView = (id: string) => {
+  const { sw, ne } = camera().bounds;
+  const f = bounds(id);
+  for (const k of [0, 1]) {
+    expect(sw[k] + ne[k]).toBeCloseTo(f.sw[k] + f.ne[k], 9);
+    expect((ne[k] - sw[k]) / (f.ne[k] - f.sw[k])).toBeCloseTo(1.3, 6);
+  }
+};
 const map = () => screen.getByTestId("map").props;
 const shade = () => screen.getByTestId("layer:indoor-shade").props;
 // The screen's defaults; its top panel holds the 3D and Machines switches (equipment-tab.test.tsx).
@@ -89,9 +98,12 @@ it("hides and shows the machines, in 3D and in 2D", () => {
 
 it("fits the shown floor and filters every layer to it", () => {
   render(<IndoorMap {...base} />);
-  expect(camera().bounds).toBe(bounds("l1"));
+  expectFloorView("l1");
+  const l1 = camera().bounds;
+  screen.rerender(<IndoorMap {...base} insets={{ top: 100, bottom: 80 }} />);
+  expect(camera().bounds).toBe(l1); // same object on every render, or live updates would move the map
   screen.rerender(<IndoorMap {...base} floorId="l4" />);
-  expect(camera().bounds).toBe(bounds("l4"));
+  expectFloorView("l4");
   expect(JSON.stringify(screen.getByTestId("layer:indoor-rooms").props.filter)).toContain('"l4"');
   expect(JSON.stringify(shade().filter)).toContain('"l4"');
   expect(JSON.stringify(screen.getByTestId("layer:equipment-boxes").props.filter)).toContain('"l4"');
@@ -99,7 +111,8 @@ it("fits the shown floor and filters every layer to it", () => {
 
 it("focuses a selected machine only on its own floor", () => {
   render(<IndoorMap {...base} highlightedEquipmentId={1} />);
-  expect(camera().bounds).not.toBe(bounds("l1")); // zoomed in on the bench
+  const span = (b: { sw: number[]; ne: number[] }) => b.ne[0] - b.sw[0];
+  expect(span(camera().bounds)).toBeLessThan(span(bounds("l1")) / 2); // zoomed in on the bench
   screen.rerender(<IndoorMap {...base} floorId="l5" highlightedEquipmentId={1} />);
-  expect(camera().bounds).toBe(bounds("l5"));
+  expectFloorView("l5");
 });

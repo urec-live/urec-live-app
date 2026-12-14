@@ -43,6 +43,16 @@ const FOCUS_M = 12; // metres shown around a selected machine
 const START = { heading: 270 };
 // At z17 the whole building still fits a small phone with the search panel open.
 const MIN_ZOOM = 17;
+// A floor fit shows some street around the floor: 1.3x its bounds is about the zoom the north-up map
+// had before its long side stood upright. Built once, so the camera's bounds keep their identity.
+const VIEW_SCALE = 1.3;
+const FLOOR_VIEWS = Object.fromEntries(
+  INDOOR_FLOORS.map(({ id, bounds: { sw, ne } }) => {
+    const dx = ((ne[0] - sw[0]) * (VIEW_SCALE - 1)) / 2;
+    const dy = ((ne[1] - sw[1]) * (VIEW_SCALE - 1)) / 2;
+    return [id, { sw: [sw[0] - dx, sw[1] - dy], ne: [ne[0] + dx, ne[1] + dy] }];
+  }),
+);
 const ROOM_COLOR = [
   "match",
   ["get", "class"],
@@ -111,8 +121,7 @@ export default function IndoorMap(p: Props) {
   const [sx, sy] = p.placed.find(
     (e) => e.machine.id === p.highlightedEquipmentId && e.floorId === p.floorId,
   )?.at ?? [undefined, undefined];
-  const floorBounds =
-    INDOOR_FLOORS.find((f) => f.id === p.floorId)?.bounds ?? VENUE_BOUNDS;
+  const floorBounds = FLOOR_VIEWS[p.floorId] ?? VENUE_BOUNDS;
   const focus = useMemo(
     () =>
       sx === undefined || sy === undefined
