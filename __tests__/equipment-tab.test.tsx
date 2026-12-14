@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react-native";
 import { FlatList } from "react-native";
 import { State } from "react-native-gesture-handler";
@@ -78,9 +79,12 @@ jest.mock("@/components/equipment/IndoorMap", () => {
       return mockIndoor;
     },
     default: (p: any) => (
-      <Text testID="indoor-map">
-        {`${p.floorId}:${p.placed.length}:${p.highlightedEquipmentId}:${p.matchingEquipmentIds?.size ?? -1}`}
-      </Text>
+      <>
+        <Text testID="indoor-map">
+          {`${p.floorId}:${p.placed.length}:${p.highlightedEquipmentId}:${p.matchingEquipmentIds?.size ?? -1}`}
+        </Text>
+        <Text testID="indoor-map-layers">{`${p.is3d}:${p.showMachines}`}</Text>
+      </>
     ),
   };
 });
@@ -392,6 +396,35 @@ describe("Mapbox indoor map (token set)", () => {
     // Another floor clears the selection, as the backend floor tabs do.
     fireEvent.press(pill("Level 4")!);
     expect(screen.getByTestId("indoor-map").props.children).toBe("l4:2:undefined:-1");
+  });
+  it("has the 3D and Machines switches in the top panel, and floor changes keep them", async () => {
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Treadmill");
+    const layers = () => screen.getByTestId("indoor-map-layers").props.children;
+    const threeD = () => screen.getByRole("switch", { name: "3D view" });
+    const machines = () => screen.getByRole("switch", { name: "Show machines" });
+    expect(within(screen.getByTestId("map-top-panel")).getByRole("switch", { name: "3D view" })).toBeTruthy();
+    expect(threeD().props.accessibilityState.checked).toBe(true);
+    expect(machines().props.accessibilityState.checked).toBe(true);
+    expect(layers()).toBe("true:true");
+
+    fireEvent.press(threeD());
+    fireEvent.press(machines());
+    expect(layers()).toBe("false:false");
+    expect(threeD().props.accessibilityState.checked).toBe(false);
+
+    fireEvent.press(pill("Level 4")!);
+    expect(screen.getByTestId("indoor-map").props.children).toMatch(/^l4:/);
+    expect(layers()).toBe("false:false");
+    expect(machines().props.accessibilityState.checked).toBe(false);
+  });
+  it("has no map switches without a Mapbox token", async () => {
+    mockIndoor = false;
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Treadmill");
+    expect(screen.queryByRole("switch")).toBeNull();
   });
   it("shows the admin's numbered copies, and opens the copied machine", async () => {
     const copy = (n: number, x: number): MachineDto => ({

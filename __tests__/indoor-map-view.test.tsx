@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { render, screen } from "@testing-library/react-native";
 import React from "react";
 import IndoorMap from "@/components/equipment/IndoorMap";
 import { INDOOR_FLOORS, OPEN_CLASSES, VENUE_BOUNDS } from "@/constants/indoorVenue";
@@ -30,33 +30,28 @@ const placed = [{ machine: bench, floorId: "l1", at: [60, 10] as [number, number
 const bounds = (id: string) => INDOOR_FLOORS.find((f) => f.id === id)!.bounds;
 const map = () => screen.getByTestId("map").props;
 const shade = () => screen.getByTestId("layer:indoor-shade").props;
+// The screen's defaults; its top panel holds the 3D and Machines switches (equipment-tab.test.tsx).
+const base = {
+  placed,
+  floorId: "l1",
+  insets: { top: 100, bottom: 80 },
+  is3d: true,
+  showMachines: true,
+  onSelectEquipment: jest.fn(),
+};
 
 it("starts facing the way members walk in, rotatable and kept on the building", () => {
-  render(
-    <IndoorMap
-      placed={placed}
-      floorId="l1"
-      insets={{ top: 100, bottom: 80 }}
-      onSelectEquipment={jest.fn()}
-    />,
-  );
+  render(<IndoorMap {...base} />);
   expect(camera().defaultSettings).toEqual({ heading: 270 }); // north-up turned 90° clockwise
   expect(camera().heading).toBeUndefined(); // later fits keep the member's rotation
   expect(camera().maxBounds).toBe(VENUE_BOUNDS);
   expect(camera().minZoomLevel).toBe(17);
   expect(map().rotateEnabled).not.toBe(false); // rnmapbox's default is on
-  expect(screen.queryByRole("switch", { name: "Rotate map" })).toBeNull();
+  expect(screen.queryByRole("switch")).toBeNull(); // the switches live in the top panel now
 });
 
-it("starts in 3D, and the toggle switches to 2D", () => {
-  render(
-    <IndoorMap
-      placed={placed}
-      floorId="l1"
-      insets={{ top: 100, bottom: 80 }}
-      onSelectEquipment={jest.fn()}
-    />,
-  );
+it("draws 3D with shaded rooms and boxes, and 2D flat with dots", () => {
+  render(<IndoorMap {...base} />);
   expect(camera().pitch).toBe(50);
   expect(map().pitchEnabled).toBe(true);
   // Closed rooms are shaded instead of walled in; open floor (Fitness, courts...) isn't.
@@ -71,7 +66,7 @@ it("starts in 3D, and the toggle switches to 2D", () => {
     expect(screen.getByTestId(`layer:${id}`).props.sourceID).toBe("equipment");
   expect(screen.queryByTestId("layer:equipment-dots")).toBeNull();
 
-  fireEvent.press(screen.getByRole("switch", { name: "3D view", checked: true }));
+  screen.rerender(<IndoorMap {...base} is3d={false} />);
   expect(camera().pitch).toBe(0);
   expect(map().pitchEnabled).toBe(false);
   expect(shade().style.fillOpacity).toBe(0); // 2D looks as before
@@ -81,34 +76,21 @@ it("starts in 3D, and the toggle switches to 2D", () => {
 });
 
 it("hides and shows the machines, in 3D and in 2D", () => {
-  render(
-    <IndoorMap
-      placed={placed}
-      floorId="l1"
-      insets={{ top: 100, bottom: 80 }}
-      onSelectEquipment={jest.fn()}
-    />,
-  );
-  const machinesToggle = () => screen.getByRole("switch", { name: "Show machines" });
-  expect(machinesToggle().props.accessibilityState.checked).toBe(true);
-
-  fireEvent.press(machinesToggle());
+  render(<IndoorMap {...base} showMachines={false} />);
   expect(screen.queryByTestId("source:equipment")).toBeNull();
   expect(screen.queryByTestId("layer:equipment-boxes")).toBeNull();
   expect(shade().style.fillOpacity).toBeGreaterThan(0); // only the machines go
-  fireEvent.press(screen.getByRole("switch", { name: "3D view" }));
+  screen.rerender(<IndoorMap {...base} showMachines={false} is3d={false} />);
   expect(screen.queryByTestId("layer:equipment-dots")).toBeNull();
 
-  fireEvent.press(machinesToggle());
-  expect(machinesToggle().props.accessibilityState.checked).toBe(true);
+  screen.rerender(<IndoorMap {...base} is3d={false} />);
   expect(screen.getByTestId("layer:equipment-dots")).toBeTruthy();
 });
 
 it("fits the shown floor and filters every layer to it", () => {
-  const props = { placed, insets: { top: 100, bottom: 80 }, onSelectEquipment: jest.fn() };
-  render(<IndoorMap {...props} floorId="l1" />);
+  render(<IndoorMap {...base} />);
   expect(camera().bounds).toBe(bounds("l1"));
-  screen.rerender(<IndoorMap {...props} floorId="l4" />);
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
   expect(camera().bounds).toBe(bounds("l4"));
   expect(JSON.stringify(screen.getByTestId("layer:indoor-rooms").props.filter)).toContain('"l4"');
   expect(JSON.stringify(shade().filter)).toContain('"l4"');
@@ -116,9 +98,8 @@ it("fits the shown floor and filters every layer to it", () => {
 });
 
 it("focuses a selected machine only on its own floor", () => {
-  const props = { placed, insets: { top: 100, bottom: 80 }, onSelectEquipment: jest.fn() };
-  render(<IndoorMap {...props} floorId="l1" highlightedEquipmentId={1} />);
+  render(<IndoorMap {...base} highlightedEquipmentId={1} />);
   expect(camera().bounds).not.toBe(bounds("l1")); // zoomed in on the bench
-  screen.rerender(<IndoorMap {...props} floorId="l5" highlightedEquipmentId={1} />);
+  screen.rerender(<IndoorMap {...base} floorId="l5" highlightedEquipmentId={1} />);
   expect(camera().bounds).toBe(bounds("l5"));
 });

@@ -11,8 +11,8 @@ import Mapbox, {
   StyleImport,
   SymbolLayer,
 } from "@rnmapbox/maps";
-import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useMemo } from "react";
+import { StyleSheet } from "react-native";
 import { markerColor } from "@/components/EquipmentMarker";
 import {
   INDOOR_FLOORS,
@@ -68,14 +68,17 @@ interface Props {
   placed: Placed[];
   floorId: string;
   insets: ViewInsets;
+  /** Tilted view with shaded rooms and machine boxes; off is the flat map with dots. */
+  is3d: boolean;
+  /** Off hides every machine to show the bare floor. */
+  showMachines: boolean;
   matchingEquipmentIds?: Set<number>;
   highlightedEquipmentId?: number | null;
   onSelectEquipment: (machine: MachineDto) => void;
 }
 
 export default function IndoorMap(p: Props) {
-  const [is3d, setIs3d] = useState(true);
-  const [showMachines, setShowMachines] = useState(true);
+  const { is3d, showMachines } = p;
   const equipment = useMemo<GeoJSON.FeatureCollection>(
     () => ({
       type: "FeatureCollection",
@@ -140,195 +143,151 @@ export default function IndoorMap(p: Props) {
   const floor = ["==", ["get", "id"], p.floorId] as const;
   const points = ["all", onFloor, ["==", ["geometry-type"], "Point"]] as const;
   const boxes = ["all", onFloor, ["==", ["geometry-type"], "Polygon"]] as const;
-  const toggles = [
-    ["3D view", "3D", is3d, setIs3d],
-    ["Show machines", "Machines", showMachines, setShowMachines],
-  ] as const;
   return (
-    <>
-      <MapView
-        style={StyleSheet.absoluteFill}
-        styleURL="mapbox://styles/mapbox/standard"
-        pitchEnabled={is3d}
-        scaleBarEnabled={false}
-        logoPosition={{ bottom: bottom + 8, left: 8 }}
-        attributionPosition={{ bottom: bottom + 8, right: 8 }}
-      >
-        <StyleImport
-          id="basemap"
-          existing
-          config={{ show3dObjects: false, showPointOfInterestLabels: false }}
+    <MapView
+      style={StyleSheet.absoluteFill}
+      styleURL="mapbox://styles/mapbox/standard"
+      pitchEnabled={is3d}
+      scaleBarEnabled={false}
+      logoPosition={{ bottom: bottom + 8, left: 8 }}
+      attributionPosition={{ bottom: bottom + 8, right: 8 }}
+    >
+      <StyleImport
+        id="basemap"
+        existing
+        config={{ show3dObjects: false, showPointOfInterestLabels: false }}
+      />
+      <Camera
+        bounds={focus ?? floorBounds}
+        padding={padding}
+        defaultSettings={START}
+        pitch={is3d ? PITCH_3D : 0}
+        animationDuration={500}
+        minZoomLevel={MIN_ZOOM}
+        maxZoomLevel={22}
+        // Mapbox keeps the camera's centre inside these, so the building never leaves the view.
+        maxBounds={VENUE_BOUNDS}
+      />
+      <ShapeSource id="indoor" shape={INDOOR_GEOJSON}>
+        <FillLayer
+          id="indoor-floor"
+          filter={floor}
+          style={{ fillColor: "#F7F8F7" }}
         />
-        <Camera
-          bounds={focus ?? floorBounds}
-          padding={padding}
-          defaultSettings={START}
-          pitch={is3d ? PITCH_3D : 0}
-          animationDuration={500}
-          minZoomLevel={MIN_ZOOM}
-          maxZoomLevel={22}
-          // Mapbox keeps the camera's centre inside these, so the building never leaves the view.
-          maxBounds={VENUE_BOUNDS}
+        <FillLayer
+          id="indoor-rooms"
+          filter={rooms}
+          style={{ fillColor: ROOM_COLOR }}
         />
-        <ShapeSource id="indoor" shape={INDOOR_GEOJSON}>
-          <FillLayer
-            id="indoor-floor"
-            filter={floor}
-            style={{ fillColor: "#F7F8F7" }}
-          />
-          <FillLayer
-            id="indoor-rooms"
-            filter={rooms}
-            style={{ fillColor: ROOM_COLOR }}
-          />
-          {/* Closed rooms are shaded in 3D instead of walled in: walls cluttered the tilted view.
-              Opacity, not unmounting, so the layer keeps its place under the outlines. */}
-          <FillLayer
-            id="indoor-shade"
-            filter={closedRooms}
-            style={{ fillColor: "#16382A", fillOpacity: is3d ? 0.12 : 0 }}
-          />
-          <LineLayer
-            id="indoor-outlines"
-            filter={["any", floor, rooms] as const}
-            style={{ lineColor: "#B8C4BD", lineWidth: 1 }}
-          />
-          <SymbolLayer
-            id="indoor-labels"
-            filter={rooms}
-            minZoomLevel={17}
-            style={{
-              textField: ["get", "name"] as const,
-              textSize: 12,
-              textColor: "#4F6158",
-              textHaloColor: "#FFFFFF",
-              textHaloWidth: 1,
-            }}
-          />
-        </ShapeSource>
-        {showMachines && (
-          <ShapeSource
-            id="equipment"
-            shape={equipment}
-            onPress={(e) => {
-              const id = e.features[0]?.properties?.id;
-              const machine = p.placed.find((e) => e.machine.id === id)?.machine;
-              if (machine) p.onSelectEquipment(machine);
-            }}
-          >
-            {is3d ? (
-              <>
-                {/* ShapeSource only hands its id to direct children, so layers in this fragment name it.
-                    fill-extrusion opacity can't vary per feature, so faded boxes need their own layer. */}
-                {([false, true] as const).map((dim) => (
-                  <FillExtrusionLayer
-                    {...ALL_ZOOMS}
-                    key={String(dim)}
-                    id={dim ? "equipment-boxes-dim" : "equipment-boxes"}
-                    sourceID="equipment"
-                    filter={
-                      ["all", boxes, ["==", ["get", "dim"], dim]] as const
-                    }
-                    style={{
-                      fillExtrusionColor: ["get", "color"] as const,
-                      fillExtrusionHeight: [
-                        "case",
-                        ["==", ["get", "selected"], true],
-                        1.8,
-                        1,
-                      ] as const,
-                      fillExtrusionHeightTransition: {
-                        duration: 300,
-                        delay: 0,
-                      },
-                      fillExtrusionOpacity: dim ? 0.3 : 1,
-                    }}
-                  />
-                ))}
-                <CircleLayer
-                  id="equipment-selected"
+        {/* Closed rooms are shaded in 3D instead of walled in: walls cluttered the tilted view.
+            Opacity, not unmounting, so the layer keeps its place under the outlines. */}
+        <FillLayer
+          id="indoor-shade"
+          filter={closedRooms}
+          style={{ fillColor: "#16382A", fillOpacity: is3d ? 0.12 : 0 }}
+        />
+        <LineLayer
+          id="indoor-outlines"
+          filter={["any", floor, rooms] as const}
+          style={{ lineColor: "#B8C4BD", lineWidth: 1 }}
+        />
+        <SymbolLayer
+          id="indoor-labels"
+          filter={rooms}
+          minZoomLevel={17}
+          style={{
+            textField: ["get", "name"] as const,
+            textSize: 12,
+            textColor: "#4F6158",
+            textHaloColor: "#FFFFFF",
+            textHaloWidth: 1,
+          }}
+        />
+      </ShapeSource>
+      {showMachines && (
+        <ShapeSource
+          id="equipment"
+          shape={equipment}
+          onPress={(e) => {
+            const id = e.features[0]?.properties?.id;
+            const machine = p.placed.find((e) => e.machine.id === id)?.machine;
+            if (machine) p.onSelectEquipment(machine);
+          }}
+        >
+          {is3d ? (
+            <>
+              {/* ShapeSource only hands its id to direct children, so layers in this fragment name it.
+                  fill-extrusion opacity can't vary per feature, so faded boxes need their own layer. */}
+              {([false, true] as const).map((dim) => (
+                <FillExtrusionLayer
+                  {...ALL_ZOOMS}
+                  key={String(dim)}
+                  id={dim ? "equipment-boxes-dim" : "equipment-boxes"}
                   sourceID="equipment"
                   filter={
-                    ["all", points, ["==", ["get", "selected"], true]] as const
+                    ["all", boxes, ["==", ["get", "dim"], dim]] as const
                   }
                   style={{
-                    circlePitchAlignment: "map",
-                    circleColor: "transparent",
-                    circleRadius: DOT_RADIUS,
-                    circleStrokeColor: "#16382A",
-                    circleStrokeWidth: 3,
+                    fillExtrusionColor: ["get", "color"] as const,
+                    fillExtrusionHeight: [
+                      "case",
+                      ["==", ["get", "selected"], true],
+                      1.8,
+                      1,
+                    ] as const,
+                    fillExtrusionHeightTransition: {
+                      duration: 300,
+                      delay: 0,
+                    },
+                    fillExtrusionOpacity: dim ? 0.3 : 1,
                   }}
                 />
-              </>
-            ) : (
+              ))}
               <CircleLayer
-                id="equipment-dots"
-                filter={points}
+                id="equipment-selected"
+                sourceID="equipment"
+                filter={
+                  ["all", points, ["==", ["get", "selected"], true]] as const
+                }
                 style={{
-                  circleColor: ["get", "color"] as const,
+                  circlePitchAlignment: "map",
+                  circleColor: "transparent",
                   circleRadius: DOT_RADIUS,
-                  circleOpacity: [
-                    "case",
-                    ["==", ["get", "dim"], true],
-                    0.25,
-                    1,
-                  ] as const,
-                  circleStrokeColor: [
-                    "case",
-                    ["==", ["get", "selected"], true],
-                    "#16382A",
-                    "#FFFFFF",
-                  ] as const,
-                  circleStrokeWidth: [
-                    "case",
-                    ["==", ["get", "selected"], true],
-                    3,
-                    1,
-                  ] as const,
+                  circleStrokeColor: "#16382A",
+                  circleStrokeWidth: 3,
                 }}
               />
-            )}
-          </ShapeSource>
-        )}
-      </MapView>
-      <View style={[s.toggles, { top: top + 12 }]}>
-        {toggles.map(([label, text, on, set]) => (
-          <Pressable
-            key={label}
-            accessibilityRole="switch"
-            accessibilityLabel={label}
-            accessibilityState={{ checked: on }}
-            onPress={() => set(!on)}
-            style={[s.toggle, on && s.toggleOn]}
-          >
-            <Text style={[s.toggleText, on && s.toggleTextOn]}>{text}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </>
+            </>
+          ) : (
+            <CircleLayer
+              id="equipment-dots"
+              filter={points}
+              style={{
+                circleColor: ["get", "color"] as const,
+                circleRadius: DOT_RADIUS,
+                circleOpacity: [
+                  "case",
+                  ["==", ["get", "dim"], true],
+                  0.25,
+                  1,
+                ] as const,
+                circleStrokeColor: [
+                  "case",
+                  ["==", ["get", "selected"], true],
+                  "#16382A",
+                  "#FFFFFF",
+                ] as const,
+                circleStrokeWidth: [
+                  "case",
+                  ["==", ["get", "selected"], true],
+                  3,
+                  1,
+                ] as const,
+              }}
+            />
+          )}
+        </ShapeSource>
+      )}
+    </MapView>
   );
 }
-
-// Same look as the SVG map's zoom buttons (MapViewport).
-const s = StyleSheet.create({
-  toggles: {
-    position: "absolute",
-    right: 12,
-    gap: 4,
-    backgroundColor: "white",
-    padding: 4,
-    borderRadius: 10,
-  },
-  toggle: {
-    minWidth: 44,
-    height: 44,
-    paddingHorizontal: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F0F5F2",
-    borderRadius: 6,
-  },
-  toggleOn: { backgroundColor: "#216C50" },
-  toggleText: { color: "#216C50", fontWeight: "700" },
-  toggleTextOn: { color: "white" },
-});
