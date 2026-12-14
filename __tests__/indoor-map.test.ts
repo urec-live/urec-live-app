@@ -2,11 +2,7 @@ import {
   FITNESS_ZONES,
   INDOOR_FLOORS,
   INDOOR_GEOJSON,
-  INDOOR_WALLS,
-  OPEN_CLASSES,
   toLngLat,
-  WALL_M,
-  wallQuads,
   Zone,
 } from "@/constants/indoorVenue";
 import type { FloorPlanResponse, MachineDto } from "@/services/machineAPI";
@@ -165,64 +161,6 @@ describe("placeEquipment", () => {
     ])("falls back to the grid for %s", (_, m) => {
       const [placed] = placeEquipment([m], plans);
       expect(inZone(placed)).toBe(true);
-    });
-  });
-});
-
-describe("3D walls", () => {
-  const area = (q: number[][]) =>
-    Math.abs(
-      q.reduce((sum, [x0, y0], i) => {
-        const [x1, y1] = q[(i + 1) % q.length];
-        return sum + x0 * y1 - x1 * y0;
-      }, 0) / 2,
-    );
-  const key = (quads: number[][][]) =>
-    quads.map((q) => q.map((p) => p.map((v) => v.toFixed(6)).join(",")).sort().join(" ")).sort();
-  const square: [number, number][] = [[0, 0], [4, 0], [4, 4], [0, 4]];
-
-  it("puts one wall-thick quad inside each edge, for either winding", () => {
-    const quads = wallQuads(square);
-    expect(quads).toHaveLength(4);
-    quads.forEach((q) => {
-      expect(inside(centre(q), square)).toBe(true);
-      const edge = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
-      expect(area(q) / edge).toBeCloseTo(WALL_M);
-    });
-    expect(key(wallQuads([...square].reverse()))).toEqual(key(quads));
-  });
-
-  const walls = INDOOR_WALLS.features.map((f) => ({
-    id: f.properties!.id as string,
-    floor: f.properties!.floor_id as string,
-    ring: (f.geometry as GeoJSON.Polygon).coordinates[0].slice(0, -1),
-  }));
-  it("has unique ids on known floors, on every floor, and includes the partition", () => {
-    const ids = walls.map((w) => w.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    const floors = INDOOR_FLOORS.map((f) => f.id);
-    walls.forEach((w) => expect(floors).toContain(w.floor));
-    floors.forEach((f) => expect(walls.some((w) => w.floor === f)).toBe(true));
-    expect(ids).toContain("l1-partition");
-  });
-  it("keeps every wall inside its own room or its floor's outline (concave rings too)", () => {
-    const edges = walls.filter((w) => /-wall-\d+$/.test(w.id));
-    expect(edges.length).toBeGreaterThan(0);
-    edges.forEach((w) =>
-      expect(inside(centre(w.ring), ring(w.id.replace(/-wall-\d+$/, "")))).toBe(true),
-    );
-  });
-  it("gives open floor (Fitness, courts, the track, voids, the desk) no walls", () => {
-    const open = rooms.filter((r) => OPEN_CLASSES.has(r.cls));
-    expect(open.map((r) => r.cls)).toEqual(expect.arrayContaining(["strength", "court", "track", "void", "entrance"]));
-    open.forEach((r) => expect(walls.some((w) => w.id.startsWith(`${r.id}-wall-`))).toBe(false));
-  });
-  it("leaves the machines' floor free of walls on every level", () => {
-    FITNESS_ZONES.forEach((z) => {
-      const box = zoneRing(z);
-      walls
-        .filter((w) => w.floor === z.floorId)
-        .forEach((w) => w.ring.forEach((p) => expect(inside(p, box)).toBe(false)));
     });
   });
 });

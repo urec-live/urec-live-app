@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import IndoorMap from "@/components/equipment/IndoorMap";
-import { INDOOR_FLOORS, VENUE_BOUNDS } from "@/constants/indoorVenue";
+import { INDOOR_FLOORS, OPEN_CLASSES, VENUE_BOUNDS } from "@/constants/indoorVenue";
 
 // The real package is native ESM that Jest can't load; plain Views keep the props we check.
 jest.mock("@rnmapbox/maps", () => {
@@ -29,6 +29,7 @@ const bench = { id: 1, code: "M1", name: "Bench", status: "Available", exercise:
 const placed = [{ machine: bench, floorId: "l1", at: [60, 10] as [number, number] }];
 const bounds = (id: string) => INDOOR_FLOORS.find((f) => f.id === id)!.bounds;
 const map = () => screen.getByTestId("map").props;
+const shade = () => screen.getByTestId("layer:indoor-shade").props;
 
 it("starts facing the way members walk in, rotatable and kept on the building", () => {
   render(
@@ -58,7 +59,11 @@ it("starts in 3D, and the toggle switches to 2D", () => {
   );
   expect(camera().pitch).toBe(50);
   expect(map().pitchEnabled).toBe(true);
-  expect(screen.getByTestId("layer:indoor-walls")).toBeTruthy();
+  // Closed rooms are shaded instead of walled in; open floor (Fitness, courts...) isn't.
+  expect(screen.queryByTestId("layer:indoor-walls")).toBeNull();
+  expect(shade().style.fillOpacity).toBeGreaterThan(0);
+  expect(shade().filter).toContainEqual(["match", ["get", "class"], OPEN_CLASSES, false, true]);
+  expect(OPEN_CLASSES).toContain("strength");
   expect(screen.getByTestId("layer:equipment-boxes")).toBeTruthy();
   expect(screen.getByTestId("layer:equipment-boxes-dim")).toBeTruthy();
   // These sit in a fragment, which ShapeSource doesn't hand its id to; without it they draw nothing.
@@ -69,7 +74,7 @@ it("starts in 3D, and the toggle switches to 2D", () => {
   fireEvent.press(screen.getByRole("switch", { name: "3D view", checked: true }));
   expect(camera().pitch).toBe(0);
   expect(map().pitchEnabled).toBe(false);
-  expect(screen.queryByTestId("layer:indoor-walls")).toBeNull();
+  expect(shade().style.fillOpacity).toBe(0); // 2D looks as before
   expect(screen.queryByTestId("layer:equipment-boxes")).toBeNull();
   expect(screen.getByTestId("layer:equipment-dots")).toBeTruthy();
   expect(camera().heading).toBeUndefined(); // 2D keeps the rotation too
@@ -90,7 +95,7 @@ it("hides and shows the machines, in 3D and in 2D", () => {
   fireEvent.press(machinesToggle());
   expect(screen.queryByTestId("source:equipment")).toBeNull();
   expect(screen.queryByTestId("layer:equipment-boxes")).toBeNull();
-  expect(screen.getByTestId("layer:indoor-walls")).toBeTruthy(); // only the machines go
+  expect(shade().style.fillOpacity).toBeGreaterThan(0); // only the machines go
   fireEvent.press(screen.getByRole("switch", { name: "3D view" }));
   expect(screen.queryByTestId("layer:equipment-dots")).toBeNull();
 
@@ -106,7 +111,7 @@ it("fits the shown floor and filters every layer to it", () => {
   screen.rerender(<IndoorMap {...props} floorId="l4" />);
   expect(camera().bounds).toBe(bounds("l4"));
   expect(JSON.stringify(screen.getByTestId("layer:indoor-rooms").props.filter)).toContain('"l4"');
-  expect(JSON.stringify(screen.getByTestId("layer:indoor-walls").props.filter)).toContain('"l4"');
+  expect(JSON.stringify(shade().filter)).toContain('"l4"');
   expect(JSON.stringify(screen.getByTestId("layer:equipment-boxes").props.filter)).toContain('"l4"');
 });
 

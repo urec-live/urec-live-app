@@ -232,40 +232,5 @@ export const INDOOR_GEOJSON: GeoJSON.FeatureCollection = {
   ],
 };
 
-export const WALL_M = 0.2; // wall thickness
-export const WALL_H = 2.5; // wall height; lower it if walls hide too many machines
-
-/** One quad per edge, offset inward so rooms sharing an edge get side-by-side walls, not z-fighting. */
-export function wallQuads(ring: Pt[], t = WALL_M): Pt[][] {
-  const area2 = ring.reduce((sum, [x0, y0], i) => {
-    const [x1, y1] = ring[(i + 1) % ring.length];
-    return sum + x0 * y1 - x1 * y0;
-  }, 0);
-  return ring.map(([x0, y0], i) => {
-    const [x1, y1] = ring[(i + 1) % ring.length];
-    const k = (Math.sign(area2) * t) / Math.hypot(x1 - x0, y1 - y0);
-    // (-dy, dx) is the left normal, which points inside when the signed area is positive.
-    const [nx, ny] = [-(y1 - y0) * k, (x1 - x0) * k];
-    return [[x0, y0], [x1, y1], [x1 + nx, y1 + ny], [x0 + nx, y0 + ny]];
-  });
-}
-
-// Open floor gets no walls: Fitness, courts, the track, open-to-below and the welcome desk.
-export const OPEN_CLASSES = new Set(["strength", "court", "track", "void", "entrance"]);
-export const INDOOR_WALLS: GeoJSON.FeatureCollection = {
-  type: "FeatureCollection",
-  features: FLOORS.flatMap((f) => {
-    const wall = (ring: Pt[], id: string) => feature(ring, { id, floor_id: f.id });
-    return [
-      ...wallQuads(f.outline).map((q, i) => wall(q, `${f.id}-wall-${i}`)),
-      ...f.rooms
-        .filter((r) => !OPEN_CLASSES.has(r.class))
-        .flatMap((r) =>
-          // The partition stands as drawn.
-          r.class === "wall"
-            ? [wall(r.ring, r.id)]
-            : wallQuads(r.ring).map((q, i) => wall(q, `${r.id}-wall-${i}`)),
-        ),
-    ];
-  }),
-};
+// Open floor gets no 3D shade: Fitness, courts, the track, open-to-below and the welcome desk.
+export const OPEN_CLASSES = ["strength", "court", "track", "void", "entrance"];

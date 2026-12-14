@@ -17,11 +17,10 @@ import { markerColor } from "@/components/EquipmentMarker";
 import {
   INDOOR_FLOORS,
   INDOOR_GEOJSON,
-  INDOOR_WALLS,
+  OPEN_CLASSES,
   polygon,
   toLngLat,
   VENUE_BOUNDS,
-  WALL_H,
 } from "@/constants/indoorVenue";
 import type { MachineDto } from "@/services/machineAPI";
 import { areaColors, ViewInsets } from "@/utils/equipmentMap";
@@ -133,6 +132,11 @@ export default function IndoorMap(p: Props) {
   );
   const onFloor = ["==", ["get", "floor_id"], p.floorId] as const;
   const rooms = ["all", ["==", ["get", "type"], "room"], onFloor] as const;
+  const closedRooms = [
+    "all",
+    rooms,
+    ["match", ["get", "class"], OPEN_CLASSES, false, true],
+  ] as const;
   const floor = ["==", ["get", "id"], p.floorId] as const;
   const points = ["all", onFloor, ["==", ["geometry-type"], "Point"]] as const;
   const boxes = ["all", onFloor, ["==", ["geometry-type"], "Polygon"]] as const;
@@ -177,6 +181,13 @@ export default function IndoorMap(p: Props) {
             filter={rooms}
             style={{ fillColor: ROOM_COLOR }}
           />
+          {/* Closed rooms are shaded in 3D instead of walled in: walls cluttered the tilted view.
+              Opacity, not unmounting, so the layer keeps its place under the outlines. */}
+          <FillLayer
+            id="indoor-shade"
+            filter={closedRooms}
+            style={{ fillColor: "#16382A", fillOpacity: is3d ? 0.12 : 0 }}
+          />
           <LineLayer
             id="indoor-outlines"
             filter={["any", floor, rooms] as const}
@@ -192,26 +203,9 @@ export default function IndoorMap(p: Props) {
               textColor: "#4F6158",
               textHaloColor: "#FFFFFF",
               textHaloWidth: 1,
-              symbolZOffset: is3d ? WALL_H + 0.3 : 0,
             }}
           />
         </ShapeSource>
-        {is3d && (
-          <ShapeSource id="indoor-walls" shape={INDOOR_WALLS}>
-            <FillExtrusionLayer
-              {...ALL_ZOOMS}
-              id="indoor-walls"
-              filter={onFloor}
-              style={{
-                fillExtrusionColor: "#C9D2CC",
-                fillExtrusionHeight: WALL_H,
-                fillExtrusionBase: 0,
-                fillExtrusionOpacity: 0.85,
-                fillExtrusionAmbientOcclusionIntensity: 0.3,
-              }}
-            />
-          </ShapeSource>
-        )}
         {showMachines && (
           <ShapeSource
             id="equipment"
