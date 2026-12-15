@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 
-import ScanScreen from "@/app/scan";
+import ScanScreen from "@/components/ScanScreen";
 
 type ScanHandler = (result: { data: string; type: string }) => void;
 let mockOnScan: ScanHandler | undefined;

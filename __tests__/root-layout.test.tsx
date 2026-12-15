@@ -115,7 +115,7 @@ describe("Root layout", () => {
     mockPathname = "/equipment";
     render(<RootLayout />);
 
-    expect(screen.getByText("Connect to a gym to use equipment, maps and QR check-in.")).toBeTruthy();
+    expect(screen.getByText("Connect to a gym to use equipment and maps.")).toBeTruthy();
     expect(screen.getByText("backend notice")).toBeTruthy();
   });
 

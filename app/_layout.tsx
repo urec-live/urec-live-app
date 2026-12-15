@@ -29,7 +29,7 @@ function RootLayoutNav() {
   const { loading, user } = useAuth();
   const { gym, loading: gymLoading } = useGym();
   const pathname = usePathname();
-  const gymRoute = ['/equipment','/scan','/machine/','/report-issue','/workout/equipment/'].some(prefix => pathname.startsWith(prefix));
+  const gymRoute = ['/equipment','/machine/','/report-issue','/workout/equipment/'].some(prefix => pathname.startsWith(prefix));
   // Machine statuses stay live on every screen, not just the Equipment tab (before the early return: it's a hook)
   useLiveMachineUpdates(!!user);
   // Saved machine lists and floor plans are per gym. Set before the screens below build their keys;
@@ -43,7 +43,7 @@ function RootLayoutNav() {
   if (user && gymRoute && (gymLoading || !gym)) return <>
     <BackendUnreachableNotice />
     <View style={{ padding: 28, gap: 16 }}>
-      <Text>{gymLoading ? 'Loading your gym…' : 'Connect to a gym to use equipment, maps and QR check-in.'}</Text>
+      <Text>{gymLoading ? 'Loading your gym…' : 'Connect to a gym to use equipment and maps.'}</Text>
       <Link href="/settings/gym">Connect to a gym in Settings</Link><Link href="/workout/library">Browse all exercises</Link>
     </View>
   </>;
@@ -73,7 +73,6 @@ function RootLayoutNav() {
           <Stack.Screen name="my-reports" options={{ headerShown: false }} />
           <Stack.Screen name="progress/[exercise]" options={{ headerShown: false }} />
           <Stack.Screen name="report-issue" options={{ headerShown: false }} />
-          <Stack.Screen name="scan" options={{ headerShown: false }} />
           <Stack.Screen name="settings/gym" options={{ headerShown: false }} />
           <Stack.Screen name="exercise/custom" options={{ headerShown: false }} />
           <Stack.Screen name="matt" options={{ headerShown: false }} />
