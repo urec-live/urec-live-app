@@ -105,8 +105,8 @@ describe("Machines for an exercise", () => {
     expect(screen.getByText("Out of order")).toBeTruthy();
     expect(screen.getByText("Leg Press A")).toBeDisabled();
     expect(screen.getByText("Leg Press B")).not.toBeDisabled();
-    // Only the available machine can be started
-    expect(screen.getAllByText("Start")).toHaveLength(1);
+    expect(screen.queryByText("Start")).toBeNull();
+    expect(screen.queryByText("Available")).toBeNull();
   });
 
   it("disables a machine staff take out of service while the list is open", async () => {

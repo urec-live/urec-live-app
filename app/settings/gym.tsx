@@ -28,7 +28,7 @@ const colors = {
 };
 
 const benefits = [
-  { icon: "dumbbell", label: "Live equipment" },
+  { icon: "dumbbell", label: "Equipment" },
   { icon: "map-outline", label: "Gym maps" },
   { icon: "message-text-outline", label: "Staff support" },
 ] as const;
@@ -113,7 +113,7 @@ export default function GymSettings() {
         <Text style={[s.sectionTitle, s.modeLabel]}>YOUR CURRENT MODE</Text>
         <Text style={s.modeTitle}>{gym ? `Connected to ${gym.name}` : "Independent training"}</Text>
         <Text style={s.modeDescription}>
-          {gym ? "Live equipment, gym maps, and staff support are available." : "Train anywhere. A gym connection is optional."}
+          {gym ? "Equipment, gym maps, and staff support are available." : "Train anywhere. A gym connection is optional."}
         </Text>
       </View>
       {loading && <ActivityIndicator />}

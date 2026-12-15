@@ -23,7 +23,7 @@ import {
 } from "@/utils/equipmentMap";
 import AreaPressTarget from "./equipment/AreaPressTarget";
 import MapViewport, { MapPin } from "./equipment/MapViewport";
-import { markerColor } from "./EquipmentMarker";
+import { equipmentMapColor, isOutOfOrder } from "@/constants/machineStatus";
 
 interface FloorMapProps {
   floors: FloorPlanResponse[];
@@ -271,8 +271,8 @@ export default function FloorMap(p: FloorMapProps) {
               key={eq.id}
               x={eq.floorX!}
               y={eq.floorY!}
-              label={`${eq.floorLabel || eq.name} · ${eq.status}`}
-              color={markerColor(eq.status)}
+              label={`${eq.floorLabel || eq.name}${isOutOfOrder(eq.status) ? " · Out of order" : ""}`}
+              color={equipmentMapColor(eq.status)}
               selected={eq.id === p.highlightedEquipmentId}
               matched={p.matchingEquipmentIds?.has(eq.id)}
             dimmed={dimmed}

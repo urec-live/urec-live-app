@@ -50,8 +50,8 @@ describe("Locate equipment", () => {
   it("opens the floor of the machine's first copy and highlights that copy", () => {
     open([floor(1, "Level 1", []), floor(2, "Level 2", [copy(1), copy(2)])]);
     expect(screen.getByTestId("map").props.children).toBe("1:-5001");
-    // The card keeps the machine's own name and live status
-    expect(screen.getByText("Level 2 · Available")).toBeTruthy();
+    expect(screen.getByText("Level 2")).toBeTruthy();
+    expect(screen.queryByText(/Available/)).toBeNull();
   });
 
   it("highlights the machine itself on the backend's no-floors Gym Floor", () => {

@@ -181,7 +181,7 @@ describe("Machine page", () => {
 
     // No spinner: the list's copy is on screen right away
     expect(screen.getByRole("header", { name: "Leg Press" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "End session" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "End session" })).toBeNull();
     expect(screen.getByText("Quads")).toBeTruthy();
     expect(screen.queryByText("Loading machine details...")).toBeNull();
     // ...and it still checks for a newer copy in the background

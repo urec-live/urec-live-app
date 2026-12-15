@@ -10,7 +10,7 @@ import {
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { FloorPlanResponse, MachineDto } from "@/services/machineAPI";
 import FloorMap from "./FloorMap";
-import { markerColor } from "./EquipmentMarker";
+import { equipmentMapColor, isOutOfOrder } from "@/constants/machineStatus";
 
 interface MapModalProps {
   visible: boolean;
@@ -49,7 +49,6 @@ export default function MapModal({
   const currentTarget =
     allMachines.find((m) => m.id === targetEquipment.id) ?? targetEquipment;
   const status = currentTarget.status;
-  const isAvailable = status.toUpperCase() === "AVAILABLE";
 
   const isWeb = Platform.OS === "web";
 
@@ -73,12 +72,12 @@ export default function MapModal({
       {/* Equipment info card */}
       <View style={styles.infoCard}>
         <View
-          style={[styles.infoDot, { backgroundColor: markerColor(status) }]}
+          style={[styles.infoDot, { backgroundColor: equipmentMapColor(status) }]}
         />
         <View style={styles.infoContent}>
           <Text style={styles.infoName}>{targetEquipment.name}</Text>
           <Text style={styles.infoMeta}>
-            {floorName} · {isAvailable ? "Available" : status}
+            {floorName}{isOutOfOrder(status) ? " · Out of order" : ""}
           </Text>
         </View>
       </View>

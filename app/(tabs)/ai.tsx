@@ -54,8 +54,8 @@ function suggestionsForGym(gymName?: string) {
     ];
   }
   return [
-    `What equipment is available at ${gymName}?`,
-    `Are any squat racks free at ${gymName}?`,
+    `What equipment does ${gymName} have?`,
+    `Where can I find squat racks at ${gymName}?`,
     `What can I use for a back workout at ${gymName}?`,
     `What leg exercises can I do with equipment at ${gymName}?`,
   ];

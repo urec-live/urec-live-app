@@ -190,7 +190,7 @@ it("preserves Ground during search, then switches and opens a cross-floor result
   fireEvent.changeText(screen.getByLabelText(SEARCH), "running");
   expect(screen.queryByText("Cable Station")).toBeNull();
   expect(screen.getByTestId("map-floor").props.children).toBe("7");
-  fireEvent.press(screen.getByLabelText(/Treadmill, In Use/));
+  fireEvent.press(screen.getByLabelText(/Treadmill,/));
   expect(screen.getByTestId("map-floor").props.children).toBe("8");
   expect(screen.getByTestId("map-selected").props.children).toBe("2");
   fireEvent.press(screen.getByText("View equipment"));
@@ -199,20 +199,21 @@ it("preserves Ground during search, then switches and opens a cross-floor result
     params: { id: "2" },
   });
 });
-it("combines filters and updates live counts without moving floors", async () => {
+it("keeps search results when a machine changes occupancy", async () => {
   render(<Equipment />);
   openList();
   await screen.findByText("Cable Station");
   fireEvent.changeText(screen.getByLabelText(SEARCH), "fly");
   fireEvent.press(screen.getByLabelText("Filters, 0 active"));
-  fireEvent.press(screen.getByLabelText("Availability: choose Available"));
+  expect(screen.queryByText("Availability")).toBeNull();
   fireEvent.press(screen.getByLabelText("Done filtering"));
-  expect(screen.getByLabelText("Filters, 1 active")).toBeTruthy();
+  expect(screen.getByLabelText("Filters, 0 active")).toBeTruthy();
   expect(screen.getByTestId("map-matches").props.children).toBe("1");
   await act(async () => patchCachedMachine({ ...cable, status: "In Use" }));
-  expect(screen.getByText("No matches")).toBeTruthy();
+  expect(screen.getByText("Cable Station")).toBeTruthy();
+  expect(screen.queryByText("In Use")).toBeNull();
   expect(screen.getByTestId("map-floor").props.children).toBe("7");
-  expect(screen.getByTestId("map-matches").props.children).toBe("0");
+  expect(screen.getByTestId("map-matches").props.children).toBe("1");
 });
 it("searches places and clears an empty search", async () => {
   render(<Equipment />);
@@ -294,7 +295,7 @@ describe("full-screen map with sliding panels", () => {
     await swipe("results-sheet-drag", -250, -100);
     await waitFor(() => expect(listOpen()).toBe(true));
     expect(screen.getByText("Cable Station")).toBeTruthy();
-    expect(screen.getByText("Out of Order")).toBeTruthy(); // the legend
+    expect(screen.queryByText("Available")).toBeNull();
     // The map keeps its size: the sheet only covers it.
     expect(screen.getByTestId("map-insets").props.children).toBe("200/76");
     // A downward flick closes it.
@@ -323,7 +324,7 @@ describe("full-screen map with sliding panels", () => {
   it("closes the list when a result is chosen and keeps its card in the closed sheet", async () => {
     render(<Equipment />);
     openList();
-    fireEvent.press(await screen.findByLabelText(/Cable Station, Available/));
+    fireEvent.press(await screen.findByLabelText(/Cable Station,/));
     expect(listOpen()).toBe(false);
     expect(screen.getByTestId("map-selected").props.children).toBe("1");
     expect(screen.getByText("View equipment")).toBeTruthy();
@@ -340,7 +341,7 @@ describe("full-screen map with sliding panels", () => {
     fireEvent.changeText(screen.getByLabelText(SEARCH), "tread");
     expect(scrollTo).toHaveBeenCalledWith({ offset: 0, animated: false });
     scrollTo.mockClear();
-    fireEvent.press(screen.getByLabelText(/Treadmill, In Use/));
+    fireEvent.press(screen.getByLabelText(/Treadmill,/));
     // Choosing a result isn't a new search: the list stays where it was.
     expect(scrollTo).not.toHaveBeenCalled();
     scrollTo.mockRestore();
@@ -379,7 +380,7 @@ describe("Mapbox indoor map (token set)", () => {
     await screen.findByText("Treadmill");
     fireEvent.changeText(screen.getByLabelText(SEARCH), "running");
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:undefined:1");
-    fireEvent.press(screen.getByLabelText(/Treadmill, In Use/));
+    fireEvent.press(screen.getByLabelText(/Treadmill,/));
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:2:1");
   });
   it("shows a button for each of the five floors and switches the map to it", async () => {
@@ -387,7 +388,7 @@ describe("Mapbox indoor map (token set)", () => {
     openList();
     await screen.findByText("Treadmill");
     for (const name of ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5"]) expect(pill(name)).toBeTruthy();
-    fireEvent.press(screen.getByLabelText(/Treadmill, In Use, Level 1/));
+    fireEvent.press(screen.getByLabelText(/Treadmill, Level 1/));
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:2:-1");
     // Another floor clears the selection, as the backend floor tabs do.
     fireEvent.press(pill("Level 4")!);
@@ -413,7 +414,7 @@ describe("Mapbox indoor map (token set)", () => {
     await screen.findByText("Treadmill #2");
     expect(screen.queryByText("Cable Station")).toBeNull(); // the machines themselves are the catalog
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:undefined:-1");
-    fireEvent.press(screen.getByLabelText(/Treadmill #2, No live status, Level 1/));
+    fireEvent.press(screen.getByLabelText(/Treadmill #2, Level 1/));
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:-2002:-1");
     fireEvent.press(screen.getByText("View equipment"));
     expect(mockPush).toHaveBeenCalledWith({
@@ -446,7 +447,7 @@ describe("Mapbox indoor map (token set)", () => {
     fireEvent.changeText(screen.getByLabelText(SEARCH), "Rack 59");
     for (const [name, n] of [["Level 1", "0"], ["Level 2", "0"], ["Level 3", "0"], ["Level 4", "0"], ["Level 5", "1"]])
       expect(pill(name, n)).toBeTruthy();
-    fireEvent.press(screen.getByLabelText(/Rack 59, Available, Level 5/));
+    fireEvent.press(screen.getByLabelText(/Rack 59, Level 5/));
     expect(screen.getByTestId("indoor-map").props.children).toBe(`l5:60:${last.machine.id}:1`);
   });
 });

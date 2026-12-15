@@ -34,7 +34,7 @@ import { placeEquipment } from "@/utils/indoorPlacement";
 import EquipmentFilters from "@/components/equipment/EquipmentFilters";
 import MapTopPanel from "@/components/equipment/MapTopPanel";
 import ResultsSheet from "@/components/equipment/ResultsSheet";
-import { markerColor } from "@/components/EquipmentMarker";
+import { equipmentMapColor, isOutOfOrder } from "@/constants/machineStatus";
 import { isPositioned, MapResult, searchEquipment } from "@/utils/equipmentMap";
 
 export default function Equipment() {
@@ -69,7 +69,6 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   const router = useRouter();
   const [query, setQuery] = useState(""),
     [muscle, setMuscle] = useState(""),
-    [status, setStatus] = useState(""),
     [area, setArea] = useState("");
   const [floorId, setFloorId] = useState<number | null>(null),
     [indoorFloorId, setIndoorFloorId] = useState(LEVEL_1.id),
@@ -106,8 +105,6 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     () => peekCached(key)?.updatedAt ?? 0,
     () => 0,
   );
-  const live =
-    connected !== null && timestamp >= connected && !floorResource.error;
   // The numbered copies staff placed on the floors (with no floors, the backend's one
   // "Gym Floor" lists every machine)
   const machines = useMemo(
@@ -135,8 +132,8 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   );
   const floor = floors.find((f) => f.id === floorId) ?? floors[0];
   const filters = useMemo(
-    () => ({ query, muscle, status, area }),
-    [query, muscle, status, area],
+    () => ({ query, muscle, status: "", area }),
+    [query, muscle, area],
   );
   // A new search starts at the top of the list, not wherever the last one was scrolled to.
   const list = useRef<FlatList<MapResult>>(null);
@@ -167,7 +164,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     [matches, floor?.id],
   );
   const selected = allResults.find((r) => r.key === selectedKey);
-  const active = !!(query || muscle || status || area);
+  const active = !!(query || muscle || area);
   const matchingIds = useMemo(
     () => new Set(matches.flatMap((r) => (r.machine ? [r.machine.id] : []))),
     [matches],
@@ -191,7 +188,6 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   const clear = () => {
     setQuery("");
     setMuscle("");
-    setStatus("");
     setArea("");
     setSelectedKey(null);
   };
@@ -201,7 +197,6 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   const muscleOptions = [
     ...new Set(machines.flatMap((m) => m.muscleGroups ?? [])),
   ].sort();
-  const statuses = [...new Set(machines.map((m) => m.status))].sort();
   const meta = (r: MapResult) =>
     r.machine
       ? `${r.floor?.name ?? ""}${r.area ? ` · ${r.area.name}` : ""}${indoorMapEnabled ? (floorName(floorOf.get(r.machine.id)) ?? "") : !isPositioned(r.machine, r.floor) ? " · Location not mapped" : ""}`.replace(
@@ -217,15 +212,17 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
         <Text style={s.muted}>{meta(selected)}</Text>
         {selected.machine && (
           <>
-            <Text
-              style={{
-                color: markerColor(selected.machine.status),
-                fontWeight: "700",
-                marginTop: 5,
-              }}
-            >
-              {selected.machine.status}
-            </Text>
+            {isOutOfOrder(selected.machine.status) && (
+              <Text
+                style={{
+                  color: equipmentMapColor(selected.machine.status),
+                  fontWeight: "700",
+                  marginTop: 5,
+                }}
+              >
+                Out of order
+              </Text>
+            )}
             <Text numberOfLines={2} style={s.muted}>
               {(
                 selected.machine.exerciseNames ?? [selected.machine.exercise]
@@ -347,10 +344,9 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             </Pressable>
           ) : null}
           <EquipmentFilters
-            count={[muscle, status, area].filter(Boolean).length}
+            count={[muscle, area].filter(Boolean).length}
             onClear={() => {
               setMuscle("");
-              setStatus("");
               setArea("");
               setSelectedKey(null);
             }}
@@ -362,15 +358,6 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
               options={[
                 { value: "", label: "All muscles" },
                 ...muscleOptions.map((v) => ({ value: v, label: v })),
-              ]}
-            />
-            <EquipmentFilters.Group
-              label="Availability"
-              value={status}
-              onChange={setStatus}
-              options={[
-                { value: "", label: "Any availability" },
-                ...statuses.map((v) => ({ value: v, label: v })),
               ]}
             />
             <EquipmentFilters.Group
@@ -451,12 +438,10 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
           ))}
         </ScrollView>
         <View style={s.statusRow}>
-          <Text style={[s.sync, { color: live ? "#216C50" : "#6C7E72" }]}>
-            {live
-              ? "● Live availability"
-              : timestamp
-                ? `Saved copy · synced ${new Date(timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                : "Connecting…"}
+          <Text style={s.sync}>
+            {timestamp
+              ? `Map updated at ${new Date(timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+              : "Gym map"}
           </Text>
           <Pressable accessibilityRole="button" onPress={refresh}>
             <Text style={s.link}>
@@ -491,14 +476,6 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
         }
         peek={selectionPanel}
       >
-        <View style={s.legend}>
-          {["Available", "In Use", "Reserved", "Out of Order"].map((v) => (
-            <View key={v} style={s.legendItem}>
-              <View style={[s.dot, { backgroundColor: markerColor(v) }]} />
-              <Text style={s.legendText}>{v}</Text>
-            </View>
-          ))}
-        </View>
         {floorResource.loading ? (
           <View style={s.center}>
             <ActivityIndicator color="#216C50" />
@@ -532,7 +509,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             renderItem={({ item: r }) => (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${r.name}, ${r.machine?.status ?? "Place"}, ${meta(r)}`}
+                accessibilityLabel={`${r.name}, ${meta(r)}${isOutOfOrder(r.machine?.status) ? ", out of order" : ""}`}
                 onPress={() => choose(r)}
                 style={[
                   s.resultRow,
@@ -557,21 +534,21 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
                     }
                     size={20}
                     color={
-                      r.machine ? markerColor(r.machine.status) : "#57718B"
+                      r.machine ? equipmentMapColor(r.machine.status) : "#57718B"
                     }
                   />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.resultName}>{r.name}</Text>
-                  {r.machine && (
+                  {r.machine && isOutOfOrder(r.machine.status) && (
                     <Text
                       style={{
                         fontSize: 12,
-                        color: markerColor(r.machine.status),
+                        color: equipmentMapColor(r.machine.status),
                         fontWeight: "600",
                       }}
                     >
-                      {r.machine.status}
+                      Out of order
                     </Text>
                   )}
                   <Text style={s.resultMeta}>{meta(r)}</Text>
@@ -640,18 +617,6 @@ const s = StyleSheet.create({
   },
   sync: { fontSize: 12 },
   illustrative: { fontSize: 11, color: "#77877C", paddingBottom: 4 },
-  legend: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderColor: "#F0F3F1",
-  },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
-  dot: { width: 8, height: 8, borderRadius: 3 },
-  legendText: { fontSize: 10, color: "#65796C" },
   muted: { fontSize: 12, color: "#708175", marginTop: 3 },
   resultRow: {
     flexDirection: "row",
