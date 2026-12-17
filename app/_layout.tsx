@@ -64,6 +64,7 @@ function RootLayoutNav() {
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={!!user}>
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
           <Stack.Screen name="chat/community" options={{ headerShown: false }} />
           <Stack.Screen name="chat/dm/index" options={{ headerShown: false }} />
           <Stack.Screen name="chat/dm/[username]" options={{ headerShown: false }} />

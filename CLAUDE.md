@@ -24,6 +24,7 @@ The native `ios/` and `android/` projects are generated locally and ignored by G
 
 - Auth: `app/(auth)/login.tsx`.
 - Tabs: home, equipment, workout, history, and profile.
+- Onboarding after registration: `app/onboarding/` goals → experience → about you (optional gender, age, height, weight), via `components/onboarding/OnboardingFrame.tsx` (Next above Back, page dots). Goal and experience are saved on the device (`services/onboarding.ts`); the rest goes into Body measurements. Sign-in and Google sign-in skip it.
 - Workout drill-down: strength/cardio/pilates → muscle groups → compatible equipment.
 - Supporting routes: QR scan, machine detail, workout summary, workout-plan editor, progress detail, help request, demo player, and chatbot UI.
 - Equipment list and workout screens receive machine changes from `/topic/machines`.

@@ -1,0 +1,91 @@
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
+import OnboardingFrame, { OnboardingOption } from "@/components/onboarding/OnboardingFrame";
+import { workoutColors as c } from "@/components/workout/palette";
+import { useAuth } from "@/contexts/AuthContext";
+import { GENDERS, saveMeasurements, validateMeasurements } from "@/services/bodyMeasurements";
+import { saveOnboardingAnswers } from "@/services/onboarding";
+
+// Turns what was typed into a number, or null when the box is empty
+function toNumber(text: string): number | null {
+  const trimmed = text.trim().replace(",", ".");
+  return trimmed === "" ? null : Number(trimmed);
+}
+
+export default function OnboardingAboutYou() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const { goal, experience } = useLocalSearchParams<{ goal: string; experience: string }>();
+  const [gender, setGender] = useState<string | null>(null);
+  const [age, setAge] = useState("");
+  const [height, setHeight] = useState("");
+  const [weight, setWeight] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const finish = async () => {
+    const answers = { gender, ageYears: toNumber(age), heightCm: toNumber(height), weightKg: toNumber(weight) };
+    // Every field is optional, but anything typed must make sense
+    const problem = validateMeasurements(answers);
+    if (problem) { setError(problem); return; }
+
+    setError(null);
+    setSaving(true);
+    try {
+      if (user) {
+        await saveOnboardingAnswers(user.username, { goal: goal || null, experience: experience || null });
+        // Gender, age, height and weight go where Profile > Body measurements reads them
+        if (Object.values(answers).some(value => value != null)) await saveMeasurements(user.username, answers);
+      }
+      router.replace("/(tabs)");
+    } catch {
+      setError("Couldn't save your details. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <OnboardingFrame step={3} title="About you" hint="All optional. You can change these later in Profile > Body measurements."
+      nextLabel={saving ? "Saving…" : "Finish"} nextDisabled={saving} onNext={() => void finish()} onBack={() => router.back()}>
+      <Text style={styles.label}>Gender</Text>
+      <View style={styles.chips}>
+        {GENDERS.map(option => (
+          <OnboardingOption key={option} label={option} selected={gender === option} compact
+            onPress={() => setGender(gender === option ? null : option)} />
+        ))}
+      </View>
+      <Field label="Age" unit="years" value={age} onChange={setAge} placeholder="e.g. 21" whole />
+      <Field label="Height" unit="cm" value={height} onChange={setHeight} placeholder="e.g. 175" />
+      <Field label="Weight" unit="kg" value={weight} onChange={setWeight} placeholder="e.g. 70" />
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+    </OnboardingFrame>
+  );
+}
+
+// One labelled number box with its unit on the right
+function Field({ label, unit, value, onChange, placeholder, whole }: {
+  label: string; unit: string; value: string; onChange: (text: string) => void; placeholder: string; whole?: boolean;
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.inputRow}>
+        <TextInput accessibilityLabel={`${label} in ${unit}`} style={styles.input} value={value} onChangeText={onChange}
+          keyboardType={whole ? "number-pad" : "decimal-pad"} placeholder={placeholder} placeholderTextColor={c.muted} />
+        <Text style={styles.unit}>{unit}</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { fontSize: 14, fontWeight: "700", color: c.forest },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  field: { gap: 6 },
+  inputRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper },
+  input: { flex: 1, paddingVertical: 14, fontSize: 16, color: c.forest },
+  unit: { fontSize: 15, color: c.muted },
+  error: { fontSize: 14, color: "#AD2C2C" },
+});

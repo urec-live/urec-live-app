@@ -69,8 +69,7 @@ export default function LoginScreen() {
       try {
         setLoading(true);
         await signUp(username, email, password);
-        Alert.alert("Success", "Registration successful!");
-        router.replace("/(tabs)");
+        router.replace("/onboarding/goals");
       } catch (error: any) {
         const unreachable = unreachableKind(error);
         if (unreachable) Alert.alert("Couldn't register", UNREACHABLE_COPY[unreachable].short);
