@@ -57,6 +57,7 @@ function RootLayoutNav() {
       {user && <GuestBackupWorker />}
       <Stack key={gym?.id ?? "independent"} screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="academy" />
         <Stack.Screen name="workout-session" />
         <Stack.Screen name="settings/plan" />
         <Stack.Screen name="exercise/[id]" options={{ headerShown: false }} />

@@ -307,6 +307,20 @@ function ChatScreen({ gymName }: { gymName?: string }) {
                   />
                 </Pressable>
               ))}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Academy"
+                onPress={() => router.push("/academy")}
+                style={({ pressed }) => [
+                  styles.suggestionChip,
+                  styles.academyChip,
+                  pressed && styles.academyChipPressed,
+                ]}
+              >
+                <MaterialCommunityIcons name="book-open-variant" size={20} color="#44300D" />
+                <Text style={[styles.suggestionText, styles.academyText]}>ACADEMY</Text>
+                <MaterialCommunityIcons name="chevron-right" size={20} color="#44300D" />
+              </Pressable>
             </View>
           </ScrollView>
         ) : (
@@ -432,6 +446,10 @@ const styles = StyleSheet.create({
     color: c.forest,
     flex: 1,
   },
+
+  academyChip: { backgroundColor: c.amber, borderColor: "#D9AF59", gap: 10 },
+  academyChipPressed: { backgroundColor: "#F5C769" },
+  academyText: { color: "#44300D" },
 
   // Messages
   messageList: {
