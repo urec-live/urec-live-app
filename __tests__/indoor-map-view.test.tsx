@@ -15,6 +15,7 @@ jest.mock("@rnmapbox/maps", () => {
     default: { setAccessToken: jest.fn(), setTelemetryEnabled: jest.fn() },
     MapView: el("map"),
     Camera: el("camera"),
+    CameraGestureObserver: el("gestures"),
     StyleImport: el("import"),
     ShapeSource: el("source"),
     FillLayer: el("layer"),
@@ -118,6 +119,108 @@ it("fits the shown floor and filters every layer to it", () => {
   const l4Zoom = camera().minZoomLevel;
   screen.rerender(<IndoorMap {...base} floorId="l5" />);
   expect(camera().minZoomLevel).toBeGreaterThan(l4Zoom); // the smaller floor opens closer
+});
+
+// A camera change as CameraGestureObserver reports it: user interaction is a gesture or the fling
+// or double-tap zoom animation it started; anything else is the app's own camera moves.
+const change = (center: number[], zoom: number, isUserInteraction: boolean) =>
+  screen.getByTestId("gestures").props.onCameraChanged({
+    nativeEvent: {
+      properties: { center, zoom, heading: 200, pitch: 50, bounds: { ne: center, sw: center }, isUserInteraction },
+      gestures: { isGestureActive: isUserInteraction },
+      timestamp: 0,
+    },
+  });
+const pinch = (center: number[], zoom: number) => change(center, zoom, true);
+const fit = (center: number[], zoom: number) => change(center, zoom, false);
+const rest = () => map().onMapIdle({});
+const expectBackAt = (center: number[], zoom: number) => {
+  expect(camera().centerCoordinate).toEqual(center);
+  expect(camera().zoomLevel).toBe(zoom);
+  expect(camera().bounds).toBeUndefined();
+  // No padding: on Android a padded centre stop would stay on the map and double the next fit's insets.
+  expect(camera().padding).toBeUndefined();
+  expect(camera().heading).toBeUndefined(); // rotation stays as the member left it
+};
+
+it("returns to where the member left each floor", () => {
+  render(<IndoorMap {...base} />);
+  pinch([-80.4231, 37.2182], 19.2);
+  pinch([-80.4232, 37.2183], 19.6); // the fling or zoom animation that follows counts too
+  rest();
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  expectFloorView("l4"); // never moved here: opens fitted
+  screen.rerender(<IndoorMap {...base} floorId="l1" />);
+  expectBackAt([-80.4232, 37.2183], 19.6);
+  expect(camera().pitch).toBe(50);
+  expect(camera().minZoomLevel).toBe(zoomToFit(floor("l1").view.side, Dimensions.get("window").width - 32));
+
+  // Moving again updates it; 3D off keeps the spot and only flattens it.
+  pinch([-80.4229, 37.2181], 20.1);
+  rest();
+  screen.rerender(<IndoorMap {...base} is3d={false} />);
+  expectBackAt([-80.4229, 37.2181], 20.1);
+  expect(camera().pitch).toBe(0);
+  // A panel sliding doesn't move a restored view: the same stop, so nothing is re-applied.
+  const center = camera().centerCoordinate;
+  screen.rerender(<IndoorMap {...base} is3d={false} insets={{ top: 0, bottom: 80 }} />);
+  expect(camera().centerCoordinate).toBe(center);
+
+  // Each floor keeps its own.
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  pinch([-80.4235, 37.2186], 18.9);
+  rest();
+  screen.rerender(<IndoorMap {...base} floorId="l1" />);
+  expectBackAt([-80.4229, 37.2181], 20.1);
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  expectBackAt([-80.4235, 37.2186], 18.9);
+});
+
+it("remembers only the member's own moves, on the floor they made them", () => {
+  render(<IndoorMap {...base} />);
+  // The opening fit and its animation aren't the member's doing.
+  fit([-80.4231, 37.2182], 18);
+  rest();
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  screen.rerender(<IndoorMap {...base} floorId="l1" />);
+  expectFloorView("l1");
+
+  // A fling on Level 1, with Level 4 tapped while it still glides: the frames already on their way
+  // belong to Level 1, and Level 4's own fit doesn't count.
+  pinch([-80.4231, 37.2182], 19.4);
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  pinch([-80.4233, 37.2184], 19.4);
+  fit([-80.4235, 37.2186], 17.8);
+  rest();
+  screen.rerender(<IndoorMap {...base} floorId="l5" />);
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  expectFloorView("l4");
+  screen.rerender(<IndoorMap {...base} floorId="l1" />);
+  expectBackAt([-80.4233, 37.2184], 19.4);
+});
+
+it("starts a new gesture on the floor it's on, once the map has come to rest", () => {
+  render(<IndoorMap {...base} />);
+  pinch([-80.4231, 37.2182], 19.4); // the last frame of a gesture is still user interaction
+  rest();
+  // Level 4 opens on the same square as Level 1, so the switch may not move the camera at all.
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  pinch([-80.4235, 37.2186], 18.6);
+  screen.rerender(<IndoorMap {...base} floorId="l1" />);
+  expectBackAt([-80.4231, 37.2182], 19.4);
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  expectBackAt([-80.4235, 37.2186], 18.6);
+});
+
+it("focuses a selection over a saved view, and goes back to it after", () => {
+  render(<IndoorMap {...base} />);
+  pinch([-80.4231, 37.2182], 19.4);
+  screen.rerender(<IndoorMap {...base} highlightedEquipmentId={1} />);
+  expect(camera().bounds).toBeDefined(); // the close focus on the bench, a padded fit as before
+  expect(camera().padding).toEqual({ paddingTop: 116, paddingBottom: 96, paddingLeft: 16, paddingRight: 16 });
+  expect(camera().centerCoordinate).toBeUndefined();
+  screen.rerender(<IndoorMap {...base} />);
+  expectBackAt([-80.4231, 37.2182], 19.4);
 });
 
 it("focuses a selected machine only on its own floor", () => {

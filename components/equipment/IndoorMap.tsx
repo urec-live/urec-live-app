@@ -1,5 +1,6 @@
 import Mapbox, {
   Camera,
+  CameraGestureObserver,
   CircleLayer,
   CircleLayerStyle,
   FillExtrusionLayer,
@@ -11,7 +12,7 @@ import Mapbox, {
   StyleImport,
   SymbolLayer,
 } from "@rnmapbox/maps";
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
 import { equipmentMapColor } from "@/constants/machineStatus";
 import {
@@ -43,6 +44,8 @@ const FOCUS_M = 12; // metres shown around a selected machine
 // Members face west walking in, so the map starts turned 90° clockwise from north-up.
 // Set once: later fits keep whatever rotation the member gave it.
 const START = { heading: 270 };
+/** Where the member left a floor's view: its centre and zoom (rotation isn't kept per floor). */
+type Spot = { center: number[]; zoom: number };
 const ROOM_COLOR = [
   "match",
   ["get", "class"],
@@ -105,8 +108,6 @@ export default function IndoorMap(p: Props) {
     [p.placed, p.matchingEquipmentIds, p.highlightedEquipmentId],
   );
   // Camera props are compared by identity, so keep them stable across live status updates.
-  // Focus is a bounds fit too: on Android a bounds fit keeps the map's current padding and adds its
-  // own, so a padded centre/zoom stop in between would double the insets on the next fit.
   // Only a machine on the shown floor: a re-layout can move the selection to another floor.
   const [sx, sy] = p.placed.find(
     (e) => e.machine.id === p.highlightedEquipmentId && e.floorId === p.floorId,
@@ -143,6 +144,25 @@ export default function IndoorMap(p: Props) {
     }),
     [top, bottom],
   );
+  // Each floor's view as the member's own pans, pinches and double taps left it (fits and focus
+  // don't count), so coming back to a floor shows what they were looking at; a floor they never
+  // moved opens fitted. Saving doesn't re-render: the stop reads it when the floor, focus, 3D or
+  // the insets change.
+  const left = useRef<Record<string, Spot>>({});
+  // The floor a gesture started on, until the map is at rest: a fling still gliding when a floor
+  // button is tapped belongs to the floor it started on.
+  const moving = useRef<string | null>(null);
+  // The restored stop has no padding: on Android a bounds fit keeps the map's current padding and
+  // adds its own, so a padded centre stop would double the insets on the next fit. The saved centre
+  // was measured with the map's own padding, so it lands where it was.
+  const stop = useMemo(() => {
+    const pitch = is3d ? PITCH_3D : 0;
+    if (focus) return { bounds: focus, padding, pitch };
+    const back = left.current[p.floorId];
+    return back
+      ? { centerCoordinate: back.center, zoomLevel: back.zoom, pitch }
+      : { bounds: view.bounds, padding, pitch };
+  }, [focus, padding, p.floorId, view.bounds, is3d]);
   const onFloor = ["==", ["get", "floor_id"], p.floorId] as const;
   const rooms = ["all", ["==", ["get", "type"], "room"], onFloor] as const;
   const closedRooms = [
@@ -161,17 +181,30 @@ export default function IndoorMap(p: Props) {
       scaleBarEnabled={false}
       logoPosition={{ bottom: bottom + 8, left: 8 }}
       attributionPosition={{ bottom: bottom + 8, right: 8 }}
+      onMapIdle={() => {
+        moving.current = null;
+      }}
     >
       <StyleImport
         id="basemap"
         existing
         config={{ show3dObjects: false, showPointOfInterestLabels: false }}
       />
+      {/* User interaction covers a gesture and the fling or zoom animation it starts (Android's
+          double-tap zoom isn't a gesture to MapView's own camera events). */}
+      <CameraGestureObserver
+        onCameraChanged={({ nativeEvent: { properties } }) => {
+          if (!properties.isUserInteraction) {
+            moving.current = null;
+            return;
+          }
+          moving.current ??= p.floorId;
+          left.current[moving.current] = { center: properties.center, zoom: properties.zoom };
+        }}
+      />
       <Camera
-        bounds={focus ?? view.bounds}
-        padding={padding}
+        {...stop}
         defaultSettings={START}
-        pitch={is3d ? PITCH_3D : 0}
         animationDuration={500}
         minZoomLevel={minZoom}
         maxZoomLevel={22}
