@@ -63,6 +63,8 @@ function RootLayoutNav() {
         <Stack.Protected guard={!user}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
+        {/* Open signed in or out: pages 1 to 3 run before the account exists, page 4 right after */}
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="chat/community" options={{ headerShown: false }} />
           <Stack.Screen name="chat/dm/index" options={{ headerShown: false }} />

@@ -85,7 +85,7 @@ function MemberProfile() {
         </Pressable>
       )}
       <ProfileGroup title="Your Progress">
-        <ProfileRow icon="ruler-square" title="Body measurements" description="Weight and height" separator
+        <ProfileRow icon="ruler-square" title="Body measurements" description="Weight, height, gender and age" separator
           onPress={() => router.push("/profile/body-measurements")} />
         <ProfileRow icon="chart-line" title="Weight progress" description={weightSummary} separator
           onPress={() => router.push("/profile/weight-progress")} />

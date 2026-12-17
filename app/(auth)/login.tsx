@@ -22,6 +22,7 @@ import { UNREACHABLE_COPY } from "@/constants/backendStatus";
 import { catalogStyles } from "@/constants/catalogStyles";
 import { useAuth } from "@/contexts/AuthContext";
 import { unreachableKind } from "@/services/backendStatus";
+import { setPendingSignUp } from "@/services/pendingSignUp";
 
 function AuthField({ label, ...props }: TextInputProps & { label: string }) {
   return (
@@ -44,7 +45,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const { signIn, signInWithGoogle, signUp } = useAuth();
+  const { signIn, signInWithGoogle } = useAuth();
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [googlePending, setGooglePending] = useState(false);
   const router = useRouter();
@@ -66,18 +67,9 @@ export default function LoginScreen() {
         return;
       }
       
-      try {
-        setLoading(true);
-        await signUp(username, email, password);
-        Alert.alert("Success", "Registration successful!");
-        router.replace("/(tabs)");
-      } catch (error: any) {
-        const unreachable = unreachableKind(error);
-        if (unreachable) Alert.alert("Couldn't register", UNREACHABLE_COPY[unreachable].short);
-        else Alert.alert("Registration Failed", error.response?.data?.message || "Failed to register. Please try again.");
-      } finally {
-        setLoading(false);
-      }
+      // The account is created on the last onboarding page, so Back from the first page returns here with the form still filled in
+      setPendingSignUp({ username, email, password });
+      router.push("/onboarding/goals");
     } else {
       try {
         setLoading(true);

@@ -4,8 +4,10 @@ import React from "react";
 import { Alert, Platform } from "react-native";
 
 import LoginScreen from "@/app/(auth)/login";
+import { clearPendingSignUp, getPendingSignUp } from "@/services/pendingSignUp";
 
-jest.mock("expo-router", () => ({ useRouter: () => ({ replace: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ replace: jest.fn(), push: mockPush }) }));
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
 }));
@@ -88,17 +90,17 @@ describe("Login when the server can't be reached", () => {
     );
   });
 
-  it("says the server isn't responding when registering hits a 503", async () => {
-    mockSignUp.mockRejectedValue(answered(503));
+  it("holds the sign-up details and opens onboarding, which creates the account at the end", () => {
+    clearPendingSignUp();
     render(<LoginScreen />);
     fireEvent.press(screen.getByRole("button", { name: "Don't have an account? Register" }));
     fillIn({ Username: "sam", Email: "sam@example.com", Password: "secret", "Confirm Password": "secret" });
 
     fireEvent.press(screen.getByText("Register"));
 
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith("Couldn't register", "UREC Live isn't responding right now. Try again in a minute."),
-    );
+    expect(mockSignUp).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith("/onboarding/goals");
+    expect(getPendingSignUp()).toEqual({ username: "sam", email: "sam@example.com", password: "secret" });
   });
 
   it("says UREC Live can't be reached when Google sign-in gets no answer", async () => {
@@ -122,19 +124,5 @@ describe("Login when the server can't be reached", () => {
     fireEvent.press(screen.getByText("Continue with Google"));
 
     expect(await screen.findByText("The server took too long to wake up. Please try Google sign-in again.")).toBeTruthy();
-  });
-
-  it("keeps the usual message when the server refuses the registration", async () => {
-    // AuthController answers { error }, which the screen doesn't read, so this is main's generic text
-    mockSignUp.mockRejectedValue(answered(400, { error: "Username is already taken" }));
-    render(<LoginScreen />);
-    fireEvent.press(screen.getByRole("button", { name: "Don't have an account? Register" }));
-    fillIn({ Username: "sam", Email: "sam@example.com", Password: "secret", "Confirm Password": "secret" });
-
-    fireEvent.press(screen.getByText("Register"));
-
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith("Registration Failed", "Failed to register. Please try again."),
-    );
   });
 });

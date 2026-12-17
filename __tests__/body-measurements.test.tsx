@@ -66,3 +66,18 @@ it("doesn't publish a failed save into the shared calorie data", async () => {
   await expect(saveMeasurements("sam", { weightKg: 80, heightCm: 180 })).rejects.toThrow("disk");
   expect(await readMeasurements("sam")).toMatchObject({ weightKg: null, heightCm: null });
 });
+
+it("saves gender and age with the measurements and shows onboarding answers", async () => {
+  await saveMeasurements("sam", { weightKg: null, heightCm: 170, gender: "Woman", ageYears: 21 });
+  render(<BodyMeasurementsCard username="sam" />);
+  expect((await screen.findByLabelText("Age (years)")).props.value).toBe("21");
+  expect(screen.getByRole("radio", { name: "Woman" }).props.accessibilityState.selected).toBe(true);
+  fireEvent.changeText(screen.getByLabelText("Age (years)"), "9");
+  fireEvent.press(screen.getByText("Save measurements"));
+  await screen.findByText(/Enter your age in whole years/);
+  fireEvent.changeText(screen.getByLabelText("Age (years)"), "22");
+  fireEvent.press(screen.getByRole("radio", { name: "Man" }));
+  fireEvent.press(screen.getByText("Save measurements"));
+  await screen.findByText("Measurements saved.");
+  expect(await readMeasurements("sam")).toMatchObject({ heightCm: 170, gender: "Man", ageYears: 22 });
+});
