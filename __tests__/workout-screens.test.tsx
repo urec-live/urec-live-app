@@ -7,6 +7,12 @@ import { cacheKeys } from "@/services/cachedResources";
 import type { MachineDto } from "@/services/machineAPI";
 import { clearCache, patchCachedMachine, peekCached, setLiveSinceSource, writeCached } from "@/services/resourceCache";
 
+// Keep exercising the check-in implementation while its entry points are paused.
+jest.mock("@/constants/machineStatus", () => ({
+  ...jest.requireActual("@/constants/machineStatus"),
+  LIVE_AVAILABILITY_ENABLED: true,
+}));
+
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({

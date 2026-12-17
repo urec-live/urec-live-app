@@ -27,7 +27,7 @@ import {
   View
 } from "react-native";
 import MapModal from "../../../../components/MapModal";
-import { isOutOfOrder, OUT_OF_ORDER_COLOR, OUT_OF_ORDER_ICON } from "@/constants/machineStatus";
+import { LIVE_AVAILABILITY_ENABLED, isOutOfOrder, OUT_OF_ORDER_COLOR, OUT_OF_ORDER_ICON } from "@/constants/machineStatus";
 
 export default function EquipmentAvailability() {
   const { exercise, muscle, exerciseId, loggingMode } = useLocalSearchParams();
@@ -232,7 +232,7 @@ export default function EquipmentAvailability() {
               const outOfOrder = isOutOfOrder(item.status);
               const lockedByOther = !item.heldByMe && (statusUpper === "IN_USE" || statusUpper === "IN USE");
               const isClickable = !lockedByOther && !userHoldingOther && !outOfOrder;
-              const shouldBeVisuallyDisabled = !isClickable;
+              const shouldBeVisuallyDisabled = outOfOrder || (LIVE_AVAILABILITY_ENABLED && !isClickable);
 
               const statusLabel = outOfOrder ? "Out of order" : statusUpper === "AVAILABLE" ? "Available" : "In Use";
               const isAvailableForMe = statusUpper === "AVAILABLE" && !currentSession;
@@ -244,15 +244,20 @@ export default function EquipmentAvailability() {
                     styles.card,
                     outOfOrder
                       ? styles.outOfOrder
-                      : statusUpper === "AVAILABLE"
-                        ? styles.available
-                        : item.heldByMe
-                          ? styles.myMachine
-                          : styles.inUse,
+                      : !LIVE_AVAILABILITY_ENABLED
+                        ? null
+                        : statusUpper === "AVAILABLE"
+                          ? styles.available
+                          : item.heldByMe
+                            ? styles.myMachine
+                            : styles.inUse,
                     shouldBeVisuallyDisabled && styles.disabled,
                   ]}
-                  onPress={() => openModal(item)}
-                  disabled={!isClickable}
+                  onPress={() => {
+                    if (LIVE_AVAILABILITY_ENABLED) openModal(item);
+                    else router.push({ pathname: "/machine/[id]", params: { id: String(item.id) } });
+                  }}
+                  disabled={shouldBeVisuallyDisabled}
                 >
                   <MaterialCommunityIcons
                     name={outOfOrder ? OUT_OF_ORDER_ICON : "weight-lifter"}
@@ -260,18 +265,22 @@ export default function EquipmentAvailability() {
                     color={
                       outOfOrder
                         ? OUT_OF_ORDER_COLOR
-                        : item.status === "AVAILABLE"
-                          ? "#4CAF50"
-                          : item.heldByMe
+                        : !LIVE_AVAILABILITY_ENABLED
+                          ? "#216C50"
+                          : item.status === "AVAILABLE"
                             ? "#4CAF50"
-                            : "#FF5722"
+                            : item.heldByMe
+                              ? "#4CAF50"
+                              : "#FF5722"
                     }
                   />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.machineText}>{item.name}</Text>
-                    <Text style={styles.statusText}>
-                      {isMyMachine ? "Your Machine" : statusLabel}
-                    </Text>
+                    {(LIVE_AVAILABILITY_ENABLED || outOfOrder) && (
+                      <Text style={styles.statusText}>
+                        {isMyMachine ? "Your Machine" : statusLabel}
+                      </Text>
+                    )}
                   </View>
 
                   {/* Locate on map button */}
@@ -298,7 +307,7 @@ export default function EquipmentAvailability() {
                   )}
 
                   {/* Manual Start button */}
-                  {isAvailableForMe && (
+                  {LIVE_AVAILABILITY_ENABLED && isAvailableForMe && (
                     <TouchableOpacity
                       style={styles.startButton}
                       onPress={() => handleStartDirect(item.code)}
@@ -325,7 +334,7 @@ export default function EquipmentAvailability() {
                     </TouchableOpacity>
                   )}
 
-                  {lockedByOther && (
+                  {LIVE_AVAILABILITY_ENABLED && lockedByOther && (
                     <MaterialCommunityIcons name="lock" size={24} color="#FF4500" />
                   )}
                 </TouchableOpacity>
@@ -335,7 +344,7 @@ export default function EquipmentAvailability() {
         )}
 
         {/* Check In / Check Out Modal (via card tap) */}
-        <Modal visible={modalVisible} transparent animationType="slide">
+        <Modal visible={LIVE_AVAILABILITY_ENABLED && modalVisible} transparent animationType="slide">
           <View style={styles.modalOverlay}>
             <View style={styles.modalContainer}>
               <Text style={styles.modalTitle}>{selected?.id}</Text>

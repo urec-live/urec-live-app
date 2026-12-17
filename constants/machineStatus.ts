@@ -11,3 +11,9 @@ export const OUT_OF_ORDER_ICON: IconName = "wrench";
 export function isOutOfOrder(status: string | null | undefined): boolean {
   return status?.trim().toLowerCase() === OUT_OF_ORDER_STATUS.toLowerCase();
 }
+
+export const LIVE_AVAILABILITY_ENABLED = false;
+
+export function equipmentMapColor(status: string): string {
+  return isOutOfOrder(status) ? OUT_OF_ORDER_COLOR : "#57718B";
+}

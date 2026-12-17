@@ -13,7 +13,7 @@ import Mapbox, {
 } from "@rnmapbox/maps";
 import React, { useMemo } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
-import { markerColor } from "@/components/EquipmentMarker";
+import { equipmentMapColor } from "@/constants/machineStatus";
 import {
   INDOOR_FLOORS,
   INDOOR_GEOJSON,
@@ -87,7 +87,7 @@ export default function IndoorMap(p: Props) {
         const properties = {
           id: machine.id,
           floor_id: floorId,
-          color: markerColor(machine.status),
+          color: equipmentMapColor(machine.status),
           dim:
             !!p.matchingEquipmentIds && !p.matchingEquipmentIds.has(machine.id),
           selected: machine.id === p.highlightedEquipmentId,

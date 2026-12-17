@@ -107,7 +107,8 @@ export default function ProfileSettings() {
   }
 
   return (
-    <ProfilePage title="Settings" subtitle="Make the app work for you." back>
+    <ProfilePage title="Settings" subtitle="Make the app work for you." back
+      onBack={() => router.dismissTo("/profile")}>
       <ProfileGroup title="Training">
         <ProfileRow icon="home-outline" title="My gym" description={gym?.name ?? "Independent training · Optional"}
           onPress={() => router.push("/settings/gym")} />

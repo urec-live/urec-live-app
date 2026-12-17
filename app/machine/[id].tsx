@@ -165,7 +165,7 @@ export default function MachineDetails() {
         )}
       </View>
 
-      {statusLower === "in use" && (
+      {machine.heldByMe && (statusLower === "in use" || statusLower === "in_use") && (
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="End session"

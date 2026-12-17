@@ -91,7 +91,7 @@
     },
     {
       "kind": "p",
-      "text": "The QR scanner requests camera permission to read equipment codes. The scanner reads codes on your device; its scanning flow does not upload camera photos or video. When you send a photo in chat, the app asks for camera permission to take one, or opens your device’s photo picker so you can choose one; only the photo you choose to send is uploaded. The app resizes it on your device, and our server removes embedded metadata, such as location and camera details, before storing it. You can revoke camera access in your device settings. The app stores session tokens and cached information on your device. Signing out clears account credentials and user-scoped cached resources. Deleting your account is a separate request."
+      "text": "When you send a photo in chat, the app asks for camera permission to take one, or opens your device’s photo picker so you can choose one; only the photo you choose to send is uploaded. The app resizes it on your device, and our server removes embedded metadata, such as location and camera details, before storing it. You can revoke camera access in your device settings. The app stores session tokens and cached information on your device. Signing out clears account credentials and user-scoped cached resources. Deleting your account is a separate request."
     },
     {
       "kind": "h2",
