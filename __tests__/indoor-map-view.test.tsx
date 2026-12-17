@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { render, screen } from "@testing-library/react-native";
 import React from "react";
+import { Dimensions } from "react-native";
 import IndoorMap from "@/components/equipment/IndoorMap";
-import { INDOOR_FLOORS } from "@/constants/indoorVenue";
+import { INDOOR_FLOORS, OPEN_CLASSES, squareAround, zoomToFit } from "@/constants/indoorVenue";
 
 // The real package is native ESM that Jest can't load; plain Views keep the props we check.
 jest.mock("@rnmapbox/maps", () => {
@@ -14,6 +15,7 @@ jest.mock("@rnmapbox/maps", () => {
     default: { setAccessToken: jest.fn(), setTelemetryEnabled: jest.fn() },
     MapView: el("map"),
     Camera: el("camera"),
+    CameraGestureObserver: el("gestures"),
     StyleImport: el("import"),
     ShapeSource: el("source"),
     FillLayer: el("layer"),
@@ -27,21 +29,51 @@ jest.mock("@rnmapbox/maps", () => {
 const camera = () => screen.getByTestId("camera").props;
 const bench = { id: 1, code: "M1", name: "Bench", status: "Available", exercise: "" };
 const placed = [{ machine: bench, floorId: "l1", at: [60, 10] as [number, number] }];
-const bounds = (id: string) => INDOOR_FLOORS.find((f) => f.id === id)!.bounds;
+const floor = (id: string) => INDOOR_FLOORS.find((f) => f.id === id)!;
+const bounds = (id: string) => floor(id).bounds;
+// A floor fit: the square around the floor, at the old north-up zoom, which is also as far out as it goes.
+const expectFloorView = (id: string) => {
+  const { view } = floor(id);
+  expect(camera().bounds).toBe(view.bounds);
+  expect(camera().minZoomLevel).toBe(zoomToFit(view.side, Dimensions.get("window").width - 32));
+};
 const map = () => screen.getByTestId("map").props;
+const shade = () => screen.getByTestId("layer:indoor-shade").props;
+// The screen's defaults; its top panel holds the 3D and Machines switches (equipment-tab.test.tsx).
+const base = {
+  placed,
+  floorId: "l1",
+  insets: { top: 100, bottom: 80 },
+  is3d: true,
+  showMachines: true,
+  onSelectEquipment: jest.fn(),
+};
 
-it("starts in 3D facing north, and the toggles switch to 2D and allow rotation", () => {
-  render(
-    <IndoorMap
-      placed={placed}
-      floorId="l1"
-      insets={{ top: 100, bottom: 80 }}
-      onSelectEquipment={jest.fn()}
-    />,
+it("starts facing the way members walk in, rotatable and kept on the building", () => {
+  render(<IndoorMap {...base} />);
+  expect(camera().defaultSettings).toEqual({ heading: 270 }); // north-up turned 90° clockwise
+  expect(camera().heading).toBeUndefined(); // later fits keep the member's rotation
+  // Mapbox keeps the whole (flat, north-up) screen inside maxBounds; the building's own outline forced
+  // a close-up. A square as tall as the screen at the opening zoom, plus a tenth, holds the opening view.
+  const { width, height } = Dimensions.get("window");
+  const { view } = floor("l1");
+  expect(camera().maxBounds).toEqual(
+    squareAround(view.centre, (1.1 * Math.max(width, height) * view.side) / (width - 32)),
   );
-  expect(camera()).toMatchObject({ pitch: 50, heading: 0 });
-  expect(map()).toMatchObject({ pitchEnabled: true, rotateEnabled: false });
-  expect(screen.getByTestId("layer:indoor-walls")).toBeTruthy();
+  expectFloorView("l1"); // opens at the old north-up zoom, and can't zoom out past it
+  expect(map().rotateEnabled).not.toBe(false); // rnmapbox's default is on
+  expect(screen.queryByRole("switch")).toBeNull(); // the switches live in the top panel now
+});
+
+it("draws 3D with shaded rooms and boxes, and 2D flat with dots", () => {
+  render(<IndoorMap {...base} />);
+  expect(camera().pitch).toBe(50);
+  expect(map().pitchEnabled).toBe(true);
+  // Closed rooms are shaded instead of walled in; open floor (Fitness, courts...) isn't.
+  expect(screen.queryByTestId("layer:indoor-walls")).toBeNull();
+  expect(shade().style.fillOpacity).toBeGreaterThan(0);
+  expect(shade().filter).toContainEqual(["match", ["get", "class"], OPEN_CLASSES, false, true]);
+  expect(OPEN_CLASSES).toContain("strength");
   expect(screen.getByTestId("layer:equipment-boxes")).toBeTruthy();
   expect(screen.getByTestId("layer:equipment-boxes-dim")).toBeTruthy();
   // These sit in a fragment, which ShapeSource doesn't hand its id to; without it they draw nothing.
@@ -49,62 +81,153 @@ it("starts in 3D facing north, and the toggles switch to 2D and allow rotation",
     expect(screen.getByTestId(`layer:${id}`).props.sourceID).toBe("equipment");
   expect(screen.queryByTestId("layer:equipment-dots")).toBeNull();
 
-  fireEvent.press(screen.getByRole("switch", { name: "3D view", checked: true }));
+  screen.rerender(<IndoorMap {...base} is3d={false} />);
   expect(camera().pitch).toBe(0);
   expect(map().pitchEnabled).toBe(false);
-  expect(screen.queryByTestId("layer:indoor-walls")).toBeNull();
+  expect(shade().style.fillOpacity).toBe(0); // 2D looks as before
   expect(screen.queryByTestId("layer:equipment-boxes")).toBeNull();
   expect(screen.getByTestId("layer:equipment-dots")).toBeTruthy();
-
-  fireEvent.press(screen.getByRole("switch", { name: "Rotate map", checked: false }));
-  expect(camera().heading).toBeUndefined(); // keeps the member's rotation on later fits
-  expect(map().rotateEnabled).toBe(true);
-  screen.getByRole("switch", { name: "Rotate map", checked: true });
-
-  fireEvent.press(screen.getByRole("switch", { name: "Rotate map" }));
-  expect(camera().heading).toBe(0); // back to north
-  expect(map().rotateEnabled).toBe(false);
+  expect(camera().heading).toBeUndefined(); // 2D keeps the rotation too
 });
 
 it("hides and shows the machines, in 3D and in 2D", () => {
-  render(
-    <IndoorMap
-      placed={placed}
-      floorId="l1"
-      insets={{ top: 100, bottom: 80 }}
-      onSelectEquipment={jest.fn()}
-    />,
-  );
-  const machinesToggle = () => screen.getByRole("switch", { name: "Show machines" });
-  expect(machinesToggle().props.accessibilityState.checked).toBe(true);
-
-  fireEvent.press(machinesToggle());
+  render(<IndoorMap {...base} showMachines={false} />);
   expect(screen.queryByTestId("source:equipment")).toBeNull();
   expect(screen.queryByTestId("layer:equipment-boxes")).toBeNull();
-  expect(screen.getByTestId("layer:indoor-walls")).toBeTruthy(); // only the machines go
-  fireEvent.press(screen.getByRole("switch", { name: "3D view" }));
+  expect(shade().style.fillOpacity).toBeGreaterThan(0); // only the machines go
+  screen.rerender(<IndoorMap {...base} showMachines={false} is3d={false} />);
   expect(screen.queryByTestId("layer:equipment-dots")).toBeNull();
 
-  fireEvent.press(machinesToggle());
-  expect(machinesToggle().props.accessibilityState.checked).toBe(true);
+  screen.rerender(<IndoorMap {...base} is3d={false} />);
   expect(screen.getByTestId("layer:equipment-dots")).toBeTruthy();
 });
 
 it("fits the shown floor and filters every layer to it", () => {
-  const props = { placed, insets: { top: 100, bottom: 80 }, onSelectEquipment: jest.fn() };
-  render(<IndoorMap {...props} floorId="l1" />);
-  expect(camera().bounds).toBe(bounds("l1"));
-  screen.rerender(<IndoorMap {...props} floorId="l4" />);
-  expect(camera().bounds).toBe(bounds("l4"));
+  render(<IndoorMap {...base} />);
+  expectFloorView("l1");
+  const l1 = camera().bounds;
+  const l1Limit = camera().maxBounds;
+  screen.rerender(<IndoorMap {...base} insets={{ top: 100, bottom: 80 }} />);
+  // Same objects on every render, or live updates would move the map.
+  expect(camera().bounds).toBe(l1);
+  expect(camera().maxBounds).toBe(l1Limit);
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  expectFloorView("l4");
   expect(JSON.stringify(screen.getByTestId("layer:indoor-rooms").props.filter)).toContain('"l4"');
-  expect(JSON.stringify(screen.getByTestId("layer:indoor-walls").props.filter)).toContain('"l4"');
+  expect(JSON.stringify(shade().filter)).toContain('"l4"');
   expect(JSON.stringify(screen.getByTestId("layer:equipment-boxes").props.filter)).toContain('"l4"');
+  const l4Zoom = camera().minZoomLevel;
+  screen.rerender(<IndoorMap {...base} floorId="l5" />);
+  expect(camera().minZoomLevel).toBeGreaterThan(l4Zoom); // the smaller floor opens closer
+});
+
+// A camera change as CameraGestureObserver reports it: user interaction is a gesture or the fling
+// or double-tap zoom animation it started; anything else is the app's own camera moves.
+const change = (center: number[], zoom: number, isUserInteraction: boolean) =>
+  screen.getByTestId("gestures").props.onCameraChanged({
+    nativeEvent: {
+      properties: { center, zoom, heading: 200, pitch: 50, bounds: { ne: center, sw: center }, isUserInteraction },
+      gestures: { isGestureActive: isUserInteraction },
+      timestamp: 0,
+    },
+  });
+const pinch = (center: number[], zoom: number) => change(center, zoom, true);
+const fit = (center: number[], zoom: number) => change(center, zoom, false);
+const rest = () => map().onMapIdle({});
+const expectBackAt = (center: number[], zoom: number) => {
+  expect(camera().centerCoordinate).toEqual(center);
+  expect(camera().zoomLevel).toBe(zoom);
+  expect(camera().bounds).toBeUndefined();
+  // No padding: on Android a padded centre stop would stay on the map and double the next fit's insets.
+  expect(camera().padding).toBeUndefined();
+  expect(camera().heading).toBeUndefined(); // rotation stays as the member left it
+};
+
+it("returns to where the member left each floor", () => {
+  render(<IndoorMap {...base} />);
+  pinch([-80.4231, 37.2182], 19.2);
+  pinch([-80.4232, 37.2183], 19.6); // the fling or zoom animation that follows counts too
+  rest();
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  expectFloorView("l4"); // never moved here: opens fitted
+  screen.rerender(<IndoorMap {...base} floorId="l1" />);
+  expectBackAt([-80.4232, 37.2183], 19.6);
+  expect(camera().pitch).toBe(50);
+  expect(camera().minZoomLevel).toBe(zoomToFit(floor("l1").view.side, Dimensions.get("window").width - 32));
+
+  // Moving again updates it; 3D off keeps the spot and only flattens it.
+  pinch([-80.4229, 37.2181], 20.1);
+  rest();
+  screen.rerender(<IndoorMap {...base} is3d={false} />);
+  expectBackAt([-80.4229, 37.2181], 20.1);
+  expect(camera().pitch).toBe(0);
+  // A panel sliding doesn't move a restored view: the same stop, so nothing is re-applied.
+  const center = camera().centerCoordinate;
+  screen.rerender(<IndoorMap {...base} is3d={false} insets={{ top: 0, bottom: 80 }} />);
+  expect(camera().centerCoordinate).toBe(center);
+
+  // Each floor keeps its own.
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  pinch([-80.4235, 37.2186], 18.9);
+  rest();
+  screen.rerender(<IndoorMap {...base} floorId="l1" />);
+  expectBackAt([-80.4229, 37.2181], 20.1);
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  expectBackAt([-80.4235, 37.2186], 18.9);
+});
+
+it("remembers only the member's own moves, on the floor they made them", () => {
+  render(<IndoorMap {...base} />);
+  // The opening fit and its animation aren't the member's doing.
+  fit([-80.4231, 37.2182], 18);
+  rest();
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  screen.rerender(<IndoorMap {...base} floorId="l1" />);
+  expectFloorView("l1");
+
+  // A fling on Level 1, with Level 4 tapped while it still glides: the frames already on their way
+  // belong to Level 1, and Level 4's own fit doesn't count.
+  pinch([-80.4231, 37.2182], 19.4);
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  pinch([-80.4233, 37.2184], 19.4);
+  fit([-80.4235, 37.2186], 17.8);
+  rest();
+  screen.rerender(<IndoorMap {...base} floorId="l5" />);
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  expectFloorView("l4");
+  screen.rerender(<IndoorMap {...base} floorId="l1" />);
+  expectBackAt([-80.4233, 37.2184], 19.4);
+});
+
+it("starts a new gesture on the floor it's on, once the map has come to rest", () => {
+  render(<IndoorMap {...base} />);
+  pinch([-80.4231, 37.2182], 19.4); // the last frame of a gesture is still user interaction
+  rest();
+  // Level 4 opens on the same square as Level 1, so the switch may not move the camera at all.
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  pinch([-80.4235, 37.2186], 18.6);
+  screen.rerender(<IndoorMap {...base} floorId="l1" />);
+  expectBackAt([-80.4231, 37.2182], 19.4);
+  screen.rerender(<IndoorMap {...base} floorId="l4" />);
+  expectBackAt([-80.4235, 37.2186], 18.6);
+});
+
+it("focuses a selection over a saved view, and goes back to it after", () => {
+  render(<IndoorMap {...base} />);
+  pinch([-80.4231, 37.2182], 19.4);
+  screen.rerender(<IndoorMap {...base} highlightedEquipmentId={1} />);
+  expect(camera().bounds).toBeDefined(); // the close focus on the bench, a padded fit as before
+  expect(camera().padding).toEqual({ paddingTop: 116, paddingBottom: 96, paddingLeft: 16, paddingRight: 16 });
+  expect(camera().centerCoordinate).toBeUndefined();
+  screen.rerender(<IndoorMap {...base} />);
+  expectBackAt([-80.4231, 37.2182], 19.4);
 });
 
 it("focuses a selected machine only on its own floor", () => {
-  const props = { placed, insets: { top: 100, bottom: 80 }, onSelectEquipment: jest.fn() };
-  render(<IndoorMap {...props} floorId="l1" highlightedEquipmentId={1} />);
-  expect(camera().bounds).not.toBe(bounds("l1")); // zoomed in on the bench
-  screen.rerender(<IndoorMap {...props} floorId="l5" highlightedEquipmentId={1} />);
-  expect(camera().bounds).toBe(bounds("l5"));
+  render(<IndoorMap {...base} highlightedEquipmentId={1} />);
+  const span = (b: { sw: number[]; ne: number[] }) => b.ne[0] - b.sw[0];
+  expect(span(camera().bounds)).toBeLessThan(span(bounds("l1")) / 2); // zoomed in on the bench
+  expect(camera().minZoomLevel).toBe(zoomToFit(floor("l1").view.side, Dimensions.get("window").width - 32));
+  screen.rerender(<IndoorMap {...base} floorId="l5" highlightedEquipmentId={1} />);
+  expectFloorView("l5");
 });

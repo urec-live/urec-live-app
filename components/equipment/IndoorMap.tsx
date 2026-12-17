@@ -1,5 +1,6 @@
 import Mapbox, {
   Camera,
+  CameraGestureObserver,
   CircleLayer,
   CircleLayerStyle,
   FillExtrusionLayer,
@@ -11,17 +12,18 @@ import Mapbox, {
   StyleImport,
   SymbolLayer,
 } from "@rnmapbox/maps";
-import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useMemo, useRef } from "react";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { equipmentMapColor } from "@/constants/machineStatus";
 import {
   INDOOR_FLOORS,
   INDOOR_GEOJSON,
-  INDOOR_WALLS,
+  LEVEL_1,
+  OPEN_CLASSES,
   polygon,
+  squareAround,
   toLngLat,
-  VENUE_BOUNDS,
-  WALL_H,
+  zoomToFit,
 } from "@/constants/indoorVenue";
 import type { MachineDto } from "@/services/machineAPI";
 import { areaColors, ViewInsets } from "@/utils/equipmentMap";
@@ -39,11 +41,11 @@ const EDGE = 16;
 const PITCH_3D = 50;
 const ALL_ZOOMS = { minZoomLevel: 0, maxZoomLevel: 24 }; // rnmapbox types make these required on FillExtrusionLayer
 const FOCUS_M = 12; // metres shown around a selected machine
-const MARGIN = 0.003; // degrees of panning room around the building
-const MAX_BOUNDS = {
-  ne: [VENUE_BOUNDS.ne[0] + MARGIN, VENUE_BOUNDS.ne[1] + MARGIN],
-  sw: [VENUE_BOUNDS.sw[0] - MARGIN, VENUE_BOUNDS.sw[1] - MARGIN],
-};
+// Members face west walking in, so the map starts turned 90° clockwise from north-up.
+// Set once: later fits keep whatever rotation the member gave it.
+const START = { heading: 270 };
+/** Where the member left a floor's view: its centre and zoom (rotation isn't kept per floor). */
+type Spot = { center: number[]; zoom: number };
 const ROOM_COLOR = [
   "match",
   ["get", "class"],
@@ -69,15 +71,17 @@ interface Props {
   placed: Placed[];
   floorId: string;
   insets: ViewInsets;
+  /** Tilted view with shaded rooms and machine boxes; off is the flat map with dots. */
+  is3d: boolean;
+  /** Off hides every machine to show the bare floor. */
+  showMachines: boolean;
   matchingEquipmentIds?: Set<number>;
   highlightedEquipmentId?: number | null;
   onSelectEquipment: (machine: MachineDto) => void;
 }
 
 export default function IndoorMap(p: Props) {
-  const [is3d, setIs3d] = useState(true);
-  const [rotate, setRotate] = useState(false);
-  const [showMachines, setShowMachines] = useState(true);
+  const { is3d, showMachines } = p;
   const equipment = useMemo<GeoJSON.FeatureCollection>(
     () => ({
       type: "FeatureCollection",
@@ -104,14 +108,22 @@ export default function IndoorMap(p: Props) {
     [p.placed, p.matchingEquipmentIds, p.highlightedEquipmentId],
   );
   // Camera props are compared by identity, so keep them stable across live status updates.
-  // Focus is a bounds fit too: on Android a bounds fit keeps the map's current padding and adds its
-  // own, so a padded centre/zoom stop in between would double the insets on the next fit.
   // Only a machine on the shown floor: a re-layout can move the selection to another floor.
   const [sx, sy] = p.placed.find(
     (e) => e.machine.id === p.highlightedEquipmentId && e.floorId === p.floorId,
   )?.at ?? [undefined, undefined];
-  const floorBounds =
-    INDOOR_FLOORS.find((f) => f.id === p.floorId)?.bounds ?? VENUE_BOUNDS;
+  const { view } = INDOOR_FLOORS.find((f) => f.id === p.floorId) ?? LEVEL_1;
+  const { width, height } = useWindowDimensions();
+  // A floor opens at the old north-up zoom (its longer side across the screen), and that's as far
+  // out as members can zoom on it.
+  const minZoom = zoomToFit(view.side, width - 2 * EDGE);
+  // Mapbox keeps the whole screen inside maxBounds, measured as if the map were flat and north-up.
+  // A square as tall as the screen at the opening zoom (plus a tenth) holds the opening view at any
+  // rotation, and zooming all the way out always comes back to it, so members can't wander off.
+  const limit = useMemo(
+    () => squareAround(view.centre, (1.1 * Math.max(width, height) * view.side) / (width - 2 * EDGE)),
+    [view, width, height],
+  );
   const focus = useMemo(
     () =>
       sx === undefined || sy === undefined
@@ -132,212 +144,192 @@ export default function IndoorMap(p: Props) {
     }),
     [top, bottom],
   );
+  // Each floor's view as the member's own pans, pinches and double taps left it (fits and focus
+  // don't count), so coming back to a floor shows what they were looking at; a floor they never
+  // moved opens fitted. Saving doesn't re-render: the stop reads it when the floor, focus, 3D or
+  // the insets change.
+  const left = useRef<Record<string, Spot>>({});
+  // The floor a gesture started on, until the map is at rest: a fling still gliding when a floor
+  // button is tapped belongs to the floor it started on.
+  const moving = useRef<string | null>(null);
+  // The restored stop has no padding: on Android a bounds fit keeps the map's current padding and
+  // adds its own, so a padded centre stop would double the insets on the next fit. The saved centre
+  // was measured with the map's own padding, so it lands where it was.
+  const stop = useMemo(() => {
+    const pitch = is3d ? PITCH_3D : 0;
+    if (focus) return { bounds: focus, padding, pitch };
+    const back = left.current[p.floorId];
+    return back
+      ? { centerCoordinate: back.center, zoomLevel: back.zoom, pitch }
+      : { bounds: view.bounds, padding, pitch };
+  }, [focus, padding, p.floorId, view.bounds, is3d]);
   const onFloor = ["==", ["get", "floor_id"], p.floorId] as const;
   const rooms = ["all", ["==", ["get", "type"], "room"], onFloor] as const;
+  const closedRooms = [
+    "all",
+    rooms,
+    ["match", ["get", "class"], OPEN_CLASSES, false, true],
+  ] as const;
   const floor = ["==", ["get", "id"], p.floorId] as const;
   const points = ["all", onFloor, ["==", ["geometry-type"], "Point"]] as const;
   const boxes = ["all", onFloor, ["==", ["geometry-type"], "Polygon"]] as const;
-  const toggles = [
-    ["3D view", "3D", is3d, setIs3d],
-    ["Rotate map", "Rotate", rotate, setRotate],
-    ["Show machines", "Machines", showMachines, setShowMachines],
-  ] as const;
   return (
-    <>
-      <MapView
-        style={StyleSheet.absoluteFill}
-        styleURL="mapbox://styles/mapbox/standard"
-        pitchEnabled={is3d}
-        rotateEnabled={rotate}
-        scaleBarEnabled={false}
-        logoPosition={{ bottom: bottom + 8, left: 8 }}
-        attributionPosition={{ bottom: bottom + 8, right: 8 }}
-      >
-        <StyleImport
-          id="basemap"
-          existing
-          config={{ show3dObjects: false, showPointOfInterestLabels: false }}
+    <MapView
+      style={StyleSheet.absoluteFill}
+      styleURL="mapbox://styles/mapbox/standard"
+      pitchEnabled={is3d}
+      scaleBarEnabled={false}
+      logoPosition={{ bottom: bottom + 8, left: 8 }}
+      attributionPosition={{ bottom: bottom + 8, right: 8 }}
+      onMapIdle={() => {
+        moving.current = null;
+      }}
+    >
+      <StyleImport
+        id="basemap"
+        existing
+        config={{ show3dObjects: false, showPointOfInterestLabels: false }}
+      />
+      {/* User interaction covers a gesture and the fling or zoom animation it starts (Android's
+          double-tap zoom isn't a gesture to MapView's own camera events). */}
+      <CameraGestureObserver
+        onCameraChanged={({ nativeEvent: { properties } }) => {
+          if (!properties.isUserInteraction) {
+            moving.current = null;
+            return;
+          }
+          moving.current ??= p.floorId;
+          left.current[moving.current] = { center: properties.center, zoom: properties.zoom };
+        }}
+      />
+      <Camera
+        {...stop}
+        defaultSettings={START}
+        animationDuration={500}
+        minZoomLevel={minZoom}
+        maxZoomLevel={22}
+        maxBounds={limit}
+      />
+      <ShapeSource id="indoor" shape={INDOOR_GEOJSON}>
+        <FillLayer
+          id="indoor-floor"
+          filter={floor}
+          style={{ fillColor: "#F7F8F7" }}
         />
-        <Camera
-          bounds={focus ?? floorBounds}
-          padding={padding}
-          pitch={is3d ? PITCH_3D : 0}
-          // Unset keeps the member's rotation on every fit; turning rotation off turns the map back north.
-          heading={rotate ? undefined : 0}
-          animationDuration={500}
-          minZoomLevel={16}
-          maxZoomLevel={22}
-          maxBounds={MAX_BOUNDS}
+        <FillLayer
+          id="indoor-rooms"
+          filter={rooms}
+          style={{ fillColor: ROOM_COLOR }}
         />
-        <ShapeSource id="indoor" shape={INDOOR_GEOJSON}>
-          <FillLayer
-            id="indoor-floor"
-            filter={floor}
-            style={{ fillColor: "#F7F8F7" }}
-          />
-          <FillLayer
-            id="indoor-rooms"
-            filter={rooms}
-            style={{ fillColor: ROOM_COLOR }}
-          />
-          <LineLayer
-            id="indoor-outlines"
-            filter={["any", floor, rooms] as const}
-            style={{ lineColor: "#B8C4BD", lineWidth: 1 }}
-          />
-          <SymbolLayer
-            id="indoor-labels"
-            filter={rooms}
-            minZoomLevel={17}
-            style={{
-              textField: ["get", "name"] as const,
-              textSize: 12,
-              textColor: "#4F6158",
-              textHaloColor: "#FFFFFF",
-              textHaloWidth: 1,
-              symbolZOffset: is3d ? WALL_H + 0.3 : 0,
-            }}
-          />
-        </ShapeSource>
-        {is3d && (
-          <ShapeSource id="indoor-walls" shape={INDOOR_WALLS}>
-            <FillExtrusionLayer
-              {...ALL_ZOOMS}
-              id="indoor-walls"
-              filter={onFloor}
-              style={{
-                fillExtrusionColor: "#C9D2CC",
-                fillExtrusionHeight: WALL_H,
-                fillExtrusionBase: 0,
-                fillExtrusionOpacity: 0.85,
-                fillExtrusionAmbientOcclusionIntensity: 0.3,
-              }}
-            />
-          </ShapeSource>
-        )}
-        {showMachines && (
-          <ShapeSource
-            id="equipment"
-            shape={equipment}
-            onPress={(e) => {
-              const id = e.features[0]?.properties?.id;
-              const machine = p.placed.find((e) => e.machine.id === id)?.machine;
-              if (machine) p.onSelectEquipment(machine);
-            }}
-          >
-            {is3d ? (
-              <>
-                {/* ShapeSource only hands its id to direct children, so layers in this fragment name it.
-                    fill-extrusion opacity can't vary per feature, so faded boxes need their own layer. */}
-                {([false, true] as const).map((dim) => (
-                  <FillExtrusionLayer
-                    {...ALL_ZOOMS}
-                    key={String(dim)}
-                    id={dim ? "equipment-boxes-dim" : "equipment-boxes"}
-                    sourceID="equipment"
-                    filter={
-                      ["all", boxes, ["==", ["get", "dim"], dim]] as const
-                    }
-                    style={{
-                      fillExtrusionColor: ["get", "color"] as const,
-                      fillExtrusionHeight: [
-                        "case",
-                        ["==", ["get", "selected"], true],
-                        1.8,
-                        1,
-                      ] as const,
-                      fillExtrusionHeightTransition: {
-                        duration: 300,
-                        delay: 0,
-                      },
-                      fillExtrusionOpacity: dim ? 0.3 : 1,
-                    }}
-                  />
-                ))}
-                <CircleLayer
-                  id="equipment-selected"
+        {/* Closed rooms are shaded in 3D instead of walled in: walls cluttered the tilted view.
+            Opacity, not unmounting, so the layer keeps its place under the outlines. */}
+        <FillLayer
+          id="indoor-shade"
+          filter={closedRooms}
+          style={{ fillColor: "#16382A", fillOpacity: is3d ? 0.12 : 0 }}
+        />
+        <LineLayer
+          id="indoor-outlines"
+          filter={["any", floor, rooms] as const}
+          style={{ lineColor: "#B8C4BD", lineWidth: 1 }}
+        />
+        <SymbolLayer
+          id="indoor-labels"
+          filter={rooms}
+          minZoomLevel={17}
+          style={{
+            textField: ["get", "name"] as const,
+            textSize: 12,
+            textColor: "#4F6158",
+            textHaloColor: "#FFFFFF",
+            textHaloWidth: 1,
+          }}
+        />
+      </ShapeSource>
+      {showMachines && (
+        <ShapeSource
+          id="equipment"
+          shape={equipment}
+          onPress={(e) => {
+            const id = e.features[0]?.properties?.id;
+            const machine = p.placed.find((e) => e.machine.id === id)?.machine;
+            if (machine) p.onSelectEquipment(machine);
+          }}
+        >
+          {is3d ? (
+            <>
+              {/* ShapeSource only hands its id to direct children, so layers in this fragment name it.
+                  fill-extrusion opacity can't vary per feature, so faded boxes need their own layer. */}
+              {([false, true] as const).map((dim) => (
+                <FillExtrusionLayer
+                  {...ALL_ZOOMS}
+                  key={String(dim)}
+                  id={dim ? "equipment-boxes-dim" : "equipment-boxes"}
                   sourceID="equipment"
                   filter={
-                    ["all", points, ["==", ["get", "selected"], true]] as const
+                    ["all", boxes, ["==", ["get", "dim"], dim]] as const
                   }
                   style={{
-                    circlePitchAlignment: "map",
-                    circleColor: "transparent",
-                    circleRadius: DOT_RADIUS,
-                    circleStrokeColor: "#16382A",
-                    circleStrokeWidth: 3,
+                    fillExtrusionColor: ["get", "color"] as const,
+                    fillExtrusionHeight: [
+                      "case",
+                      ["==", ["get", "selected"], true],
+                      1.8,
+                      1,
+                    ] as const,
+                    fillExtrusionHeightTransition: {
+                      duration: 300,
+                      delay: 0,
+                    },
+                    fillExtrusionOpacity: dim ? 0.3 : 1,
                   }}
                 />
-              </>
-            ) : (
+              ))}
               <CircleLayer
-                id="equipment-dots"
-                filter={points}
+                id="equipment-selected"
+                sourceID="equipment"
+                filter={
+                  ["all", points, ["==", ["get", "selected"], true]] as const
+                }
                 style={{
-                  circleColor: ["get", "color"] as const,
+                  circlePitchAlignment: "map",
+                  circleColor: "transparent",
                   circleRadius: DOT_RADIUS,
-                  circleOpacity: [
-                    "case",
-                    ["==", ["get", "dim"], true],
-                    0.25,
-                    1,
-                  ] as const,
-                  circleStrokeColor: [
-                    "case",
-                    ["==", ["get", "selected"], true],
-                    "#16382A",
-                    "#FFFFFF",
-                  ] as const,
-                  circleStrokeWidth: [
-                    "case",
-                    ["==", ["get", "selected"], true],
-                    3,
-                    1,
-                  ] as const,
+                  circleStrokeColor: "#16382A",
+                  circleStrokeWidth: 3,
                 }}
               />
-            )}
-          </ShapeSource>
-        )}
-      </MapView>
-      <View style={[s.toggles, { top: top + 12 }]}>
-        {toggles.map(([label, text, on, set]) => (
-          <Pressable
-            key={label}
-            accessibilityRole="switch"
-            accessibilityLabel={label}
-            accessibilityState={{ checked: on }}
-            onPress={() => set(!on)}
-            style={[s.toggle, on && s.toggleOn]}
-          >
-            <Text style={[s.toggleText, on && s.toggleTextOn]}>{text}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </>
+            </>
+          ) : (
+            <CircleLayer
+              id="equipment-dots"
+              filter={points}
+              style={{
+                circleColor: ["get", "color"] as const,
+                circleRadius: DOT_RADIUS,
+                circleOpacity: [
+                  "case",
+                  ["==", ["get", "dim"], true],
+                  0.25,
+                  1,
+                ] as const,
+                circleStrokeColor: [
+                  "case",
+                  ["==", ["get", "selected"], true],
+                  "#16382A",
+                  "#FFFFFF",
+                ] as const,
+                circleStrokeWidth: [
+                  "case",
+                  ["==", ["get", "selected"], true],
+                  3,
+                  1,
+                ] as const,
+              }}
+            />
+          )}
+        </ShapeSource>
+      )}
+    </MapView>
   );
 }
-
-// Same look as the SVG map's zoom buttons (MapViewport).
-const s = StyleSheet.create({
-  toggles: {
-    position: "absolute",
-    right: 12,
-    gap: 4,
-    backgroundColor: "white",
-    padding: 4,
-    borderRadius: 10,
-  },
-  toggle: {
-    minWidth: 44,
-    height: 44,
-    paddingHorizontal: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#F0F5F2",
-    borderRadius: 6,
-  },
-  toggleOn: { backgroundColor: "#216C50" },
-  toggleText: { color: "#216C50", fontWeight: "700" },
-  toggleTextOn: { color: "white" },
-});
