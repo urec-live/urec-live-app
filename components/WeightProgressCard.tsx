@@ -115,7 +115,7 @@ export default function WeightProgressCard({ username, hideTitle = false }: {
       )}
       <View style={styles.footer}>
         {data && <WeighInForm username={username} unit={unit} onSaved={() => setSelectedDate(null)} />}
-        <Text style={styles.footnote}>One entry per day · History stays on this device</Text>
+        <Text style={styles.footnote}>One entry per day · Synced to your account</Text>
       </View>
     </View>
   );
