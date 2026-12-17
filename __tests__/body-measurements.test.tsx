@@ -1,3 +1,4 @@
+import { mockMeasurementRequests } from "@/__mocks__/measurementRequests";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -6,9 +7,13 @@ import { readMeasurements, saveMeasurements } from "@/services/bodyMeasurements"
 import { clearCache } from "@/services/resourceCache";
 import { summarizeWeek } from "@/utils/historyCalendar";
 
+jest.mock("@/services/authAPI", () => ({ __esModule: true, default: { get: jest.fn(), put: jest.fn() } }));
+jest.mock("expo-router", () => ({ useFocusEffect: jest.fn() }));
+
+let requests: ReturnType<typeof mockMeasurementRequests>;
 jest.mock("@react-native-async-storage/async-storage", () => jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"));
 
-beforeEach(async () => { await clearCache(); await AsyncStorage.clear(); jest.clearAllMocks(); });
+beforeEach(async () => { await clearCache(); await AsyncStorage.clear(); jest.clearAllMocks(); requests = mockMeasurementRequests(); });
 
 it("saves optional measurements, restores them after remount, and keeps accounts separate", async () => {
   const view = render(<BodyMeasurementsCard username="sam" />);
@@ -50,7 +55,7 @@ it("rejects invalid entries, preserves drafts on failed saves, retries and clear
   fireEvent.press(screen.getByText("Save measurements"));
   await screen.findByText(/Enter a weight between/);
   fireEvent.changeText(input, "85");
-  (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+  requests.put.mockRejectedValueOnce(new Error("offline"));
   fireEvent.press(screen.getByText("Save measurements"));
   await screen.findByText(/Couldn’t save your measurements/);
   expect(screen.getByLabelText("Weight (kg)").props.value).toBe("85");
@@ -62,7 +67,19 @@ it("rejects invalid entries, preserves drafts on failed saves, retries and clear
 });
 
 it("doesn't publish a failed save into the shared calorie data", async () => {
-  (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
-  await expect(saveMeasurements("sam", { weightKg: 80, heightCm: 180 })).rejects.toThrow("disk");
+  requests.put.mockRejectedValueOnce(new Error("offline"));
+  await expect(saveMeasurements("sam", { weightKg: 80, heightCm: 180 })).rejects.toThrow("offline");
   expect(await readMeasurements("sam")).toMatchObject({ weightKg: null, heightCm: null });
+});
+
+it("retains device data until the server accepts the import", async () => {
+  const key = "body-measurements:sam";
+  await AsyncStorage.setItem(key, JSON.stringify({ weightKg: 85, heightCm: 180 }));
+  requests.put.mockRejectedValueOnce(new Error("offline"));
+  await expect(readMeasurements("sam")).rejects.toThrow("offline");
+  expect(await AsyncStorage.getItem(key)).not.toBeNull();
+
+  expect(await readMeasurements("sam")).toEqual({ weightKg: 85, heightCm: 180, weightHistory: [] });
+  expect(await AsyncStorage.getItem(key)).toBeNull();
+  expect(await readMeasurements("sam")).toMatchObject({ weightKg: 85, heightCm: 180 });
 });
