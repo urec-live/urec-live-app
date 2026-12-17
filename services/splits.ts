@@ -1,5 +1,5 @@
 import type { Exercise } from "@/services/exerciseAPI";
-import type { DayPlanItemDto, WorkoutPlanRequest } from "@/services/planAPI";
+import type { WorkoutPlanRequest } from "@/services/planAPI";
 
 export type SplitId = "push-pull-legs" | "full-body" | "upper-lower" | "push-pull" | "bro-split" | "custom";
 
@@ -30,35 +30,68 @@ export function searchSplits(query: string): Split[] {
   return SPLITS.filter(split => [split.name, ...split.keywords].some(word => word.toLowerCase().includes(text)));
 }
 
-// The Push day of Push Pull Legs. `names` lists what the exercise may be called in the exercise list:
-// the team's catalog renamed a few (Chest Fly is "Dumbbell Fly" there), and older databases keep the old name.
-export const PUSH_DAY = [
-  { names: ["Decline Push Up"], sets: 3 },
-  { names: ["Bench Press"], sets: 3 },
-  { names: ["Chest Fly", "Dumbbell Fly"], sets: 2 },
-  { names: ["Machine Shoulder Press"], sets: 3 },
-  { names: ["Shoulder Press", "Dumbbell Shoulder Press"], sets: 3 },
-  { names: ["Cable Lateral Raise"], sets: 3 },
-  { names: ["Tricep Pushdown", "Triceps Pushdown"], sets: 3 },
-  { names: ["Tricep Dips", "Parallel Bar Dip"], sets: 2 },
-];
+type ExerciseSuggestion = string | { names: string[]; sets: number };
+type Workout = { label: string; exercises: ExerciseSuggestion[] };
 
-// Builds the weekly plan for Push Pull Legs with today's day as the Push day.
-// The plan needs each exercise's id from the exercise list, so a missing one stops it with its name.
-export function pushPullLegsPlan(catalog: Exercise[], dayOfWeek: number): WorkoutPlanRequest {
-  const items: DayPlanItemDto[] = [];
-  const missing: string[] = [];
-  PUSH_DAY.forEach((entry, index) => {
-    const wanted = entry.names.map(name => name.toLowerCase());
-    const matches = catalog.filter(exercise => wanted.includes(exercise.name.toLowerCase()));
-    // Prefer the team's exercise over one a member made with the same name
-    const exercise = matches.find(match => !match.custom) ?? matches[0];
-    if (!exercise) {
-      missing.push(entry.names[0]);
-      return;
-    }
-    items.push({ exerciseId: exercise.id, muscleGroup: exercise.muscleGroup, targetCount: 1, sortOrder: index, plannedSets: entry.sets });
-  });
-  if (missing.length) throw new Error(`Couldn't find ${missing.join(", ")} in the exercise list.`);
-  return { name: "Push Pull Legs", days: [{ dayOfWeek, label: "Push", items }] };
+const push: Workout = { label: "Push", exercises: ["Push Up", "Dumbbell Shoulder Press", "Triceps Pushdown"] };
+const pplPush: Workout = {
+  label: "Push",
+  exercises: [
+    "Decline Push Up",
+    "Bench Press",
+    { names: ["Dumbbell Fly", "Chest Fly"], sets: 2 },
+    "Machine Shoulder Press",
+    { names: ["Dumbbell Shoulder Press", "Shoulder Press"], sets: 3 },
+    "Cable Lateral Raise",
+    { names: ["Triceps Pushdown", "Tricep Pushdown"], sets: 3 },
+    { names: ["Parallel Bar Dip", "Tricep Dips"], sets: 2 },
+  ],
+};
+const pull: Workout = { label: "Pull", exercises: ["One Arm Dumbbell Row", "Lat Pulldown", "Dumbbell Curl"] };
+const legs: Workout = { label: "Legs", exercises: ["Goblet Squat", "Dumbbell Romanian Deadlift", "Bodyweight Calf Raise"] };
+const upper: Workout = { label: "Upper Body", exercises: ["Dumbbell Bench Press", "One Arm Dumbbell Row", "Dumbbell Shoulder Press"] };
+const full: Workout = { label: "Full Body", exercises: ["Goblet Squat", "Push Up", "One Arm Dumbbell Row", "Dumbbell Romanian Deadlift"] };
+const pushWithLegs: Workout = { label: "Push", exercises: ["Goblet Squat", ...push.exercises] };
+const pullWithLegs: Workout = { label: "Pull", exercises: ["Dumbbell Romanian Deadlift", ...pull.exercises] };
+
+// Only training days are stored. The editor shows the rest of the week as rest days.
+const weeks: Record<SplitId, Record<number, Workout>> = {
+  "push-pull-legs": { 1: pplPush, 3: pull, 5: legs },
+  "full-body": { 1: full, 3: full, 5: full },
+  "upper-lower": { 1: upper, 2: { ...legs, label: "Lower Body" }, 4: upper, 5: { ...legs, label: "Lower Body" } },
+  "push-pull": { 1: pushWithLegs, 2: pullWithLegs, 4: pushWithLegs, 5: pullWithLegs },
+  "bro-split": {
+    1: { label: "Chest", exercises: ["Dumbbell Bench Press", "Push Up"] },
+    2: { label: "Back", exercises: ["One Arm Dumbbell Row", "Lat Pulldown"] },
+    3: { label: "Shoulders", exercises: ["Dumbbell Shoulder Press", "Dumbbell Lateral Raise", "Bent Over Reverse Fly"] },
+    4: { label: "Arms", exercises: ["Dumbbell Curl", "Triceps Pushdown"] },
+    5: legs,
+  },
+  custom: {},
+};
+
+export function buildWeeklyDraft(split: Split, catalog: Exercise[]): WorkoutPlanRequest {
+  const standardExercises = new Map(
+    catalog.filter(exercise => !exercise.custom).map(exercise => [exercise.name.trim().toLowerCase(), exercise]),
+  );
+
+  return {
+    name: split.name,
+    days: Object.entries(weeks[split.id]).map(([day, workout]) => ({
+      dayOfWeek: Number(day),
+      label: workout.label,
+      items: workout.exercises.flatMap(suggestion => {
+        const names = typeof suggestion === "string" ? [suggestion] : suggestion.names;
+        const exercise = names.map(name => standardExercises.get(name.toLowerCase())).find(Boolean);
+        return exercise ? [{
+          exerciseId: exercise.id,
+          exerciseName: exercise.name,
+          equipmentType: exercise.equipmentType,
+          muscleGroup: exercise.muscleGroup,
+          targetCount: 1,
+          plannedSets: typeof suggestion === "string" ? 3 : suggestion.sets,
+        }] : [];
+      }),
+    })),
+  };
 }

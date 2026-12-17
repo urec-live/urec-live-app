@@ -9,6 +9,8 @@ export default function ProfileLayout() {
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: workoutColors.canvas } }}>
     <Stack.Protected guard={!!user}>
       <Stack.Screen name="settings" />
+      <Stack.Screen name="change-split" />
+      <Stack.Screen name="split-draft" />
       <Stack.Screen name="body-measurements" />
       <Stack.Screen name="weight-progress" />
     </Stack.Protected>

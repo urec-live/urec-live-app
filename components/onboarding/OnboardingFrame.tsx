@@ -2,12 +2,12 @@ import { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { workoutColors as c } from "@/components/workout/palette";
 
-export const ONBOARDING_STEPS = 4;
+export const ONBOARDING_STEPS = 6;
 
 // Shared layout for the onboarding pages: title, content, Next above Back, and page dots at the bottom.
 // Leave out onBack to hide Back; pass onSkip to show Skip at the top.
 export default function OnboardingFrame({ step, title, hint, children, nextLabel = "Next", nextDisabled, onNext, onBack, onSkip }: {
-  step: number;
+  step?: number;
   title: string;
   hint?: string;
   children: ReactNode;
@@ -25,7 +25,7 @@ export default function OnboardingFrame({ step, title, hint, children, nextLabel
             <Text style={styles.backText}>Skip</Text>
           </Pressable>
         ) : null}
-        <Text style={styles.step}>Step {step} of {ONBOARDING_STEPS}</Text>
+        {step != null && <Text style={styles.step}>Step {step} of {ONBOARDING_STEPS}</Text>}
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
         {hint ? <Text style={styles.hint}>{hint}</Text> : null}
         {children}
@@ -39,12 +39,12 @@ export default function OnboardingFrame({ step, title, hint, children, nextLabel
               <Text style={styles.backText}>Back</Text>
             </Pressable>
           ) : null}
-          <View accessible accessibilityLabel={`Page ${step} of ${ONBOARDING_STEPS}`} style={styles.dots}>
+          {step != null && <View accessible accessibilityLabel={`Page ${step} of ${ONBOARDING_STEPS}`} style={styles.dots}>
             {Array.from({ length: ONBOARDING_STEPS }, (_, index) => (
               <View key={index} testID={index + 1 === step ? "onboarding-dot-current" : "onboarding-dot"}
                 style={[styles.dot, index + 1 === step && styles.dotCurrent]} />
             ))}
-          </View>
+          </View>}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -52,11 +52,11 @@ export default function OnboardingFrame({ step, title, hint, children, nextLabel
 }
 
 // One tappable answer, with an optional line of detail and a small tag (like "Recommended")
-export function OnboardingOption({ label, selected, onPress, compact, detail, badge }: {
-  label: string; selected: boolean; onPress: () => void; compact?: boolean; detail?: string; badge?: string;
+export function OnboardingOption({ label, selected, onPress, compact, detail, badge, disabled }: {
+  label: string; selected: boolean; onPress: () => void; compact?: boolean; detail?: string; badge?: string; disabled?: boolean;
 }) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress}
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
       style={[compact ? styles.chip : styles.option, selected && styles.selected]}>
       <View style={styles.optionRow}>
         <Text style={styles.optionText}>{label}</Text>

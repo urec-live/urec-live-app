@@ -109,8 +109,10 @@ export default function ProfileSettings() {
   return (
     <ProfilePage title="Settings" subtitle="Make the app work for you." back>
       <ProfileGroup title="Training">
-        <ProfileRow icon="home-outline" title="My gym" description={gym?.name ?? "Independent training · Optional"}
+        <ProfileRow icon="home-outline" title="My gym" description={gym?.name ?? "Independent training · Optional"} separator
           onPress={() => router.push("/settings/gym")} />
+        <ProfileRow icon="calendar-sync" title="Change workout split" description="Preview and edit a new weekly plan"
+          onPress={() => router.push("/profile/change-split")} />
       </ProfileGroup>
       <ProfileGroup title="Privacy">
         <ProfileRow icon="shield-account-outline" title="Privacy policy" description="How UREC Live uses your information"

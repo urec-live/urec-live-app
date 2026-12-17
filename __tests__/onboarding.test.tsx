@@ -33,9 +33,9 @@ it("puts Next above Back and marks the current page dot", () => {
   const labels = screen.UNSAFE_root.findAll((node: { type: unknown; props: { children?: unknown } }) => typeof node.type === "string" && (node.props.children === "Next" || node.props.children === "Back"))
     .map((node: { props: { children?: unknown } }) => node.props.children);
   expect(labels).toEqual(["Next", "Back"]);
-  expect(screen.getAllByTestId(/onboarding-dot/)).toHaveLength(4);
+  expect(screen.getAllByTestId(/onboarding-dot/)).toHaveLength(6);
   expect(screen.getAllByTestId("onboarding-dot-current")).toHaveLength(1);
-  expect(screen.getByLabelText("Page 1 of 4")).toBeTruthy();
+  expect(screen.getByLabelText("Page 1 of 6")).toBeTruthy();
 });
 
 it("goals page needs a choice for Next and its Back returns to the sign-up form", () => {
@@ -53,7 +53,7 @@ it("goals page needs a choice for Next and its Back returns to the sign-up form"
 it("experience page carries the goal forward and goes back", () => {
   mockParams = { goal: "Lose weight" };
   render(<OnboardingExperience />);
-  expect(screen.getByLabelText("Page 2 of 4")).toBeTruthy();
+  expect(screen.getByLabelText("Page 2 of 6")).toBeTruthy();
   fireEvent.press(screen.getByRole("radio", { name: "Experienced" }));
   fireEvent.press(screen.getByText("Next"));
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/onboarding/about-you", params: { goal: "Lose weight", experience: "Experienced" } });
@@ -61,11 +61,11 @@ it("experience page carries the goal forward and goes back", () => {
   expect(mockRouter.back).toHaveBeenCalled();
 });
 
-it("about-you page creates the account on Finish, even with everything blank", async () => {
+it("about-you page creates the account on Next, even with everything blank", async () => {
   mockParams = { goal: "Lose weight", experience: "Experienced" };
   render(<OnboardingAboutYou />);
-  expect(screen.getByLabelText("Page 3 of 4")).toBeTruthy();
-  fireEvent.press(screen.getByText("Finish"));
+  expect(screen.getByLabelText("Page 3 of 6")).toBeTruthy();
+  fireEvent.press(screen.getByText("Next"));
   await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/onboarding/split"));
   expect(mockSignUp).toHaveBeenCalledWith("sam", "sam@example.com", "secret");
   expect(getPendingSignUp()).toBeNull();
@@ -77,12 +77,12 @@ it("about-you page saves what was filled in and rejects impossible values", asyn
   render(<OnboardingAboutYou />);
   fireEvent.press(screen.getByRole("radio", { name: "Woman" }));
   fireEvent.changeText(screen.getByLabelText("Age in years"), "9");
-  fireEvent.press(screen.getByText("Finish"));
+  fireEvent.press(screen.getByText("Next"));
   await screen.findByText(/Enter your age in whole years/);
   expect(mockRouter.replace).not.toHaveBeenCalled();
   fireEvent.changeText(screen.getByLabelText("Age in years"), "21");
   fireEvent.changeText(screen.getByLabelText("Height in cm"), "170");
-  fireEvent.press(screen.getByText("Finish"));
+  fireEvent.press(screen.getByText("Next"));
   await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/onboarding/split"));
   expect(await readMeasurements("sam")).toMatchObject({ heightCm: 170, weightKg: null, gender: "Woman", ageYears: 21 });
 });
@@ -90,7 +90,7 @@ it("about-you page saves what was filled in and rejects impossible values", asyn
 it("about-you page shows the server's reason and links back to the sign-up form", async () => {
   mockSignUp.mockRejectedValue(answered(400, { error: "Username is already taken" }));
   render(<OnboardingAboutYou />);
-  fireEvent.press(screen.getByText("Finish"));
+  fireEvent.press(screen.getByText("Next"));
   expect(await screen.findByText("Username is already taken")).toBeTruthy();
   expect(mockRouter.replace).not.toHaveBeenCalled();
   expect(getPendingSignUp()).toEqual(DETAILS);
@@ -101,7 +101,7 @@ it("about-you page shows the server's reason and links back to the sign-up form"
 it("about-you page says when the server can't be reached", async () => {
   mockSignUp.mockRejectedValue(answered(503));
   render(<OnboardingAboutYou />);
-  fireEvent.press(screen.getByText("Finish"));
+  fireEvent.press(screen.getByText("Next"));
   expect(await screen.findByText("UREC Live isn't responding right now. Try again in a minute.")).toBeTruthy();
   expect(screen.queryByText("Change sign-up details")).toBeNull();
 });
@@ -109,7 +109,7 @@ it("about-you page says when the server can't be reached", async () => {
 it("about-you page asks to sign up again when the form's details were lost", async () => {
   clearPendingSignUp();
   render(<OnboardingAboutYou />);
-  fireEvent.press(screen.getByText("Finish"));
+  fireEvent.press(screen.getByText("Next"));
   expect(await screen.findByText(/Your sign-up details were cleared/)).toBeTruthy();
   expect(mockSignUp).not.toHaveBeenCalled();
 });

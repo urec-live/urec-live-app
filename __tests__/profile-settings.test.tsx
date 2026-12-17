@@ -4,6 +4,7 @@ import { Switch } from "react-native";
 
 import Profile from "@/app/(tabs)/profile";
 import ProfileSettings from "@/app/(tabs)/profile/settings";
+import ChangeSplit from "@/app/(tabs)/profile/change-split";
 import { clearCache } from "@/services/resourceCache";
 
 jest.mock("@/contexts/GymContext", () => ({ useGym: () => ({ gym: null }) }));
@@ -86,11 +87,26 @@ describe("Profile settings", () => {
 
     renderSettings();
     expect(screen.getByText("My gym")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Change workout split" }));
+    expect(mockRouter.push).toHaveBeenCalledWith("/profile/change-split");
     expect(screen.getByText("Public profile")).toBeTruthy();
     expect(screen.getByText("My equipment reports")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Delete account" })).toBeTruthy();
     expect(screen.queryByText("Workout plan")).toBeNull();
     expect(screen.queryByText("UREC AI")).toBeNull();
+  });
+
+  it("previews the chosen split directly from Profile without onboarding steps", () => {
+    render(<ChangeSplit />);
+    const preview = screen.getByRole("button", { name: "Preview weekly draft" });
+    expect(preview).toBeDisabled();
+    expect(screen.queryByText(/Step [0-9] of/)).toBeNull();
+    fireEvent.press(screen.getByRole("radio", { name: /Upper Lower/ }));
+    fireEvent.press(preview);
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/profile/split-draft",
+      params: { split: "upper-lower" },
+    });
   });
 
   it("requires confirmation and lets the user retry a failed deletion", async () => {

@@ -67,7 +67,7 @@ export default function LoginScreen() {
         return;
       }
       
-      // The account is created on the last onboarding page, so Back from the first page returns here with the form still filled in
+      // The account is created on the About you step, so Back from the first page returns here with the form still filled in
       setPendingSignUp({ username, email, password });
       router.push("/onboarding/goals");
     } else {

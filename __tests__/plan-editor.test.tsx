@@ -3,18 +3,24 @@ import React from "react";
 import { Modal } from "react-native";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import PlanEditor from "@/app/settings/plan";
+import DraftPlanEditor from "@/components/workout/PlanEditor";
+import ProfileSplitDraft from "@/app/(tabs)/profile/split-draft";
 
 const mockBack = jest.fn();
+const mockDismiss = jest.fn();
 const mockCreate = jest.fn();
 const mockUpdate = jest.fn();
 const mockRefresh = jest.fn().mockResolvedValue(undefined);
 let mockActivePlan: unknown = null;
 let mockAddExerciseId: string | undefined;
+const mockCatalog = [{ id: 31, name: "Goblet Squat", muscleGroup: "Quads", equipmentType: "DUMBBELL" }];
 const mockGetExercise = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ back: mockBack }),
-  useLocalSearchParams: () => ({ addExerciseId: mockAddExerciseId }),
+  useRouter: () => ({ back: mockBack, dismissTo: mockDismiss }),
+  useLocalSearchParams: () => ({ addExerciseId: mockAddExerciseId, split: "full-body" }),
 }));
+jest.mock("@/hooks/useCachedResource", () => ({ useCachedResource: () => ({ data: mockCatalog }) }));
+jest.mock("@/services/cachedResources", () => ({ cacheKeys: { planCatalog: () => "catalog" }, STALE_MS: {} }));
 jest.mock("@/services/exerciseAPI", () => ({
   exerciseAPI: { get: (id: number) => mockGetExercise(id) },
 }));
@@ -140,3 +146,63 @@ it("adds the opened exercise to the chosen day and preserves the rest of the pla
 });
 
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "sam" } }) }));
+
+it("keeps onboarding edits local, then saves the edited week on Finalize and allows retry", async () => {
+  mockCreate.mockRejectedValueOnce(new Error("Offline"));
+  render(<DraftPlanEditor draftSetup={{
+    step: 6,
+    onFinalized: () => mockDismiss("/workout"),
+    plan: {
+      name: "Full Body",
+      days: [{ dayOfWeek: 1, label: "Full Body", items: [
+        { exerciseId: 12, exerciseName: "Bench Press", muscleGroup: "Chest", equipmentType: "BARBELL", targetCount: 1 },
+      ] }],
+    },
+  }} />);
+
+  expect(screen.getByText("Sunday")).toBeTruthy();
+  fireEvent.changeText(screen.getByLabelText("Plan name"), "My first week");
+  fireEvent.press(screen.getByText("Monday"));
+  fireEvent.changeText(screen.getByLabelText("Monday label"), "Upper Body");
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 500)); });
+  expect(mockCreate).not.toHaveBeenCalled();
+
+  fireEvent.press(screen.getByRole("button", { name: "Finalize plan" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/Your draft is still here./);
+  expect(mockDismiss).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Plan name")).toHaveDisplayValue("My first week");
+
+  fireEvent.press(screen.getByRole("button", { name: "Finalize plan" }));
+  await waitFor(() => expect(mockDismiss).toHaveBeenCalledWith("/workout"));
+  expect(mockCreate).toHaveBeenLastCalledWith({
+    name: "My first week",
+    days: [{ dayOfWeek: 1, label: "Upper Body", items: [
+      { exerciseId: 12, muscleGroup: "Chest", targetCount: 1, sortOrder: 0 },
+    ] }],
+  });
+  expect(mockUpdate).not.toHaveBeenCalled();
+});
+
+it("uses a new split draft from Profile without editing the active plan, then returns to Settings", async () => {
+  mockActivePlan = { id: 7, name: "Existing plan", days: [{ dayOfWeek: 2, label: "Original day", items: [] }] };
+  render(<ProfileSplitDraft />);
+
+  expect(screen.getByLabelText("Plan name")).toHaveDisplayValue("Full Body");
+  expect(screen.queryByText("Original day")).toBeNull();
+  expect(screen.queryByText("Step 6 of 6")).toBeNull();
+  fireEvent.changeText(screen.getByLabelText("Plan name"), "Next training block");
+  expect(mockCreate).not.toHaveBeenCalled();
+  expect(mockUpdate).not.toHaveBeenCalled();
+
+  fireEvent.press(screen.getByRole("button", { name: "Finalize plan" }));
+  await waitFor(() => expect(mockDismiss).toHaveBeenCalledWith("/profile/settings"));
+  expect(mockCreate).toHaveBeenCalledTimes(1);
+  expect(mockCreate).toHaveBeenCalledWith({
+    name: "Next training block",
+    days: [1, 3, 5].map(dayOfWeek => ({
+      dayOfWeek, label: "Full Body",
+      items: [{ exerciseId: 31, muscleGroup: "Quads", targetCount: 1, sortOrder: 0, plannedSets: 3 }],
+    })),
+  });
+  expect(mockUpdate).not.toHaveBeenCalled();
+});

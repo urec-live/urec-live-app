@@ -70,7 +70,7 @@ export default function OnboardingAboutYou() {
 
   return (
     <OnboardingFrame step={3} title="About you" hint="All optional. You can change these later in Profile > Body measurements."
-      nextLabel={saving ? "Creating your account…" : "Finish"} nextDisabled={saving} onNext={() => void finish()} onBack={() => router.back()}>
+      nextLabel={saving ? "Creating your account…" : "Next"} nextDisabled={saving} onNext={() => void finish()} onBack={() => router.back()}>
       <Text style={styles.label}>Gender</Text>
       <View style={styles.chips}>
         {GENDERS.map(option => (
