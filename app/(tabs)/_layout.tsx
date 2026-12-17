@@ -1,7 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 // urec-live-app/app/(tabs)/_layout.tsx
 
-import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
+import { CommonActions, getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { Tabs } from "expo-router";
@@ -101,6 +101,16 @@ export default function TabLayout() {
       />
       <Tabs.Screen
         name="profile"
+        listeners={({ navigation }) => ({
+          tabPress: (event) => {
+            event.preventDefault();
+            // Select Profile and reset its nested stack in the same action.
+            navigation.dispatch({
+              ...CommonActions.navigate("profile", { state: { routes: [{ name: "index" }] } }),
+              target: navigation.getState().key,
+            });
+          },
+        })}
         options={({ route }) => ({
           title: "Profile",
           ...(getFocusedRouteNameFromRoute(route) === "body-measurements" && { tabBarStyle: { display: "none" } }),

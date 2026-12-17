@@ -6,7 +6,7 @@ export const unstable_settings = { initialRouteName: "index" };
 
 export default function ProfileLayout() {
   const { user } = useAuth();
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: workoutColors.canvas } }}>
+  return <Stack initialRouteName="index" screenOptions={{ headerShown: false, contentStyle: { backgroundColor: workoutColors.canvas } }}>
     <Stack.Protected guard={!!user}>
       <Stack.Screen name="settings" />
       <Stack.Screen name="body-measurements" />
