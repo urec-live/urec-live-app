@@ -11,7 +11,9 @@ python3 privacy-site/build.py
 python3 -m http.server 4173 --directory privacy-site/public --bind 127.0.0.1
 ```
 
-Review the generated HTML and `constants/privacyPolicy.json`. Use `--preview` to mark HTML as a draft without updating the native policy. The generator reads the support email and manual deletion timeframe from `config.json`. The website provides an email fallback for people who cannot use the in-app deletion flow.
+On Windows, run `python -X utf8 privacy-site/build.py`, because the text has non-ASCII characters.
+
+Review the generated HTML and `constants/privacyPolicy.json`. Change the text only in `build.py` and commit both outputs. Don't edit them by hand: `__tests__/privacy-policy-content.test.ts` fails when the app copy and the website differ. Use `--preview` to mark HTML as a draft without updating the native policy. The generator reads the privacy contact email (for privacy questions and deletion requests) and the manual deletion timeframe from `config.json`. The app's general support inbox is separate, in `constants/support.ts`. The website provides an email fallback for people who cannot use the in-app deletion flow.
 
 ## Publish
 
