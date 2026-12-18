@@ -94,4 +94,13 @@ describe("Privacy policy screen", () => {
 
     await waitFor(() => expect(alert).toHaveBeenCalledWith("Email privacy questions", "mdasthanmay@gmail.com"));
   });
+
+  it("renders the updated disclosures from the generated policy", () => {
+    render(<PrivacyPolicy />);
+
+    expect(screen.getByText(/^Last updated: December 18, 2026\./)).toBeTruthy();
+    expect(screen.getByText("Guest mode")).toBeTruthy();
+    expect(screen.getByText(/Firebase Cloud Messaging/)).toBeTruthy();
+    expect(screen.queryByText(/stay on this device/)).toBeNull();
+  });
 });

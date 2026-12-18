@@ -39,9 +39,10 @@ Use this checklist for the App Store fixes on `fix/ios-app-store-blockers`. Chec
 ## 4. Privacy policy and support
 
 - [ ] Before signing in, open **Privacy policy** from the sign-in screen. Repeat from **Profile → Settings → Privacy policy** while signed in. Both show the same policy and back navigation returns to the correct screen.
-- [ ] Read the sections about Matt, the UREC AI assistant, and deletion. They name the relevant providers, explain the data shared, and describe how to stop voice coaching or delete an account.
-- [ ] Open **Help & support** from sign-in, Profile Settings, and chat. Each opens the same screen with selectable `support@example.com`, a clear placeholder label, and instructions to press and hold a message to report it.
-- [ ] Before submission, replace the placeholder with a monitored address, confirm live AI retention settings, and verify that the published privacy and support URLs in App Store Connect open over HTTPS without signing in.
+- [ ] Read the sections about Matt, the UREC AI assistant, guest mode, notifications and deletion. They name the relevant providers, explain the data shared, and describe how to stop voice coaching or delete an account.
+- [ ] At the bottom of the policy, **Privacy questions → Email privacy questions** opens a new email to the privacy contact from `privacy-site/config.json`.
+- [ ] Open **Help & support** from sign-in, Profile Settings, and chat. Each opens the same screen with the selectable support inbox `Rubyrumbleter@proton.me`, no placeholder note, and instructions to press and hold a message to report it.
+- [ ] Before submission, confirm the support inbox is monitored, confirm live AI retention settings, and verify that the published privacy and support URLs in App Store Connect open over HTTPS without signing in.
 
 ## 5. Matt voice and UREC text assistant consent
 

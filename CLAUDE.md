@@ -166,7 +166,7 @@ npm run android
 
 Follow `docs/TEAM_WORKFLOW.md` before prebuild or native validation. After adding a route, regenerate typed routes if necessary by starting Expo, then rerun TypeScript.
 
-Help-request-specific manual and automated checks are documented in `HELP_REQUESTS_TESTING.md`; saved data, live updates and empty sessions in `MINOR_FIXES_TESTING.md`; the unreachable notice in `BACKEND_UNREACHABLE_TESTING.md`; chat GIFs, stickers, reactions and reporting in `CHAT_MEDIA_TESTING.md`; chat photos in `CHAT_PHOTOS_TESTING.md`; the Equipment tab's full-screen map and sliding panels in `EQUIPMENT_MAP_PANELS_TESTING.md`; the Mapbox indoor map in `MAPBOX_INDOOR_MAP_TESTING.md`.
+Help-request-specific manual and automated checks are documented in `HELP_REQUESTS_TESTING.md`; saved data, live updates and empty sessions in `MINOR_FIXES_TESTING.md`; the unreachable notice in `BACKEND_UNREACHABLE_TESTING.md`; chat GIFs, stickers, reactions and reporting in `CHAT_MEDIA_TESTING.md`; chat photos in `CHAT_PHOTOS_TESTING.md`; the Equipment tab's full-screen map and sliding panels in `EQUIPMENT_MAP_PANELS_TESTING.md`; the Mapbox indoor map in `MAPBOX_INDOOR_MAP_TESTING.md`; the privacy policy text, support contact and their regeneration in `PRIVACY_DISCLOSURES_TESTING.md`.
 
 AsyncStorage throws under Jest without its mock: add `jest.mock("@react-native-async-storage/async-storage", () => jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"))` to any test that loads `services/resourceCache.ts`, and `await clearCache()` in `beforeEach`, since saved data is module-level.
 
