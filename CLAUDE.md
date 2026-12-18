@@ -32,6 +32,7 @@ The native `ios/` and `android/` projects are generated locally and ignored by G
 - `MapModal` and `FloorMap` show backend floor-plan data from equipment and workout flows.
 - Session persistence includes sets/reps/weight, notes, history, stats, streaks, weekly activity, personal records, and weight progression.
 - Weekly plans use `PlanContext` and `planAPI.ts`.
+- Today's workout (`app/workout-session.tsx`) puts a rest timer between each pair of exercises, none above the first. Each is on at 2:00 by default, with ±15 s and an on/off switch. After a logged set the timer below that exercise counts down (the last exercise uses the one above it), and the workout's last set starts no rest. Timers are keyed by the exercise above them, so a change moves with that exercise when cards are reordered; guest drafts save them.
 - Help requests use `HelpRequestContext`, five-second foreground polling while open, cancellation/completion actions, status feedback, and placeholder demo media.
 - Chat: community chat (`app/chat/community.tsx`, from the League tab) and DMs (`app/chat/dm/`), with photos, GIFs, stickers, reactions, delete and report (see Chat below).
 

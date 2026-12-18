@@ -7,13 +7,19 @@ import type { LoggerExercise } from "./mattLogger";
 import type { WorkoutPlanRequest } from "./planAPI";
 import type { CreateSessionRequest, SessionResponse } from "./sessionAPI";
 
+// A rest timer sits between two exercises, keyed by the exercise above it
+export type RestSetting = { enabled: boolean; seconds: number };
+export type ActiveRest = { key: string; startedAt: number; deadline: number };
+
 export type GuestDraft = {
   id: string;
   blocks: LoggerExercise[];
   startedAt: number | null;
-  restEnabled: boolean;
-  restDuration: number;
-  restDeadline: number | null;
+  // Only timers that were changed; the rest use the default (on, 2 minutes). Drafts saved before
+  // the timers moved between exercises have restEnabled/restDuration/restDeadline instead; those are
+  // ignored, so such a draft opens with the default timers.
+  rest?: Record<string, RestSetting>;
+  activeRest?: ActiveRest | null;
 };
 
 export type GuestRoutine = { id: string; plan: WorkoutPlanRequest };

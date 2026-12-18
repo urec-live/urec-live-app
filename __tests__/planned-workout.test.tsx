@@ -263,7 +263,7 @@ it("adds an exercise from the picker to the active workout only", async () => {
   }
 });
 
-it("runs an opt-in rest countdown after logged sets and allows adjusting or skipping it", async () => {
+it("puts a rest timer between exercises, on at 2 minutes, and runs it after logged sets", async () => {
   render(<WorkoutSessionScreen />);
   // Reanimated sets up its frame callback registry and registers the cards' callbacks on real timers.
   // Let those run first: faked away, the unmount unregisters a callback that was never registered.
@@ -272,31 +272,67 @@ it("runs an opt-in rest countdown after logged sets and allows adjusting or skip
   // clearImmediate throws off Node's immediate count, and Jest hangs after the last test.
   jest.useFakeTimers({ doNotFake: ["setImmediate", "clearImmediate"] });
   try {
-    const toggle = screen.getByLabelText("Rest timer");
-    expect(toggle.props.accessibilityState.checked).toBe(false);
+    // One timer, between the two exercises, and none above the first
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(screen.queryByLabelText("Rest timer")).toBeNull();
+    const toggle = screen.getByLabelText("Rest timer between Pulldown and Row");
+    expect(toggle.props.accessibilityState.checked).toBe(true);
+    expect(screen.getByText("Rest 2:00")).toBeTruthy();
+    const skip = { name: "Skip rest between Pulldown and Row" };
+
+    // A set of the first exercise starts the timer below it
     fireEvent.press(screen.getByRole("button", { name: "Start" }));
     fireEvent.press(screen.getByLabelText("Log Pulldown set 1"));
-    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
-
-    fireEvent.press(toggle);
-    fireEvent.press(screen.getByRole("button", { name: "Add 15 seconds" }));
-    expect(screen.getByText("Rest for 1:15")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("Log Pulldown set 2"));
-    expect(screen.getByText("1:15")).toBeTruthy();
-
+    expect(screen.getByText("2:00")).toBeTruthy();
     act(() => jest.advanceTimersByTime(5000));
-    expect(screen.getByText("1:10")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Subtract 15 seconds" }));
-    expect(screen.getByText("0:55")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Skip" }));
-    expect(screen.getByText("Rest for 1:15")).toBeTruthy();
+    expect(screen.getByText("1:55")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Subtract 15 seconds from rest between Pulldown and Row"));
+    expect(screen.getByText("1:40")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", skip));
+    expect(screen.queryByRole("button", skip)).toBeNull();
+    expect(screen.getByText("Rest 2:00")).toBeTruthy();
 
+    // Between rests, ±15s changes the timer's length
+    fireEvent.press(screen.getByLabelText("Add 15 seconds to rest between Pulldown and Row"));
+    expect(screen.getByText("Rest 2:15")).toBeTruthy();
+
+    // The last exercise uses the timer above it
     fireEvent.press(screen.getByLabelText("Log Row set 1"));
-    act(() => jest.advanceTimersByTime(75000));
+    expect(screen.getByText("2:15")).toBeTruthy();
+    act(() => jest.advanceTimersByTime(135000));
     expect(screen.getByText("Rest complete")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+    expect(screen.queryByRole("button", skip)).toBeNull();
+
+    // Turned off, a logged set starts no rest
+    fireEvent.press(toggle);
+    expect(toggle.props.accessibilityState.checked).toBe(false);
+    expect(screen.getByText("Rest off")).toBeTruthy();
+    expect(screen.queryByLabelText("Add 15 seconds to rest between Pulldown and Row")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Log Pulldown set 2"));
+    expect(screen.queryByRole("button", skip)).toBeNull();
+
+    // Turned back on it keeps its length, and the workout's last set starts no rest
+    fireEvent.press(toggle);
+    expect(screen.getByText("Rest 2:15")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Log Row set 2"));
+    expect(screen.queryByRole("button", skip)).toBeNull();
+    expect(screen.getByText("Rest 2:15")).toBeTruthy();
   } finally {
     jest.useRealTimers();
+  }
+});
+
+it("shows no rest timer when the day has a single exercise", () => {
+  const items = mockDay.items;
+  mockDay.items = [items[1]];
+  try {
+    render(<WorkoutSessionScreen />);
+    fireEvent.press(screen.getByRole("button", { name: "Start" }));
+    fireEvent.press(screen.getByLabelText("Log Pulldown set 1"));
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByText(/^Rest/)).toBeNull();
+  } finally {
+    mockDay.items = items;
   }
 });
 

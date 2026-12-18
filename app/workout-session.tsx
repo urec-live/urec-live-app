@@ -1,9 +1,9 @@
-import { finishGuestWorkout, localSessionResponses, mergeLocalSessions, saveGuestDraft, useGuestCatalog, useGuestData, type GuestDraft } from "@/services/guestWorkouts";
+import { finishGuestWorkout, localSessionResponses, mergeLocalSessions, saveGuestDraft, useGuestCatalog, useGuestData, type ActiveRest, type GuestDraft, type RestSetting } from "@/services/guestWorkouts";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePreventRemove } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -47,6 +47,13 @@ const restColors = {
 
 const REST_STEP_SECONDS = 15;
 const MAX_REST_SECONDS = 300;
+// Every rest timer starts on, at 2 minutes, a good default rest for big lifts,
+// so members don't have to switch it on and set it before every workout.
+const DEFAULT_REST: RestSetting = { enabled: true, seconds: 120 };
+
+function restSetting(settings: Record<string, RestSetting>, key: string) {
+  return settings[key] ?? DEFAULT_REST;
+}
 
 function formatCountdown(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -194,11 +201,14 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
   const [startedAt, setStartedAt] = useState<number | null>(guestDraft?.startedAt ?? null);
   const [sessionId] = useState(() => guestDraft?.id ?? `plan-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const [elapsed, setElapsed] = useState(0);
-  const [restEnabled, setRestEnabled] = useState(guestDraft?.restEnabled ?? false);
-  const [restDuration, setRestDuration] = useState(guestDraft?.restDuration ?? 60);
-  const [restStartedAt, setRestStartedAt] = useState(guestDraft?.restDeadline ? guestDraft.restDeadline - restDuration * 1000 : 0);
-  const [restDeadline, setRestDeadline] = useState<number | null>(guestDraft?.restDeadline ?? null);
+  // Rest timers sit between exercises, with none above the first: nobody rests before their first exercise.
+  // Each timer is keyed by the exercise above it, so a changed timer moves with that exercise when cards
+  // are reordered. Only changed timers are stored; the others use DEFAULT_REST.
+  const [restSettings, setRestSettings] = useState<Record<string, RestSetting>>(guestDraft?.rest ?? {});
+  const liveRestSettings = useRef(restSettings);
+  const [activeRest, setActiveRest] = useState<ActiveRest | null>(guestDraft?.activeRest ?? null);
   const [restRemaining, setRestRemaining] = useState(0);
+  const restDeadline = activeRest?.deadline;
   const nextRowKey = useRef(Math.max(1000, ...(guestDraft?.blocks.flatMap(block => block.rows.map(row => row.key)) ?? [])));
   const [dragging, setDragging] = useState(false);
   const scrollRef = useAnimatedRef<ComponentRef<typeof Animated.ScrollView>>();
@@ -244,9 +254,9 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
 
   useEffect(() => {
     if (!guest || finished || savingRef.current || (!dirty && startedAt == null)) return;
-    void saveGuestDraft({ id: sessionId, blocks, startedAt, restEnabled, restDuration, restDeadline })
+    void saveGuestDraft({ id: sessionId, blocks, startedAt, rest: restSettings, activeRest })
       .catch(() => setError("Could not save the draft on this device."));
-  }, [guest, finished, dirty, blocks, startedAt, sessionId, restEnabled, restDuration, restDeadline]);
+  }, [guest, finished, dirty, blocks, startedAt, sessionId, restSettings, activeRest]);
 
   usePreventRemove((dirty || startedAt != null) && !finished, ({ data }) => {
     if (savingRef.current) return;
@@ -254,7 +264,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
       Alert.alert("Leave workout?", "You can resume this workout later.", [
         { text: "Keep logging", style: "cancel" },
         { text: "Save and leave", onPress: () => {
-          void saveGuestDraft({ id: sessionId, blocks, startedAt, restEnabled, restDuration, restDeadline })
+          void saveGuestDraft({ id: sessionId, blocks, startedAt, rest: restSettings, activeRest })
             .then(() => navigation.dispatch(data.action), () => setError("Could not save this workout draft."));
         } },
         { text: "Discard", style: "destructive", onPress: () => {
@@ -371,23 +381,51 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
     const latestRow = latestBlock?.rows.find((item) => item.key === row.key);
     if (!latestBlock || !latestRow || latestRow.loggedAt != null) return;
     patch(block.key, row.key, logRow(latestBlock, latestRow, reported), `Logged ${block.name}, set ${block.rows.indexOf(row) + 1}.`);
-    if (restEnabled) {
-      const now = Date.now();
-      setRestRemaining(restDuration);
-      setRestStartedAt(now);
-      setRestDeadline(now + restDuration * 1000);
-    }
+    startRestAfter(block.key);
   }
 
-  function adjustRest(delta: number) {
+  // After a logged set, the timer below that exercise counts down. It's the rest after that exercise's sets,
+  // so the first exercise still gets rest between its own sets. The last exercise has no timer below it,
+  // so it uses the one above. No rest once every set is logged, or when that timer is switched off.
+  function startRestAfter(blockKey: string) {
+    const current = liveBlocks.current;
+    const index = current.findIndex((item) => item.key === blockKey);
+    const timer = index < 0 ? undefined : current[index < current.length - 1 ? index : index - 1];
+    const setting = timer && restSetting(liveRestSettings.current, timer.key);
+    const setsLeft = current.some((item) => item.rows.some((row) => row.loggedAt == null));
+    if (!timer || !setting?.enabled || !setsLeft) {
+      setActiveRest(null);
+      return;
+    }
     const now = Date.now();
-    if (restDeadline != null && restDeadline > now) {
-      const remainingMs = Math.min(MAX_REST_SECONDS * 1000, Math.max(0, restDeadline - now + delta * 1000));
+    setRestRemaining(setting.seconds);
+    setActiveRest({ key: timer.key, startedAt: now, deadline: now + setting.seconds * 1000 });
+  }
+
+  function changeRestSetting(key: string, change: (setting: RestSetting) => RestSetting) {
+    const next = { ...liveRestSettings.current, [key]: change(restSetting(liveRestSettings.current, key)) };
+    liveRestSettings.current = next;
+    setRestSettings(next);
+  }
+
+  function toggleRest(key: string, running: boolean) {
+    const enabled = !restSetting(liveRestSettings.current, key).enabled;
+    changeRestSetting(key, (setting) => ({ ...setting, enabled }));
+    if (!enabled && running) setActiveRest(null);
+  }
+
+  // While resting, ±15s changes this rest; otherwise it changes the timer's length
+  function adjustRest(key: string, delta: number, running: boolean) {
+    const now = Date.now();
+    if (running && activeRest && activeRest.deadline > now) {
+      const remainingMs = Math.min(MAX_REST_SECONDS * 1000, Math.max(0, activeRest.deadline - now + delta * 1000));
       setRestRemaining(Math.ceil(remainingMs / 1000));
-      setRestDeadline(now + remainingMs);
+      setActiveRest({ ...activeRest, deadline: now + remainingMs });
     } else {
-      setRestDuration((duration) => Math.min(MAX_REST_SECONDS, Math.max(REST_STEP_SECONDS, duration + delta)));
-      setRestDeadline(null);
+      changeRestSetting(key, (setting) => ({
+        ...setting, seconds: Math.min(MAX_REST_SECONDS, Math.max(REST_STEP_SECONDS, setting.seconds + delta)),
+      }));
+      if (running) setActiveRest(null);
     }
   }
 
@@ -633,9 +671,10 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
 
   const started = startedAt != null;
   const elapsedLabel = formatCountdown(elapsed);
-  const resting = restDeadline != null && restRemaining > 0;
-  const adjustableRest = resting ? restRemaining : restDuration;
-  const restTotal = restDeadline == null ? 0 : Math.ceil((restDeadline - restStartedAt) / 1000);
+  // The timer showing the current rest: its own, or the last one if its exercise was moved to the end
+  const gapKeys = blocks.slice(0, -1).map((block) => block.key);
+  const restGap = activeRest && (gapKeys.includes(activeRest.key) ? activeRest.key : gapKeys[gapKeys.length - 1]);
+  const restTotal = activeRest ? Math.ceil((activeRest.deadline - activeRest.startedAt) / 1000) : 0;
   const restFraction = restTotal > 0 ? Math.min(1, restRemaining / restTotal) : 0;
   const sortable = { scrollRef, scrollY, contentHeight, onDragging: setDragging, disabled: saving };
 
@@ -662,69 +701,6 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
             <Text style={[s.linkText, coach && s.mattActionText]}>{coach ? "Stop Matt" : "Matt"}</Text>
           </Pressable>
         </View>
-        <View style={[s.restPanel, restEnabled && s.restPanelEnabled]}>
-          <View style={s.restRow}>
-            <View style={s.restHeading}>
-              <MaterialCommunityIcons name="timer-outline" size={20} color={restColors.green} />
-              <Text style={s.restLabel}>Rest timer</Text>
-            </View>
-            <Pressable accessibilityRole="switch" accessibilityLabel="Rest timer"
-              accessibilityState={{ checked: restEnabled, disabled: saving }} disabled={saving}
-              style={({ pressed }) => [s.restToggle, (pressed || saving) && s.disabled]}
-              onPress={() => {
-                setRestEnabled(!restEnabled);
-                if (restEnabled) setRestDeadline(null);
-              }}>
-              <View style={[s.restToggleTrack, restEnabled && s.restToggleOn]}>
-                <View style={s.restToggleThumb} />
-              </View>
-            </Pressable>
-          </View>
-          {restEnabled && (
-            <>
-              <View style={[s.restRow, s.restControls]}>
-                {resting ? (
-                  <Text style={s.restCountdown}>{formatCountdown(restRemaining)}</Text>
-                ) : (
-                  <Text accessibilityLiveRegion="polite" style={s.restStatus}>
-                    {restDeadline != null ? "Rest complete" : (
-                      <>Rest for <Text style={s.restDuration}>{formatCountdown(restDuration)}</Text></>
-                    )}
-                  </Text>
-                )}
-                <View style={s.restActions}>
-                  {[-REST_STEP_SECONDS, REST_STEP_SECONDS].map((delta) => {
-                    const subtracting = delta < 0;
-                    const disabled = saving || (subtracting
-                      ? !resting && adjustableRest <= REST_STEP_SECONDS
-                      : adjustableRest >= MAX_REST_SECONDS);
-                    return (
-                      <Pressable key={delta} accessibilityRole="button" hitSlop={{ top: 4, bottom: 4 }}
-                        accessibilityLabel={subtracting ? "Subtract 15 seconds" : "Add 15 seconds"}
-                        disabled={disabled}
-                        style={({ pressed }) => [s.restButton, (pressed || disabled) && s.disabled]}
-                        onPress={() => adjustRest(delta)}>
-                        <Text style={s.restButtonText}>{subtracting ? "−15s" : "+15s"}</Text>
-                      </Pressable>
-                    );
-                  })}
-                  {resting && (
-                    <Pressable accessibilityRole="button" disabled={saving} hitSlop={{ top: 4, bottom: 4 }}
-                      style={({ pressed }) => [s.restButton, s.restSkip, (pressed || saving) && s.disabled]}
-                      onPress={() => setRestDeadline(null)}>
-                      <Text style={s.restSkipText}>Skip</Text>
-                    </Pressable>
-                  )}
-                </View>
-              </View>
-              {resting && (
-                <View accessible={false} style={s.restTrack}>
-                  <View style={[s.restFill, { width: `${restFraction * 100}%` }]} />
-                </View>
-              )}
-            </>
-          )}
-        </View>
         <Animated.ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16}
           onContentSizeChange={(_, height) => { contentHeight.value = height; }} scrollEnabled={!dragging}
           contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
@@ -739,7 +715,8 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
           {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
           <View style={s.list} onLayout={({ nativeEvent }) => { listTop.current = nativeEvent.layout.y; }}>
             {blocks.map((block, index) => (
-              <SortablePlanExercise key={block.key} index={index} count={blocks.length} name={block.name}
+              <Fragment key={block.key}>
+              <SortablePlanExercise index={index} count={blocks.length} name={block.name}
                 rows={cardLayouts} onMove={moveBlock} {...sortable}>
                 {(handle) => <View style={[s.card, activeKey === block.key && s.activeCard]}>
                   <View style={s.exerciseHeading}>
@@ -806,6 +783,14 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
                   )}
                 </View>}
               </SortablePlanExercise>
+              {index < blocks.length - 1 && (
+                <RestGap label={`${block.name} and ${blocks[index + 1].name}`} setting={restSetting(restSettings, block.key)}
+                  running={restGap === block.key} remaining={restRemaining} fraction={restFraction} saving={saving}
+                  onToggle={(running) => toggleRest(block.key, running)}
+                  onAdjust={(delta, running) => adjustRest(block.key, delta, running)}
+                  onSkip={() => setActiveRest(null)} />
+              )}
+              </Fragment>
             ))}
           </View>
           <Pressable accessibilityRole="button" disabled={saving}
@@ -888,6 +873,78 @@ function withSetAlert(action: () => void) {
   } catch (error) {
     Alert.alert("Set needs a value", error instanceof Error ? error.message : "Check the values for this set.");
   }
+}
+
+// A rest timer between two exercises: on/off, its length, and the countdown while resting after a set
+function RestGap({ label, setting, running, remaining, fraction, saving, onToggle, onAdjust, onSkip }: {
+  label: string;
+  setting: RestSetting;
+  running: boolean;
+  remaining: number;
+  fraction: number;
+  saving: boolean;
+  onToggle: (running: boolean) => void;
+  onAdjust: (delta: number, running: boolean) => void;
+  onSkip: () => void;
+}) {
+  const resting = running && remaining > 0;
+  const adjustable = resting ? remaining : setting.seconds;
+  return (
+    <View style={[s.restGap, resting && s.restGapActive]}>
+      <View style={s.restRow}>
+        <View style={s.restHeading}>
+          <MaterialCommunityIcons name="timer-outline" size={18} color={restColors.green} />
+          {resting ? (
+            <Text style={s.restGapCountdown}>{formatCountdown(remaining)}</Text>
+          ) : (
+            <Text accessibilityLiveRegion="polite" style={s.restStatus}>
+              {!setting.enabled ? "Rest off" : running ? "Rest complete" : (
+                <>Rest <Text style={s.restDuration}>{formatCountdown(setting.seconds)}</Text></>
+              )}
+            </Text>
+          )}
+        </View>
+        <View style={s.restActions}>
+          {setting.enabled && [-REST_STEP_SECONDS, REST_STEP_SECONDS].map((delta) => {
+            const subtracting = delta < 0;
+            const disabled = saving || (subtracting
+              ? !resting && adjustable <= REST_STEP_SECONDS
+              : adjustable >= MAX_REST_SECONDS);
+            return (
+              <Pressable key={delta} accessibilityRole="button" hitSlop={{ top: 4, bottom: 4 }}
+                accessibilityLabel={`${subtracting ? "Subtract 15 seconds from" : "Add 15 seconds to"} rest between ${label}`}
+                disabled={disabled}
+                style={({ pressed }) => [s.restButton, (pressed || disabled) && s.disabled]}
+                onPress={() => onAdjust(delta, running)}>
+                <Text style={s.restButtonText}>{subtracting ? "−15s" : "+15s"}</Text>
+              </Pressable>
+            );
+          })}
+          {resting && (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Skip rest between ${label}`}
+              disabled={saving} hitSlop={{ top: 4, bottom: 4 }}
+              style={({ pressed }) => [s.restButton, s.restSkip, (pressed || saving) && s.disabled]}
+              onPress={onSkip}>
+              <Text style={s.restSkipText}>Skip</Text>
+            </Pressable>
+          )}
+          <Pressable accessibilityRole="switch" accessibilityLabel={`Rest timer between ${label}`}
+            accessibilityState={{ checked: setting.enabled, disabled: saving }} disabled={saving}
+            style={({ pressed }) => [s.restToggle, (pressed || saving) && s.disabled]}
+            onPress={() => onToggle(running)}>
+            <View style={[s.restToggleTrack, setting.enabled && s.restToggleOn]}>
+              <View style={s.restToggleThumb} />
+            </View>
+          </Pressable>
+        </View>
+      </View>
+      {resting && (
+        <View accessible={false} style={s.restTrack}>
+          <View style={[s.restFill, { width: `${fraction * 100}%` }]} />
+        </View>
+      )}
+    </View>
+  );
 }
 
 function SetTable({ block, started, saving, onAdd, onRemove, onPatch, onComplete }: {
@@ -977,22 +1034,20 @@ const s = StyleSheet.create({
   planHeading: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4 },
   mattButton: { minHeight: 44, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 12, backgroundColor: c.pale },
   mattRunning: { backgroundColor: c.green },
-  restPanel: {
-    marginHorizontal: 20, marginTop: 8, paddingHorizontal: 12,
+  restGap: {
+    marginHorizontal: 12, paddingHorizontal: 10, paddingVertical: 2,
     borderRadius: 12, borderWidth: 1, borderColor: restColors.border, backgroundColor: c.paper,
   },
-  restPanelEnabled: { paddingBottom: 8 },
+  restGapActive: { paddingBottom: 8, borderColor: restColors.green },
+  restGapCountdown: { color: restColors.ink, fontSize: 22, fontWeight: "800", fontVariant: ["tabular-nums"] },
   restRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", minHeight: 44, columnGap: 8 },
   restHeading: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
-  restLabel: { color: restColors.ink, fontSize: 16, fontWeight: "700", flexShrink: 1 },
   restToggle: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
   restToggleTrack: { width: 44, height: 28, borderRadius: 14, padding: 3, backgroundColor: restColors.trackOff },
   restToggleOn: { alignItems: "flex-end", backgroundColor: restColors.green },
   restToggleThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: c.paper },
-  restControls: { minHeight: 36, rowGap: 8 },
   restStatus: { color: restColors.muted, fontSize: 14, fontWeight: "500" },
   restDuration: { color: restColors.ink, fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  restCountdown: { color: restColors.ink, fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] },
   restActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
   restButton: {
     minHeight: 36, minWidth: 50, paddingHorizontal: 8, paddingVertical: 6,
