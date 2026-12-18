@@ -22,14 +22,15 @@ jest.mock("@/services/gymAPI", () => ({ ...jest.requireActual("@/services/gymAPI
 
 beforeEach(() => { jest.clearAllMocks(); mockGym = null; });
 
-it("recommends Push Pull Legs, ends with Custom Split, and shows Skip", () => {
+it("lists Custom Split first, keeps Push Pull Legs recommended and picked, and shows Skip", () => {
   render(<OnboardingSplit />);
   const options = screen.getAllByRole("radio");
   expect(options).toHaveLength(6);
-  expect(within(options[0]).getByText("Push Pull Legs")).toBeTruthy();
-  expect(within(options[0]).getByText("Recommended")).toBeTruthy();
-  expect(options[0].props.accessibilityState.selected).toBe(true);
-  expect(within(options[5]).getByText("Custom Split")).toBeTruthy();
+  expect(within(options[0]).getByText("Custom Split")).toBeTruthy();
+  expect(options[0].props.accessibilityState.selected).toBe(false);
+  expect(within(options[1]).getByText("Push Pull Legs")).toBeTruthy();
+  expect(within(options[1]).getByText("Recommended")).toBeTruthy();
+  expect(options[1].props.accessibilityState.selected).toBe(true);
   expect(screen.getByLabelText("Page 5 of 5")).toBeTruthy();
   expect(screen.getByText("Skip")).toBeTruthy();
   fireEvent.press(screen.getByText("Back"));
@@ -127,20 +128,48 @@ it("finds the UREC gym by name, or the only gym", () => {
   expect(findUrecGym([{ id: 1, name: "North" }, { id: 2, name: "South" }])).toBeUndefined();
 });
 
-it("uses real catalog IDs and distinct training days, with Custom Split starting blank", () => {
-  const exercises = ["Decline Push Up", "Bench Press", "Chest Fly", "Machine Shoulder Press", "Shoulder Press",
-    "Cable Lateral Raise", "Tricep Pushdown", "Tricep Dips", "One Arm Dumbbell Row", "Lat Pulldown", "Dumbbell Curl",
-    "Goblet Squat", "Dumbbell Romanian Deadlift", "Bodyweight Calf Raise"];
-  const catalog = exercises.map((name, index) => ({ name, id: index + 1 }) as Exercise);
-  const plan = buildWeeklyDraft(SPLITS[0], catalog);
-  expect(plan.days.map(day => [day.dayOfWeek, day.label, day.items.map(item => item.exerciseId)])).toEqual([
-    [1, "Push", [1, 2, 3, 4, 5, 6, 7, 8]], [3, "Pull", [9, 10, 11]], [5, "Legs", [12, 13, 14]],
+const split = (id: string) => SPLITS.find(option => option.id === id)!;
+
+it("builds Push Pull Legs as Monday to Saturday with Sunday off, from real catalog IDs", () => {
+  const names = [
+    "Decline Push Up", "Bench Press", "Dumbbell Fly", "Machine Shoulder Press", "Dumbbell Shoulder Press",
+    "Cable Lateral Raise", "Triceps Pushdown", "Parallel Bar Dip",
+    "Pull Up", "Barbell Row", "Lat Pulldown", "Seated Cable Row", "Face Pull", "Barbell Curl", "Hammer Curl",
+    "Back Squat", "Romanian Deadlift", "Leg Press", "Leg Curl", "Leg Extension", "Standing Calf Raise Machine",
+    "Incline Dumbbell Press", "Machine Chest Press", "Cable Fly", "Overhead Press", "Dumbbell Lateral Raise",
+    "EZ Bar Skull Crusher", "Overhead Cable Extension",
+    "Conventional Deadlift", "Chin Up", "One Arm Dumbbell Row", "Straight Arm Pulldown", "Bent Over Reverse Fly",
+    "Incline Dumbbell Curl", "Cable Curl",
+    "Hack Squat", "Bulgarian Split Squat", "Barbell Hip Thrust", "Seated Leg Curl", "Hip Abduction Machine", "Seated Calf Raise",
+  ];
+  const catalog = names.map((name, index) => ({ name, id: index + 1 }) as Exercise);
+  const plan = buildWeeklyDraft(split("push-pull-legs"), catalog);
+
+  expect(plan.days.map(day => [day.dayOfWeek, day.label])).toEqual([
+    [1, "Push"], [2, "Pull"], [3, "Legs"], [4, "Push"], [5, "Pull"], [6, "Legs"],
   ]);
+  // Monday keeps the push day asked for, in order, with its sets
+  expect(plan.days[0].items.map(item => item.exerciseId)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   expect(plan.days[0].items.map(item => item.plannedSets)).toEqual([3, 3, 2, 3, 3, 3, 3, 2]);
-  expect(buildWeeklyDraft(SPLITS[5], catalog)).toEqual({ name: "Custom Split", days: [] });
+  // Every exercise is found and used once across the week
+  const used = plan.days.flatMap(day => day.items.map(item => item.exerciseId ?? 0));
+  expect([...used].sort((a, b) => a - b)).toEqual(names.map((_, index) => index + 1));
+  expect(plan.days.map(day => day.items.length)).toEqual([8, 7, 6, 7, 7, 6]);
+});
+
+it("finds Push Pull Legs exercises under their older names too", () => {
+  const older = ["Chest Fly", "Shoulder Press", "Tricep Pushdown", "Tricep Dips", "Bicep Curl", "Squat", "Calf Raise",
+    "Cable Crossover", "Lateral Raise", "Skull Crusher", "Deadlift", "Rear Delt Fly", "Hip Thrust"];
+  const catalog = older.map((name, index) => ({ name, id: 100 + index }) as Exercise);
+  const used = buildWeeklyDraft(split("push-pull-legs"), catalog).days.flatMap(day => day.items.map(item => item.exerciseName));
+  expect([...used].sort()).toEqual([...older].sort());
+});
+
+it("starts Custom Split blank", () => {
+  expect(buildWeeklyDraft(split("custom"), [])).toEqual({ name: "Custom Split", days: [] });
 });
 
 it("keeps the split list in the order asked for", () => {
-  expect(SPLITS.map(split => split.name)).toEqual(["Push Pull Legs", "Full Body", "Upper Lower", "Push Pull", "Bro Split", "Custom Split"]);
+  expect(SPLITS.map(split => split.name)).toEqual(["Custom Split", "Push Pull Legs", "Full Body", "Upper Lower", "Push Pull", "Bro Split"]);
   expect(searchSplits("  bro ").map(split => split.name)).toEqual(["Bro Split"]);
 });

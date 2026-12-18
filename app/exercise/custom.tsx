@@ -95,7 +95,8 @@ export default function CustomExercise() {
         ),
       )}
       <Text style={s.text}>Training type</Text>
-      {["STRENGTH", "CARDIO", "MOBILITY"].map((v) => (
+      {/* STRETCHING matches the library's Stretching category, so a member's own stretches show up there */}
+      {["STRENGTH", "CARDIO", "MOBILITY", "STRETCHING"].map((v) => (
         <Pressable
           key={v}
           style={[

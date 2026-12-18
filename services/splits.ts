@@ -11,14 +11,17 @@ export interface Split {
   keywords: string[];
 }
 
-// Shown in this order: the recommended split first, Custom Split last
+// Shown in this order: Custom Split first, then Push Pull Legs and the rest.
+// Custom Split is on top so members who already follow their own routine find it straight away.
+// Push Pull Legs stays the recommended split and is picked by default (RECOMMENDED_SPLIT below),
+// so a member who just taps Next still gets a ready-made week.
 export const SPLITS: Split[] = [
-  { id: "push-pull-legs", name: "Push Pull Legs", detail: "Push, pull and leg days on repeat. A great place to start.", keywords: ["ppl"] },
+  { id: "custom", name: "Custom Split", detail: "Build your own week.", keywords: ["own"] },
+  { id: "push-pull-legs", name: "Push Pull Legs", detail: "Push, pull and legs, twice a week, with Sunday off. A great place to start.", keywords: ["ppl"] },
   { id: "full-body", name: "Full Body", detail: "Every major muscle in each workout, 2 to 3 days a week.", keywords: ["total body"] },
   { id: "upper-lower", name: "Upper Lower", detail: "Alternate upper-body days and lower-body days.", keywords: ["upper/lower"] },
   { id: "push-pull", name: "Push Pull", detail: "Alternate pushing days and pulling days.", keywords: ["push/pull"] },
   { id: "bro-split", name: "Bro Split", detail: "One muscle group a day: chest, back, shoulders, arms, legs.", keywords: ["body part"] },
-  { id: "custom", name: "Custom Split", detail: "Build your own week.", keywords: ["own"] },
 ];
 
 export const RECOMMENDED_SPLIT: SplitId = "push-pull-legs";
@@ -30,6 +33,8 @@ export function searchSplits(query: string): Split[] {
   return SPLITS.filter(split => [split.name, ...split.keywords].some(word => word.toLowerCase().includes(text)));
 }
 
+// A catalog name gets 3 sets. A list of names is one exercise under each name it may have
+// (servers set up before a rename keep the old name, like "Chest Fly" for Dumbbell Fly).
 type ExerciseSuggestion = string | { names: string[]; sets: number };
 type Workout = { label: string; exercises: ExerciseSuggestion[] };
 
@@ -47,6 +52,67 @@ const pplPush: Workout = {
     { names: ["Parallel Bar Dip", "Tricep Dips"], sets: 2 },
   ],
 };
+// Push Pull Legs: push, pull, legs, then again with different exercises, Monday to Saturday, with Sunday off.
+// The draft used to be a three-day week (Monday push, Wednesday pull, Friday legs) with short pull and leg days.
+// Now every training day comes filled from the exercise catalog, like Monday's push day, so the week is ready to use.
+const pplPull: Workout = {
+  label: "Pull",
+  exercises: [
+    "Pull Up",
+    "Barbell Row",
+    "Lat Pulldown",
+    "Seated Cable Row",
+    "Face Pull",
+    { names: ["Barbell Curl", "Bicep Curl"], sets: 3 },
+    { names: ["Hammer Curl"], sets: 2 },
+  ],
+};
+const pplLegs: Workout = {
+  label: "Legs",
+  exercises: [
+    { names: ["Back Squat", "Squat"], sets: 3 },
+    "Romanian Deadlift",
+    "Leg Press",
+    "Leg Curl",
+    { names: ["Leg Extension"], sets: 2 },
+    { names: ["Standing Calf Raise Machine", "Calf Raise"], sets: 3 },
+  ],
+};
+const pplPushB: Workout = {
+  label: "Push",
+  exercises: [
+    "Incline Dumbbell Press",
+    "Machine Chest Press",
+    { names: ["Cable Fly", "Cable Crossover"], sets: 2 },
+    "Overhead Press",
+    { names: ["Dumbbell Lateral Raise", "Lateral Raise"], sets: 3 },
+    { names: ["EZ Bar Skull Crusher", "Skull Crusher"], sets: 3 },
+    { names: ["Overhead Cable Extension"], sets: 2 },
+  ],
+};
+const pplPullB: Workout = {
+  label: "Pull",
+  exercises: [
+    { names: ["Conventional Deadlift", "Deadlift"], sets: 3 },
+    "Chin Up",
+    "One Arm Dumbbell Row",
+    { names: ["Straight Arm Pulldown"], sets: 2 },
+    { names: ["Bent Over Reverse Fly", "Rear Delt Fly"], sets: 3 },
+    "Incline Dumbbell Curl",
+    { names: ["Cable Curl"], sets: 2 },
+  ],
+};
+const pplLegsB: Workout = {
+  label: "Legs",
+  exercises: [
+    "Hack Squat",
+    "Bulgarian Split Squat",
+    { names: ["Barbell Hip Thrust", "Hip Thrust"], sets: 3 },
+    "Seated Leg Curl",
+    { names: ["Hip Abduction Machine"], sets: 2 },
+    "Seated Calf Raise",
+  ],
+};
 const pull: Workout = { label: "Pull", exercises: ["One Arm Dumbbell Row", "Lat Pulldown", "Dumbbell Curl"] };
 const legs: Workout = { label: "Legs", exercises: ["Goblet Squat", "Dumbbell Romanian Deadlift", "Bodyweight Calf Raise"] };
 const upper: Workout = { label: "Upper Body", exercises: ["Dumbbell Bench Press", "One Arm Dumbbell Row", "Dumbbell Shoulder Press"] };
@@ -56,7 +122,7 @@ const pullWithLegs: Workout = { label: "Pull", exercises: ["Dumbbell Romanian De
 
 // Only training days are stored. The editor shows the rest of the week as rest days.
 const weeks: Record<SplitId, Record<number, Workout>> = {
-  "push-pull-legs": { 1: pplPush, 3: pull, 5: legs },
+  "push-pull-legs": { 1: pplPush, 2: pplPull, 3: pplLegs, 4: pplPushB, 5: pplPullB, 6: pplLegsB },
   "full-body": { 1: full, 3: full, 5: full },
   "upper-lower": { 1: upper, 2: { ...legs, label: "Lower Body" }, 4: upper, 5: { ...legs, label: "Lower Body" } },
   "push-pull": { 1: pushWithLegs, 2: pullWithLegs, 4: pushWithLegs, 5: pullWithLegs },

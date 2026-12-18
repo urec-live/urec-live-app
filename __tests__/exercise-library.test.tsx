@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import WorkoutLibrary from "@/app/(tabs)/workout/library";
 
 const mockList = jest.fn();
@@ -60,3 +60,22 @@ it("shows public exercises while signed out", async () => {
 jest.mock("@/services/guestWorkouts", () => ({
   useGuestCatalog: () => ({ data: mockGuestCatalog, loading: false }),
 }));
+
+it("puts a Stretching category next to Mobility and loads stretches from the catalog", async () => {
+  mockUseAuth.mockReturnValue({ user: { username: "sam" } });
+  mockList.mockReset();
+  mockList.mockResolvedValue({ totalPages: 1, content: [] });
+
+  render(<WorkoutLibrary />);
+
+  expect(screen.getAllByText(/^(All|Strength|Cardio|Mobility|Stretching)$/).map(label => label.props.children))
+    .toEqual(["All", "Strength", "Cardio", "Mobility", "Stretching"]);
+  mockList.mockResolvedValue({
+    totalPages: 1,
+    content: [{ id: 9, name: "Butterfly Stretch", muscleGroup: "Glutes", equipmentType: "BODYWEIGHT", trainingType: "STRETCHING", loggingMode: "DURATION" }],
+  });
+  fireEvent.press(screen.getByText("Stretching"));
+
+  expect(await screen.findByText("Butterfly Stretch")).toBeTruthy();
+  await waitFor(() => expect(mockList).toHaveBeenLastCalledWith(expect.objectContaining({ trainingType: "STRETCHING" })));
+});
