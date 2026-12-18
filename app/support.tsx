@@ -15,9 +15,6 @@ export default function Support() {
         <Text selectable style={{ color: c.forest, padding: 16, fontSize: 17 }}>
           {SUPPORT_EMAIL}
         </Text>
-        <Text style={{ color: c.muted, paddingHorizontal: 16, paddingBottom: 16 }}>
-          Placeholder address. This inbox is not monitored.
-        </Text>
       </ProfileGroup>
       <ProfileGroup title="Report a chat message">
         <Text style={{ color: c.forest, padding: 16, fontSize: 16 }}>

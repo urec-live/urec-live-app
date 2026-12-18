@@ -27,13 +27,13 @@ export default function PrivacyPolicy() {
           </Text>
         ))}
       </View>
-      <ProfileGroup title="Support">
+      <ProfileGroup title="Privacy questions">
         <ProfileRow
-          title="Email UREC Live support"
+          title="Email privacy questions"
           description={policy.supportEmail}
           icon="email-outline"
           external
-          onPress={() => void Linking.openURL(`mailto:${policy.supportEmail}`).catch(() => Alert.alert("Email UREC Live support", policy.supportEmail))}
+          onPress={() => void Linking.openURL(`mailto:${policy.supportEmail}`).catch(() => Alert.alert("Email privacy questions", policy.supportEmail))}
         />
       </ProfileGroup>
     </ProfilePage>
