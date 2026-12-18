@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback } from "react";
 import { ActivityIndicator, Text } from "react-native";
-import OnboardingFrame, { ONBOARDING_STEPS } from "@/components/onboarding/OnboardingFrame";
+import OnboardingFrame from "@/components/onboarding/OnboardingFrame";
 import PlanEditor from "@/components/workout/PlanEditor";
 import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
@@ -11,7 +11,6 @@ import { buildWeeklyDraft, SPLITS } from "@/services/splits";
 
 export default function WeeklyDraft({ source }: { source: "onboarding" | "profile" }) {
   const router = useRouter();
-  const step = source === "onboarding" ? ONBOARDING_STEPS : undefined;
   const finish = useCallback(() => {
     router.dismissTo(source === "onboarding" ? "/workout" : "/profile/settings");
   }, [router, source]);
@@ -26,12 +25,13 @@ export default function WeeklyDraft({ source }: { source: "onboarding" | "profil
 
   if (user && split && (catalog.data || split.id === "custom")) {
     return <PlanEditor key={`${user.username}:${split.id}`}
-      draftSetup={{ plan: buildWeeklyDraft(split, catalog.data ?? []), step, onFinalized: finish }} />;
+      draftSetup={{ plan: buildWeeklyDraft(split, catalog.data ?? []), onFinalized: finish }} />;
   }
 
   const canRetry = !!catalog.error && !!user && !!split;
+  // No step number: the five numbered onboarding pages end at the split picker, and this draft comes after it
   return (
-    <OnboardingFrame step={step} title="Your weekly draft"
+    <OnboardingFrame title="Your weekly draft"
       nextLabel={canRetry ? "Retry" : "Next"} nextDisabled={!canRetry || catalog.refreshing}
       onNext={() => void catalog.refresh()} onBack={() => router.back()} onSkip={source === "onboarding" ? finish : undefined}>
       {catalog.loading || catalog.refreshing ? <ActivityIndicator accessibilityLabel="Building your draft" color={c.green} /> : (

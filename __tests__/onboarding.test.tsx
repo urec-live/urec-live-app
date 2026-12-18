@@ -33,9 +33,9 @@ it("puts Next above Back and marks the current page dot", () => {
   const labels = screen.UNSAFE_root.findAll((node: { type: unknown; props: { children?: unknown } }) => typeof node.type === "string" && (node.props.children === "Next" || node.props.children === "Back"))
     .map((node: { props: { children?: unknown } }) => node.props.children);
   expect(labels).toEqual(["Next", "Back"]);
-  expect(screen.getAllByTestId(/onboarding-dot/)).toHaveLength(6);
+  expect(screen.getAllByTestId(/onboarding-dot/)).toHaveLength(5);
   expect(screen.getAllByTestId("onboarding-dot-current")).toHaveLength(1);
-  expect(screen.getByLabelText("Page 1 of 6")).toBeTruthy();
+  expect(screen.getByLabelText("Page 1 of 5")).toBeTruthy();
 });
 
 it("goals page needs a choice for Next and its Back returns to the sign-up form", () => {
@@ -53,7 +53,7 @@ it("goals page needs a choice for Next and its Back returns to the sign-up form"
 it("experience page carries the goal forward and goes back", () => {
   mockParams = { goal: "Lose weight" };
   render(<OnboardingExperience />);
-  expect(screen.getByLabelText("Page 2 of 6")).toBeTruthy();
+  expect(screen.getByLabelText("Page 2 of 5")).toBeTruthy();
   fireEvent.press(screen.getByRole("radio", { name: "Experienced" }));
   fireEvent.press(screen.getByText("Next"));
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/onboarding/about-you", params: { goal: "Lose weight", experience: "Experienced" } });
@@ -64,9 +64,9 @@ it("experience page carries the goal forward and goes back", () => {
 it("about-you page creates the account on Next, even with everything blank", async () => {
   mockParams = { goal: "Lose weight", experience: "Experienced" };
   render(<OnboardingAboutYou />);
-  expect(screen.getByLabelText("Page 3 of 6")).toBeTruthy();
+  expect(screen.getByLabelText("Page 3 of 5")).toBeTruthy();
   fireEvent.press(screen.getByText("Next"));
-  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/onboarding/split"));
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/onboarding/training-mode"));
   expect(mockSignUp).toHaveBeenCalledWith("sam", "sam@example.com", "secret");
   expect(getPendingSignUp()).toBeNull();
   expect(await readOnboardingAnswers("sam")).toEqual({ goal: "Lose weight", experience: "Experienced" });
@@ -83,7 +83,7 @@ it("about-you page saves what was filled in and rejects impossible values", asyn
   fireEvent.changeText(screen.getByLabelText("Age in years"), "21");
   fireEvent.changeText(screen.getByLabelText("Height in cm"), "170");
   fireEvent.press(screen.getByText("Next"));
-  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/onboarding/split"));
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/onboarding/training-mode"));
   expect(await readMeasurements("sam")).toMatchObject({ heightCm: 170, weightKg: null, gender: "Woman", ageYears: 21 });
 });
 

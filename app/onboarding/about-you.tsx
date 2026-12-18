@@ -64,8 +64,9 @@ export default function OnboardingAboutYou() {
     } catch {
       // The account exists either way; these answers can be filled in later from Profile
     }
-    // On to page 4, the split picker
-    router.replace("/onboarding/split");
+    // On to page 4, how you will train. replace() rather than push(): the account exists now,
+    // so there's no going back into the sign-up pages from here.
+    router.replace("/onboarding/training-mode");
   };
 
   return (

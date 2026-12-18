@@ -1,68 +1,59 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { BackHandler, StyleSheet, Text } from "react-native";
 import OnboardingFrame, { OnboardingOption } from "@/components/onboarding/OnboardingFrame";
-import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
-import { gymAPI, type Gym } from "@/services/gymAPI";
-import { RECOMMENDED_SPLIT, SPLITS } from "@/services/splits";
+import { findUrecGym, gymAPI } from "@/services/gymAPI";
 
+// Page 4 of onboarding: how the member will train.
+// - It comes before the split page (page 5), so the member says where they train before picking a split.
+// - UREC is offered directly instead of a "Choose a gym" list. It's the only gym for now, so a list only added taps.
+// - No Back button: the account was created at the end of page 3. Skip, and Android's back button, go to the Workout tab.
 export default function OnboardingTrainingMode() {
   const router = useRouter();
   const signedIn = !!useAuth().user;
-  const { changeGym } = useGym();
-  const { split } = useLocalSearchParams<{ split?: string }>();
-  const splitId = SPLITS.find(option => option.id === split)?.id ?? RECOMMENDED_SPLIT;
-  const [mode, setMode] = useState<"independent" | "gym" | null>(null);
-  const [gymId, setGymId] = useState<number | null>(null);
-  const [gyms, setGyms] = useState<Gym[] | null>(null);
-  const [listError, setListError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { gym, changeGym } = useGym();
+  const [mode, setMode] = useState<"independent" | "urec" | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const submitting = useRef(false);
+  const skip = useCallback(() => {
+    if (!submitting.current) router.dismissTo("/workout");
+  }, [router]);
 
+  // The account already exists, so Android Back skips setup instead of reopening sign-up.
   useFocusEffect(useCallback(() => {
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => submitting.current);
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      skip();
+      return true;
+    });
     return () => subscription.remove();
-  }, []));
-
-  useEffect(() => {
-    if (mode !== "gym" || gyms !== null || !signedIn) return;
-    let cancelled = false;
-    void gymAPI.list().then(
-      list => { if (!cancelled) setGyms(list); },
-      () => { if (!cancelled) setListError(true); },
-    );
-    return () => { cancelled = true; };
-  }, [mode, signedIn, gyms, attempt]);
-
-  const retry = () => {
-    setListError(false);
-    setAttempt(value => value + 1);
-  };
+  }, [skip]));
 
   const chooseMode = (choice: typeof mode) => {
-    if (submitting.current || choice === mode) return;
-    setListError(false);
+    if (submitting.current) return;
     setSaveError(false);
     setMode(choice);
   };
 
   const next = async () => {
-    if (submitting.current || !signedIn) return;
-    if (mode === "independent") {
-      router.push({ pathname: "/onboarding/weekly-draft", params: { split: splitId } });
-      return;
-    }
-    if (mode !== "gym" || gymId === null) return;
+    if (submitting.current || !signedIn || mode === null) return;
     submitting.current = true;
     setSaving(true);
     setSaveError(false);
     try {
-      await changeGym(gymId);
-      router.dismissTo("/workout");
+      if (mode === "urec") {
+        // UREC is the only gym for now, so choosing it connects straight away (no gym list to pick from)
+        const urec = findUrecGym(await gymAPI.list());
+        if (!urec) throw new Error("UREC isn't on this server");
+        if (gym?.id !== urec.id) await changeGym(urec.id);
+      } else if (gym) {
+        // Independent was picked after coming back from the split page with UREC connected:
+        // disconnect it, so what's saved matches the member's latest choice
+        await changeGym(null);
+      }
+      router.push("/onboarding/split");
     } catch {
       setSaveError(true);
     } finally {
@@ -72,38 +63,23 @@ export default function OnboardingTrainingMode() {
   };
 
   return (
-    <OnboardingFrame step={5} title="How will you train?" hint="You can change your gym later in Profile › My gym."
-      nextLabel={saving ? "Connecting…" : mode === "gym" ? "Connect gym" : "Next"}
-      nextDisabled={!signedIn || mode === null || (mode === "gym" && gymId === null) || saving}
-      onNext={() => void next()} onBack={saving ? undefined : () => router.back()}
-      onSkip={saving ? undefined : () => router.dismissTo("/workout")}>
+    <OnboardingFrame step={4} title="How will you train?" hint="You can change your gym later in Profile › My gym."
+      nextLabel={saving ? (mode === "urec" ? "Connecting…" : "Saving…") : "Next"}
+      nextDisabled={!signedIn || mode === null || saving}
+      onNext={() => void next()} onSkip={saving ? undefined : skip}>
       <OnboardingOption label="Independent training" detail="Start with an editable weekly plan you can use anywhere."
         selected={mode === "independent"} onPress={() => chooseMode("independent")} disabled={saving} />
-      <OnboardingOption label="Choose a gym" detail="Connect to a gym for its maps and services. Gym-specific plans are coming later."
-        selected={mode === "gym"} onPress={() => chooseMode("gym")} disabled={saving} />
-      {mode === "gym" && (
-        <>
-          {gyms === null && !listError && <ActivityIndicator accessibilityLabel="Loading gyms" color={c.green} />}
-          {gyms?.length === 0 && <Text style={styles.detail}>No gyms are available right now. You can continue with independent training.</Text>}
-          {gyms?.map(gym => (
-            <OnboardingOption key={gym.id} label={gym.name} selected={gymId === gym.id}
-              disabled={saving} onPress={() => { setGymId(gym.id); setSaveError(false); }} />
-          ))}
-          {listError && (
-            <>
-              <Text accessibilityRole="alert" style={styles.error}>Couldn’t load the gym list.</Text>
-              <Pressable accessibilityRole="button" onPress={retry}><Text style={styles.link}>Retry loading gyms</Text></Pressable>
-            </>
-          )}
-          {saveError && <Text accessibilityRole="alert" style={styles.error}>Couldn’t connect to this gym. Try again.</Text>}
-        </>
+      <OnboardingOption label="UREC" detail="Train at UREC, with its equipment map and services."
+        selected={mode === "urec"} onPress={() => chooseMode("urec")} disabled={saving} />
+      {saveError && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {mode === "urec" ? "Couldn’t connect to UREC. Try again, or choose Independent training." : "Couldn’t save your choice. Try again."}
+        </Text>
       )}
     </OnboardingFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  detail: { fontSize: 14, color: c.muted },
   error: { fontSize: 14, color: "#AD2C2C" },
-  link: { fontSize: 15, fontWeight: "600", color: c.green, paddingVertical: 10 },
 });

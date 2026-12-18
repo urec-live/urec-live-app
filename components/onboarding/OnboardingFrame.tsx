@@ -2,7 +2,10 @@ import { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { workoutColors as c } from "@/components/workout/palette";
 
-export const ONBOARDING_STEPS = 6;
+// Five numbered pages: 1 goals, 2 experience, 3 about you (creates the account),
+// 4 how you'll train, 5 split. The weekly draft after the split isn't numbered, so the
+// "Step x of 5" counter and the page dots never point at a page that doesn't exist.
+export const ONBOARDING_STEPS = 5;
 
 // Shared layout for the onboarding pages: title, content, Next above Back, and page dots at the bottom.
 // Leave out onBack to hide Back; pass onSkip to show Skip at the top.

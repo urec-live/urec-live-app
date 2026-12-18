@@ -150,7 +150,6 @@ jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username:
 it("keeps onboarding edits local, then saves the edited week on Finalize and allows retry", async () => {
   mockCreate.mockRejectedValueOnce(new Error("Offline"));
   render(<DraftPlanEditor draftSetup={{
-    step: 6,
     onFinalized: () => mockDismiss("/workout"),
     plan: {
       name: "Full Body",
@@ -189,7 +188,7 @@ it("uses a new split draft from Profile without editing the active plan, then re
 
   expect(screen.getByLabelText("Plan name")).toHaveDisplayValue("Full Body");
   expect(screen.queryByText("Original day")).toBeNull();
-  expect(screen.queryByText("Step 6 of 6")).toBeNull();
+  expect(screen.queryByText(/^Step \d of/)).toBeNull();
   fireEvent.changeText(screen.getByLabelText("Plan name"), "Next training block");
   expect(mockCreate).not.toHaveBeenCalled();
   expect(mockUpdate).not.toHaveBeenCalled();

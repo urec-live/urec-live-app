@@ -26,7 +26,6 @@ import { SortablePlanExercise } from "@/components/matt/SortablePlanExercise";
 import PlanExercisePicker from "@/components/PlanExercisePicker";
 import { exerciseAPI, type Exercise } from "@/services/exerciseAPI";
 import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
-import { ONBOARDING_STEPS } from "@/components/onboarding/OnboardingFrame";
 import { workoutColors as c } from "@/components/workout/palette";
 
 const destructive = "#B3261E";
@@ -63,7 +62,7 @@ function toPlanRequest(planName: string, weekPlan: WeekPlan): WorkoutPlanRequest
 }
 
 export default function PlanEditor({ draftSetup }: {
-  draftSetup?: { plan: WorkoutPlanRequest; step?: number; onFinalized: () => void };
+  draftSetup?: { plan: WorkoutPlanRequest; onFinalized: () => void };
 } = {}) {
   const router = useRouter();
   const initialDraft = draftSetup?.plan;
@@ -292,7 +291,6 @@ export default function PlanEditor({ draftSetup }: {
           <MaterialCommunityIcons name="chevron-left" size={28} color={c.forest} />
         </Pressable>
         <View style={styles.headerCopy}>
-          {draftSetup?.step != null && <Text style={styles.saveStatus}>Step {draftSetup.step} of {ONBOARDING_STEPS}</Text>}
           <Text accessibilityRole="header" style={styles.title}>{initialDraft ? "Your weekly draft" : "Workout Plan"}</Text>
           {initialDraft ? (
             <Text style={styles.saveStatus}>Tap a day to edit its exercises before you finalize.</Text>
