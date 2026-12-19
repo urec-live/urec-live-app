@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { MattAvatar } from "@/components/matt/MattAvatar";
 import WeeklyWorkoutGoal from "@/components/WeeklyWorkoutGoal";
+import WorkoutMuscleShare from "@/components/workout/workout-muscle-share";
 import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
@@ -58,19 +59,14 @@ export default function WorkoutScreen() {
   return (
     <ScrollView style={s.page} contentContainerStyle={[s.content, currentSession && s.withTracker]}>
       {focused && <StatusBar style="dark" />}
-      <View style={s.intro}>
-        <View style={s.row}>
-          <Text accessibilityRole="header" style={s.title}>Workout</Text>
+      <View style={s.hero}>
+        <View style={s.heroHeader}>
+          <Text style={s.eyebrow}>TODAY’S TARGETS</Text>
           {user && <Pressable accessibilityRole="button" accessibilityLabel={gym ? `Manage gym: ${gym.name}` : "Manage optional gym connection"}
             onPress={() => router.push("/settings/gym")} style={s.badge}>
-            <Text style={s.badgeText}>{gym?.name ?? "Independent training"}</Text>
+            <Text numberOfLines={1} style={s.badgeText}>{gym?.name ?? "Independent training"}</Text>
           </Pressable>}
         </View>
-        <Text style={s.subtitle}>A little progress, every session.</Text>
-      </View>
-
-      <View style={s.hero}>
-        <Text style={s.eyebrow}>TODAY’S TARGETS</Text>
         <Text style={s.heroTitle}>A little stronger today.</Text>
         <Text style={s.heroDetail} numberOfLines={2}>
           {loading && !todayPlan ? "Loading your plan…" : targets.length ? targets.join("  ·  ") : "No exercises scheduled for today."}
@@ -89,6 +85,8 @@ export default function WorkoutScreen() {
         </View>
       </View>
 
+      <WorkoutMuscleShare key={user?.username ?? "guest-workout"} username={user?.username} />
+
       {user ? <WeeklyWorkoutGoal libraryCard={libraryCard} /> : libraryCard}
 
       <Pressable accessibilityRole="button" accessibilityLabel="Open weekly workout plan"
@@ -104,10 +102,8 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: c.canvas },
   content: { padding: 20, paddingTop: 18, gap: 16 },
   withTracker: { paddingBottom: 440 },
-  intro: { gap: 6, marginBottom: 5 },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 },
-  title: { color: c.forest, fontSize: 34, fontWeight: "800", letterSpacing: -1 },
-  badge: { backgroundColor: c.pale, borderRadius: 24, paddingHorizontal: 14, minHeight: 44, justifyContent: "center" },
+  heroHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 },
+  badge: { backgroundColor: c.pale, borderRadius: 24, paddingHorizontal: 14, minHeight: 44, justifyContent: "center", flexShrink: 1 },
   badgeText: { color: c.green, fontWeight: "700", flexShrink: 1 },
   subtitle: { color: c.muted, fontSize: 14, lineHeight: 20 },
   hero: { padding: 20, borderRadius: 22, backgroundColor: c.forest, gap: 9 },

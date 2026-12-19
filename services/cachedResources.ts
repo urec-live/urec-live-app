@@ -1,3 +1,4 @@
+import { workoutWindowStart } from "@/utils/workout-muscle-share";
 import { exerciseAPI, Exercise } from "./exerciseAPI";
 import { FloorPlanResponse, machineAPI } from "./machineAPI";
 import { invalidateCached, USER_PREFIX } from "./resourceCache";
@@ -43,6 +44,7 @@ export const cacheKeys = {
   muscleGroups: "muscle-groups",
   exerciseDetail: (username: string, id: number) => `${USER_PREFIX}${username}:exercise:${id}`,
   exerciseNote: (username: string, id: number) => `${USER_PREFIX}${username}:exercise-note:${id}`,
+  workoutMuscleHistory: (username: string) => `${USER_PREFIX}${username}:workout-muscle-history`,
   exerciseHistory: (username: string) => `${USER_PREFIX}${username}:exercise-history`,
   workoutLibraryCount: (username: string) => `${USER_PREFIX}${username}:workout-library-count`,
   planCatalog: (username: string) => `${USER_PREFIX}${username}:plan-catalog`,
@@ -95,12 +97,23 @@ export async function fetchPlanCatalog(): Promise<Exercise[]> {
 
 // Full history for exercise records: the latest 100 alone can hide older PRs.
 export async function fetchExerciseHistory(): Promise<SessionResponse[]> {
+  return fetchSessionHistory();
+}
+
+export async function fetchWorkoutMuscleHistory(): Promise<SessionResponse[]> {
+  return fetchSessionHistory(workoutWindowStart(Date.now()));
+}
+
+async function fetchSessionHistory(since?: number): Promise<SessionResponse[]> {
   const items: SessionResponse[] = [];
   let page = 0;
   let totalPages = 1;
   while (page < totalPages) {
     const result = await sessionAPI.getMyHistory(page, 100);
-    items.push(...result.content);
+    const recent = since == null ? result.content : result.content.filter(item => Date.parse(item.startedAt) >= since);
+    items.push(...recent);
+    // History is newest first. Once a page crosses the cutoff, older pages can be skipped.
+    if (since != null && result.content.some(item => Date.parse(item.startedAt) < since)) break;
     totalPages = result.totalPages;
     page++;
   }
