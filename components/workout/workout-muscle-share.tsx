@@ -162,14 +162,16 @@ function BalanceViewer({ shares, selected, onSelect }: {
           {(["front", "back"] as const).map(face => (
             <View key={face} style={{ width }} accessibilityElementsHidden={face !== side}
               importantForAccessibility={face === side ? "auto" : "no-hide-descendants"}>
-              {faceMuscles[face].map(muscle => {
-                const share = shares.get(muscle) ?? 0;
-                return <Pressable key={muscle} accessibilityRole="button" accessibilityState={{ selected: selected === muscle }}
-                  onPress={() => onSelect(muscle)} style={[s.group, selected === muscle && s.selected]}>
-                  <View style={[s.dot, { backgroundColor: muscleShareColor(share) }]} />
-                  <Text style={s.groupName}>{muscle}</Text><Text style={s.percent}>{percentLabel(share)}</Text>
-                </Pressable>;
-              })}
+              {[...faceMuscles[face]]
+                .sort((a, b) => (shares.get(b) ?? 0) - (shares.get(a) ?? 0))
+                .map(muscle => {
+                  const share = shares.get(muscle) ?? 0;
+                  return <Pressable key={muscle} accessibilityRole="button" accessibilityState={{ selected: selected === muscle }}
+                    onPress={() => onSelect(muscle)} style={[s.group, selected === muscle && s.selected]}>
+                    <View style={[s.dot, { backgroundColor: muscleShareColor(share) }]} />
+                    <Text style={s.groupName}>{muscle}</Text><Text style={s.percent}>{percentLabel(share)}</Text>
+                  </Pressable>;
+                })}
             </View>
           ))}
         </Animated.View>}

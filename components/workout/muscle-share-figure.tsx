@@ -1,5 +1,7 @@
-import { bodyFaces } from "./body-mesh";
-import Svg, { G, Path, Rect, Text } from "react-native-svg";
+import { View } from "react-native";
+import { MannequinGL } from "./mannequin-gl";
+import { bodyRegions } from "./body-mesh";
+import Svg, { Defs, Ellipse, G, RadialGradient, Rect, Stop, Text } from "react-native-svg";
 
 import { workoutColors as c } from "@/components/workout/palette";
 import type { WorkoutMuscle } from "@/utils/workout-muscle-share";
@@ -22,7 +24,7 @@ export function percentLabel(share: number) {
 }
 
 export function muscleShareColor(share: number) {
-  if (share === 0) return "#E0E8E1";
+  if (share === 0) return "#BECEA9";
   if (share < 0.10) return "#C4E3AE";
   if (share < 0.25) return "#75B68F";
   return c.green;
@@ -36,38 +38,34 @@ export default function MuscleShareFigure({ degrees, side, shares, selected }: {
 }) {
   const radians = degrees * Math.PI / 180;
   const sin = Math.sin(radians), cos = Math.cos(radians);
-  const depth = (x: number, z: number) => z * cos - x * sin;
   const screenX = (x: number, z: number) => x * cos + z * sin;
-  const visible = bodyFaces.filter(({ normal }) => depth(normal.x, normal.z) > 0)
-    .sort((a, b) => depth(a.center.x, a.center.z) - depth(b.center.x, b.center.z));
-  // Batch consecutive same-color facets while preserving far-to-near paint order.
-  const batches: { fill: string; path: string }[] = [];
-  for (const { vertices, normal, muscle } of visible) {
-    const color = muscle && muscle === selected ? c.forest : muscle ? muscleShareColor(shares.get(muscle) ?? 0) : "#C4CFC8";
-    const light = 0.82 + 0.18 * (-0.5 * screenX(normal.x, normal.z) - 0.5 * normal.y + 0.7 * depth(normal.x, normal.z));
-    const rgb = parseInt(color.slice(1), 16);
-    const fill = "rgb(" + [rgb >> 16, (rgb >> 8) & 255, rgb & 255].map(channel => Math.round(channel * light)).join(",") + ")";
-    const path = "M" + vertices.map(v => screenX(v.x, v.z).toFixed(1) + " " + v.y).join("L") + "Z";
-    const previous = batches[batches.length - 1];
-    if (previous?.fill === fill) previous.path += path;
-    else batches.push({ fill, path });
-  }
+  const colors = bodyRegions.map(muscle => muscle && muscle === selected
+    ? c.forest : muscleShareColor(muscle ? shares.get(muscle) ?? 0 : 0));
   return (
-    <Svg width="100%" height={222} viewBox="-54 0 108 253" accessible={false}>
-      {batches.map(({ fill, path }, i) => <Path key={i} d={path} fill={fill} stroke={fill} strokeWidth={0.45} />)}
-      {faceMuscles[side].map(muscle => {
-        const [ax, y, az] = anchors[muscle];
-        const z = side === "front" ? az : -az;
-        // Use the near limb for bilateral regions as the camera circles.
-        const x = Math.abs(sin) > 0.6 ? -Math.sign(sin) * Math.abs(ax) : ax;
-        const px = screenX(x, z);
-        return <G key={muscle}>
-          <Rect x={px - 10} y={y - 5} width={20} height={11} rx={4} fill={c.paper} opacity={0.93} />
-          <Text x={px} y={y + 3} textAnchor="middle" fontSize={8} fontWeight="bold" fill={c.forest}>
-            {percentLabel(shares.get(muscle) ?? 0)}
-          </Text>
-        </G>;
-      })}
-    </Svg>
+    <View pointerEvents="none" style={{ width: "100%", height: 246 }}>
+      <MannequinGL degrees={degrees} colors={colors} />
+      <Svg width="100%" height={246} viewBox="-54 0 108 253" accessible={false}>
+        <Defs>
+          <RadialGradient id="body-shadow">
+            <Stop offset={0} stopColor="#071C15" stopOpacity={0.16} />
+            <Stop offset={1} stopColor={c.forest} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Ellipse cx={0} cy={247} rx={32} ry={4} fill="url(#body-shadow)" />
+        {faceMuscles[side].map(muscle => {
+          const [ax, y, az] = anchors[muscle];
+          const z = side === "front" ? az : -az;
+          // Use the near limb for bilateral regions as the camera circles.
+          const x = Math.abs(sin) > 0.6 ? -Math.sign(sin) * Math.abs(ax) : ax;
+          const px = screenX(x, z);
+          return <G key={muscle}>
+            <Rect x={px - 10} y={y - 5} width={20} height={11} rx={4} fill={c.paper} opacity={0.93} />
+            <Text x={px} y={y + 3} textAnchor="middle" fontSize={8} fontWeight="bold" fill={c.forest}>
+              {percentLabel(shares.get(muscle) ?? 0)}
+            </Text>
+          </G>;
+        })}
+      </Svg>
+    </View>
   );
 }
