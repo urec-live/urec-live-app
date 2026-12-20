@@ -91,7 +91,7 @@
     },
     {
       "kind": "p",
-      "text": "When you send a photo in chat, the app asks for camera permission to take one, or opens your device’s photo picker so you can choose one; only the photo you choose to send is uploaded. The app resizes it on your device, and our server removes embedded metadata, such as location and camera details, before storing it. You can revoke camera access in your device settings. The app stores session tokens and cached information on your device. Signing out clears account credentials and user-scoped cached resources. Deleting your account is a separate request."
+      "text": "The QR scanner requests camera permission to read equipment codes. The scanner reads codes on your device; its scanning flow does not upload camera photos or video. When you send a photo in chat, the app asks for camera permission to take one, or opens your device’s photo picker so you can choose one; only the photo you choose to send is uploaded. The app resizes it on your device, and our server removes embedded metadata, such as location and camera details, before storing it. You can revoke camera access in your device settings. The app stores session tokens and cached information on your device. Signing out clears account credentials and user-scoped cached resources. Deleting your account is a separate request."
     },
     {
       "kind": "h2",
@@ -128,6 +128,14 @@
     {
       "kind": "p",
       "text": "You can decline and log the workout manually. Use Stop Matt to end the voice session, or revoke microphone access in device settings. Starting Matt again requires permission to share data for the new session."
+    },
+    {
+      "kind": "h2",
+      "text": "Reporting AI answers"
+    },
+    {
+      "kind": "p",
+      "text": "You can report an AI assistant answer, or what Matt said, from the app, as a member or as a guest trying the AI preview. The report includes the reported text (for an assistant answer, the question you asked too; for Matt, the last few lines of the conversation), the reason you choose and any note you add. Authorized staff review reports to fix problems. Reported AI text and your note are kept for moderation and are deleted with your account; a guest's report isn't linked to an account."
     },
     {
       "kind": "p",
