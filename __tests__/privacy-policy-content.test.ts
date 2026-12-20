@@ -41,9 +41,9 @@ describe("generated privacy policy", () => {
   });
 
   it("keeps the privacy contact from config.json", () => {
-    expect(config.contactEmail).toBe("mdasthanmay@gmail.com");
+    expect(config.contactEmail).toBe("Rubyrumbleter@proton.me");
     expect(policy.supportEmail).toBe(config.contactEmail);
-    expect(blocks[1].text).toContain("Contact: mdasthanmay@gmail.com.");
+    expect(blocks[1].text).toContain("Contact: Rubyrumbleter@proton.me.");
   });
 
   it("has the new Last updated date", () => {
@@ -97,6 +97,6 @@ describe("account deletion page", () => {
   });
 
   it("sends deletion requests to the privacy contact", () => {
-    expect(html).toContain("mailto:mdasthanmay@gmail.com");
+    expect(html).toContain("mailto:Rubyrumbleter@proton.me");
   });
 });

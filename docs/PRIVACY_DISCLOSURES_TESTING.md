@@ -5,7 +5,8 @@ Branch `fix/privacy-disclosures` (app only). Google Play plan 4.
 ## What changed
 
 - **Help & support** (`app/support.tsx`) shows the support inbox `Rubyrumbleter@proton.me` (`constants/support.ts`). The "Placeholder address. This inbox is not monitored." note is gone.
-- **Privacy policy screen** (`app/privacy-policy.tsx`): the email row at the bottom is now **Privacy questions → Email privacy questions**. It still uses the privacy contact from `privacy-site/config.json` (unchanged), which is not the support inbox.
+- **Privacy policy screen** (`app/privacy-policy.tsx`): the email row at the bottom is now **Privacy questions → Email privacy questions**. It uses the contact from `privacy-site/config.json`.
+- **Privacy and deletion contact** (`privacy-site/config.json` `contactEmail`): now the same support inbox, `Rubyrumbleter@proton.me`, instead of a team member's Gmail. Privacy questions, the policy text, and the website's account deletion button and links all use it.
 - **Policy text** (`privacy-site/build.py`), regenerated into `privacy-site/public/` and `constants/privacyPolicy.json`:
   - Last updated: December 18, 2026.
   - **Body measurements**: saved privately with the account on the server (backend #36 / app #47). Earlier on-device values move to the account the next time they're opened. They're deleted with the account.
@@ -48,10 +49,11 @@ Needs a dev build of this branch on an emulator or simulator, and any backend. O
    - There's a **Guest mode** section, and **Body measurements** mentions "our servers".
    - **Notifications** names Firebase Cloud Messaging.
    - Nothing mentions a QR scanner.
-4. **Privacy contact:** at the bottom, the group is **Privacy questions**. Tap **Email privacy questions**: your mail app opens a new email to the privacy contact from `privacy-site/config.json`. With no mail app set up, an alert shows the address instead.
+4. **Privacy contact:** at the bottom, the group is **Privacy questions**. Tap **Email privacy questions**: your mail app opens a new email to `Rubyrumbleter@proton.me`. With no mail app set up, an alert shows that address instead.
 5. **Website preview:** from the repository root, run `python3 -m http.server 4173 --directory privacy-site/public --bind 127.0.0.1` and open `http://127.0.0.1:4173/privacy/`.
    - It has the same text as the app.
    - `/delete-account/` lists "body measurements and weigh-in history".
+   - On `/delete-account/`, the deletion button and both email links go to `Rubyrumbleter@proton.me`, and no page mentions a Gmail address.
 
 ## After merge
 

@@ -65,7 +65,7 @@ describe("Help & support screen", () => {
 
 describe("Privacy policy screen", () => {
   it("keeps the privacy contact from the website config, labelled for privacy questions", () => {
-    expect(config.contactEmail).toBe("mdasthanmay@gmail.com");
+    expect(config.contactEmail).toBe("Rubyrumbleter@proton.me");
     expect(policy.supportEmail).toBe(config.contactEmail);
 
     render(<PrivacyPolicy />);
@@ -82,7 +82,7 @@ describe("Privacy policy screen", () => {
 
     fireEvent.press(screen.getByLabelText("Email privacy questions"));
 
-    await waitFor(() => expect(openURL).toHaveBeenCalledWith("mailto:mdasthanmay@gmail.com"));
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith("mailto:Rubyrumbleter@proton.me"));
   });
 
   it("shows the address in an alert when no email app opens", async () => {
@@ -92,7 +92,7 @@ describe("Privacy policy screen", () => {
 
     fireEvent.press(screen.getByLabelText("Email privacy questions"));
 
-    await waitFor(() => expect(alert).toHaveBeenCalledWith("Email privacy questions", "mdasthanmay@gmail.com"));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith("Email privacy questions", "Rubyrumbleter@proton.me"));
   });
 
   it("renders the updated disclosures from the generated policy", () => {
