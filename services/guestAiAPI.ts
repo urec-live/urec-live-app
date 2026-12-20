@@ -3,7 +3,7 @@ import axios from "axios";
 import * as SecureStore from "expo-secure-store";
 
 import { API_BASE_URL } from "./networkConfig";
-import type { ChatMessage, ChatResponse } from "./chatAPI";
+import type { AiContentReport, ChatMessage, ChatResponse } from "./chatAPI";
 
 export type GuestAiUsage = { chatRemaining: number; mattSecondsRemaining: number };
 const storageKey = "urec.guest.ai";
@@ -39,6 +39,10 @@ export const guestAiAPI = {
       { headers: { ...await guestHeaders(), "Idempotency-Key": requestId } },
     );
     return data;
+  },
+  /** A guest's report of an AI preview answer (chatAPI.reportAiContent). */
+  async report(report: AiContentReport) {
+    await guestApi.post("/ai/reports", report, { headers: await guestHeaders(), timeout: 10_000 });
   },
   async matt() {
     const { data } = await guestApi.post<{ token: string; durationSeconds: number; usage: GuestAiUsage }>(

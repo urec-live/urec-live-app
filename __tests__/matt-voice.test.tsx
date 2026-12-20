@@ -126,3 +126,30 @@ it.each([
 });
 
 jest.mock("@/services/guestAiAPI", () => ({ guestAiAPI: {}, guestAiError: () => "unavailable" }));
+
+it("keeps Matt's recent turns for Report Matt, starting fresh with each session", async () => {
+  const { mattTranscript } = jest.requireActual("@/services/mattTranscript") as typeof import("@/services/mattTranscript");
+  mattTranscript.add("matt", "A line from an earlier session");
+  const view = render(<MattVoice compact session={before} act={actWorkout} />);
+  expect(mattTranscript.get()).toEqual([]);
+  expect(view.queryByRole("button", { name: "Report Matt" })).toBeNull();
+  const hooks = mockConversation.mock.lastCall![0] as {
+    onConnect: () => void;
+    onMessage: (message: { source: string; message: string }) => void;
+  };
+  await act(async () => hooks.onConnect());
+
+  act(() => hooks.onMessage({ source: "ai", message: "Hey! Ready for Cable Fly?" }));
+  act(() => hooks.onMessage({ source: "user", message: "Yes, let's go" }));
+
+  expect(mattTranscript.get()).toEqual([
+    { speaker: "matt", text: "Hey! Ready for Cable Fly?" },
+    { speaker: "member", text: "Yes, let's go" },
+  ]);
+  expect(view.getByRole("button", { name: "Report Matt" })).toBeTruthy();
+
+  // Still there after the session ends, for the screen to offer
+  view.unmount();
+  expect(mattTranscript.get()).toHaveLength(2);
+  mattTranscript.clear();
+});

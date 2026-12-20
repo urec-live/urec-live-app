@@ -21,6 +21,11 @@ const api = axios.create({
 // API calls retain the shorter timeout above.
 export const GOOGLE_AUTH_TIMEOUT_MS = 210000;
 
+/** Whether requests go out signed in (a saved access token, as the request interceptor sends it). */
+export async function hasStoredSession(): Promise<boolean> {
+  return !!(await AsyncStorage.getItem('accessToken'));
+}
+
 // Add token to requests
 api.interceptors.request.use(
   async (config) => {

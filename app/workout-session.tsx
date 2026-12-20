@@ -13,6 +13,8 @@ import { ExerciseReplacementSheet, replacementDemos } from "@/components/exercis
 import PlanExercisePicker from "@/components/PlanExercisePicker";
 import { MattAvatar } from "@/components/matt/MattAvatar";
 import { MattVoice } from "@/components/matt/MattVoice";
+import { ReportMattButton } from "@/components/matt/ReportMattButton";
+import { mattTranscript } from "@/services/mattTranscript";
 import { confirmMattVoice } from "@/services/aiConsent";
 import { SortablePlanExercise } from "@/components/matt/SortablePlanExercise";
 import { useGym } from "@/contexts/GymContext";
@@ -270,6 +272,8 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
   });
 
   const voice = coach && startedAt != null ? loggerVoiceState(blocks, coach, sessionId, startedAt) : null;
+  // Matt's last lines stay reportable after he stops, until this screen closes
+  useEffect(() => () => mattTranscript.clear(), []);
   const activeKey = voice?.current?.key;
   const activeIndex = blocks.findIndex((block) => block.key === activeKey);
   useEffect(() => {
@@ -734,6 +738,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
                 opening={voice.opening} cueLine={voice.line} equipmentClaim={equipmentClaim} onTranscript={onTranscript} act={act} />
             </View>
           )}
+          {!voice && <ReportMattButton />}
           {!started && currentSession && <Text style={s.detail}>Finish the active exercise before starting this workout.</Text>}
           {historyUnavailable && <Text style={s.detail}>Previous sets are unavailable right now.</Text>}
           {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}

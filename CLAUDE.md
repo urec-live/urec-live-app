@@ -32,6 +32,7 @@ The native `ios/` and `android/` projects are generated locally and ignored by G
 - Weekly plans use `PlanContext` and `planAPI.ts`.
 - Help requests use `HelpRequestContext`, five-second foreground polling while open, cancellation/completion actions, status feedback, and placeholder demo media.
 - Chat: community chat (`app/chat/community.tsx`, from the League tab) and DMs (`app/chat/dm/`), with photos, GIFs, stickers, reactions, delete and report (see Chat below).
+- Reporting AI answers: a **Report** flag on each AI tab answer (members and guests) and **Report Matt** (`components/matt/ReportMattButton.tsx`, Matt's last 6 turns from `services/mattTranscript.ts`) send `reportAiContent` (`services/chatAPI.ts`) to `POST /api/ai/reports`, as the member or, signed out, with the AI preview's guest token. Testing: `docs/AI_REPORTS_TESTING.md`.
 
 ## Project structure
 
@@ -166,7 +167,7 @@ npm run android
 
 Follow `docs/TEAM_WORKFLOW.md` before prebuild or native validation. After adding a route, regenerate typed routes if necessary by starting Expo, then rerun TypeScript.
 
-Help-request-specific manual and automated checks are documented in `HELP_REQUESTS_TESTING.md`; saved data, live updates and empty sessions in `MINOR_FIXES_TESTING.md`; the unreachable notice in `BACKEND_UNREACHABLE_TESTING.md`; chat GIFs, stickers, reactions and reporting in `CHAT_MEDIA_TESTING.md`; chat photos in `CHAT_PHOTOS_TESTING.md`; the Equipment tab's full-screen map and sliding panels in `EQUIPMENT_MAP_PANELS_TESTING.md`; the Mapbox indoor map in `MAPBOX_INDOOR_MAP_TESTING.md`.
+Help-request-specific manual and automated checks are documented in `HELP_REQUESTS_TESTING.md`; saved data, live updates and empty sessions in `MINOR_FIXES_TESTING.md`; the unreachable notice in `BACKEND_UNREACHABLE_TESTING.md`; chat GIFs, stickers, reactions and reporting in `CHAT_MEDIA_TESTING.md`; chat photos in `CHAT_PHOTOS_TESTING.md`; reporting AI answers in `AI_REPORTS_TESTING.md`; the Equipment tab's full-screen map and sliding panels in `EQUIPMENT_MAP_PANELS_TESTING.md`; the Mapbox indoor map in `MAPBOX_INDOOR_MAP_TESTING.md`.
 
 AsyncStorage throws under Jest without its mock: add `jest.mock("@react-native-async-storage/async-storage", () => jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"))` to any test that loads `services/resourceCache.ts`, and `await clearCache()` in `beforeEach`, since saved data is module-level.
 

@@ -16,6 +16,8 @@ import { useWorkout } from "@/contexts/WorkoutContext";
 import { useMattSession } from "@/hooks/useMattSession";
 import { MattAvatar } from "@/components/matt/MattAvatar";
 import { MattVoice } from "@/components/matt/MattVoice";
+import { ReportMattButton } from "@/components/matt/ReportMattButton";
+import { mattTranscript } from "@/services/mattTranscript";
 import { plannedSetTargets, TargetFields, TargetInput } from "@/components/matt/TargetFields";
 import { fetchPlanCatalog } from "@/services/cachedResources";
 import type { Exercise } from "@/services/exerciseAPI";
@@ -87,6 +89,8 @@ function Workout({ username }: { username: string }) {
   const [draft, setDraft] = useState<MattExercise[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
+  // Matt's last lines stay reportable after he stops, until this screen closes
+  useEffect(() => () => mattTranscript.clear(), []);
   const [preview, setPreview] = useState(false);
   const s = model.session;
   const dow = new Date().getDay() || 7;
@@ -301,6 +305,7 @@ function Workout({ username }: { username: string }) {
                 session={s}
                 act={model.act}
               />}
+              {!voiceEnabled && <ReportMattButton />}
             </View>
             <View style={styles.card}>
               <Text style={styles.eyebrow}>

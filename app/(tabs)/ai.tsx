@@ -19,13 +19,15 @@ import {
   TextInput,
   View,
 } from "react-native";
+import ReportMessageModal from "@/components/chat/ReportMessageModal";
 import { MattAvatar } from "@/components/matt/MattAvatar";
 import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { confirmAssistantSharing } from "@/services/aiConsent";
-import { ChatMessage, ChatSource, chatAPI } from "@/services/chatAPI";
+import { aiReportError, ChatMessage, ChatSource, chatAPI, reportAiContent } from "@/services/chatAPI";
+import type { ReportReason } from "@/services/messagingAPI";
 
 interface DisplayMessage {
   id: string;
@@ -94,6 +96,8 @@ function ChatScreen({ gymName }: { gymName?: string }) {
   const [usage, setUsage] = useState<GuestAiUsage | null>(null);
   const [previewError, setPreviewError] = useState("");
   const exhausted = !user && usage?.chatRemaining === 0;
+  /** The answer being reported, with the question before it. */
+  const [reporting, setReporting] = useState<{ prompt?: string; content: string } | null>(null);
 
   useEffect(() => {
     if (user || !focused) return;
@@ -191,6 +195,21 @@ function ChatScreen({ gymName }: { gymName?: string }) {
     });
   }
 
+  const openReport = (item: DisplayMessage) => {
+    const index = messages.findIndex((m) => m.id === item.id);
+    const prompt = messages.slice(0, Math.max(index, 0)).reverse().find((m) => m.role === "user")?.content;
+    setReporting({ prompt, content: item.content });
+  };
+
+  const submitReport = async (reason: ReportReason, note: string) => {
+    if (!reporting) return;
+    try {
+      await reportAiContent({ source: "ASSISTANT", reason, note, prompt: reporting.prompt, content: reporting.content });
+    } catch (e) {
+      throw new Error(aiReportError(e));
+    }
+  };
+
   const renderMessage = ({ item }: { item: DisplayMessage }) => {
     const isUser = item.role === "user";
 
@@ -252,6 +271,18 @@ function ChatScreen({ gymName }: { gymName?: string }) {
               </Text>
             </Pressable>
           ))}
+          {!isUser && !item.failed && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Report this answer"
+              hitSlop={8}
+              onPress={() => openReport(item)}
+              style={styles.reportBtn}
+            >
+              <MaterialCommunityIcons name="flag-outline" size={14} color={c.muted} />
+              <Text style={styles.reportText}>Report</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     );
@@ -367,12 +398,21 @@ function ChatScreen({ gymName }: { gymName?: string }) {
           </View>
         </View>}
       </KeyboardAvoidingView>
+      <ReportMessageModal
+        visible={!!reporting}
+        title="Report this answer"
+        subtitle="Why are you reporting this answer? It goes to staff with the question you asked."
+        onSubmit={submitReport}
+        onClose={() => setReporting(null)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   preview: { padding: 16, gap: 8, backgroundColor: c.paper },
+  reportBtn: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginTop: 8 },
+  reportText: { color: c.muted, fontSize: 12, fontWeight: "600" },
   previewLink: { color: c.green, fontWeight: "700", paddingVertical: 10 },
   container: {
     flex: 1,

@@ -6,6 +6,12 @@ import WorkoutSessionScreen from "@/app/workout-session";
 import type { DayPlanResponse } from "@/services/planAPI";
 
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { mattTranscript } from "@/services/mattTranscript";
+
+// Report Matt loads the API client, which loads AsyncStorage
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"),
+);
 
 jest.mock("react-native-safe-area-context", () =>
   jest.requireActual("react-native-safe-area-context/jest/mock").default,
@@ -168,6 +174,19 @@ it("keeps Matt on the workout log, follows the card order, and stops without cle
   expect(screen.queryByText("Coaching now")).toBeNull();
   expect(screen.queryByText("Set done")).toBeNull();
   expect(screen.getByText("2 sets logged")).toBeTruthy();
+});
+
+it("keeps Report Matt after Matt stops, until the workout screen closes", () => {
+  const view = render(<WorkoutSessionScreen />);
+  answerMattConsent(true);
+  // MattVoice (mocked here) records what Matt says
+  act(() => mattTranscript.add("matt", "Ready for Pulldown?"));
+  fireEvent.press(screen.getByRole("button", { name: "Stop Matt" }));
+
+  expect(screen.getByRole("button", { name: "Report Matt" })).toBeTruthy();
+
+  view.unmount();
+  expect(mattTranscript.get()).toEqual([]);
 });
 
 it("claims any card and applies voice switches and target edits to the same rows", () => {

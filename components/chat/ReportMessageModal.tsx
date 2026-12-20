@@ -14,14 +14,19 @@ const REASONS: { value: ReportReason; label: string }[] = [
 
 interface ReportMessageModalProps {
   visible: boolean;
-  senderUsername: string;
+  /** Whose message it is, for the default question. */
+  senderUsername?: string;
+  /** Defaults to "Report message" (an AI answer: "Report this answer"). */
+  title?: string;
+  /** Replaces "Why are you reporting <sender>'s message?". */
+  subtitle?: string;
   /** Resolves on success; rejects with a message to show. */
   onSubmit: (reason: ReportReason, note: string) => Promise<void>;
   onClose: () => void;
 }
 
 /** Asks why a message is being reported, sends it to staff, and confirms. */
-export default function ReportMessageModal({ visible, senderUsername, onSubmit, onClose }: ReportMessageModalProps) {
+export default function ReportMessageModal({ visible, senderUsername, title = "Report message", subtitle, onSubmit, onClose }: ReportMessageModalProps) {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -68,8 +73,8 @@ export default function ReportMessageModal({ visible, senderUsername, onSubmit, 
             </View>
           ) : (
             <>
-              <Text style={styles.title}>Report message</Text>
-              <Text style={styles.subtitle}>{`Why are you reporting ${senderUsername}'s message?`}</Text>
+              <Text style={styles.title} accessibilityRole="header">{title}</Text>
+              <Text style={styles.subtitle}>{subtitle ?? `Why are you reporting ${senderUsername}'s message?`}</Text>
               <View style={styles.reasons} accessibilityRole="radiogroup">
                 {REASONS.map((r) => {
                   const selected = reason === r.value;

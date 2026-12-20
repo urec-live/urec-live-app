@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import api from "@/services/authAPI";
 import { mattPocket } from "@/services/mattPocket";
+import { mattTranscript } from "@/services/mattTranscript";
 import {
   cue,
   reportedNumber,
@@ -23,6 +24,7 @@ import {
   type MattSession,
 } from "@/services/mattWorkout";
 import { MattAvatar } from "./MattAvatar";
+import { ReportMattButton } from "./ReportMattButton";
 
 import { machineAPI } from "@/services/machineAPI";
 
@@ -141,6 +143,8 @@ function VoiceControls(props: Props) {
     },
     onMessage: ({ source, message }) => {
       if (!accepting.current) return;
+      // Kept for "Report Matt" (the last few turns, in memory only)
+      mattTranscript.add(source === "ai" ? "matt" : "member", message);
       if (source === "ai") {
         if (!waiting.current) setLastLine(message);
         return;
@@ -291,6 +295,8 @@ function VoiceControls(props: Props) {
   });
   const apiRef = useRef(conversation);
   apiRef.current = conversation;
+  // A new session starts a new transcript; it stays after the session for "Report Matt"
+  useEffect(() => { mattTranscript.clear(); }, []);
   useEffect(() => {
     let active = true;
     paused.current = false;
@@ -471,6 +477,7 @@ function VoiceControls(props: Props) {
           <Text style={{ minHeight: 44, textAlignVertical: "center", color: "#216C50" }}>Reconnect voice</Text>
         </Pressable>
       )}
+      <ReportMattButton />
     </View>
   );
 }
