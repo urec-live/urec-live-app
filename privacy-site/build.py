@@ -31,7 +31,7 @@ privacy = '''
 <dt>Workouts and plans</dt><dd>Exercises, sets, repetitions, weight lifted, duration, distance, workout times, notes, custom exercises and workout plans. We use these records to show history, progress, statistics and personal records.</dd>
 <dt>Body measurements</dt><dd>If you enter your height or body weight, those measurements and your weigh-in history stay on this device and are available to your account in the app.</dd>
 <dt>Gym activity and support</dt><dd>If you connect to a gym, we process your gym connection, equipment check-ins and check-outs, staff-help requests, equipment issue descriptions and their status and timestamps.</dd>
-<dt>Community features</dt><dd>When you use available social features, we process profile information, badges, leaderboard scores, community messages and direct messages, including photos you send where available, participants, timestamps, message reports and member blocks. We use automated text checks and reports to enforce chat rules.</dd>
+<dt>Community features</dt><dd>When you use available social features, we process profile information, badges, leaderboard scores, community messages and direct messages, including photos you send where available, participants, timestamps, message reports and member blocks. We also store which version of the <a href="/community-rules/">community rules</a> you agreed to. We use automated text checks and reports to enforce chat rules.</dd>
 <dt>Technical information</dt><dd>Authentication tokens, locally cached app data and preferences help maintain your session and load your information. Our servers and hosting providers may process IP addresses, request details, timestamps and error or security logs to deliver and protect the service.</dd>
 <dt>Notifications</dt><dd>If you enable workout nudges, your Expo push token is registered with UREC Live so Expo and Apple or Google can deliver notifications to your device.</dd>
 <dt>Privacy requests</dt><dd>If you contact us, we receive your email address, message and information needed to verify and resolve your request.</dd>
@@ -79,22 +79,57 @@ BUTTON
 <p>Read the <a href="/privacy/#retention">privacy policy’s retention section</a> for more information, or contact CONTACT with questions.</p>
 '''
 
+# Community rules (Google Play's user-generated content policy). Members agree to them on the sign-up
+# form, or from the rules sheet in chat, before they can post.
+# DRAFT: the wording below needs team approval before release (including the AI answers section).
+# RULES_VERSION must match CommunityRulesService.CURRENT_VERSION in the backend. Bump both, and
+# RULES_UPDATED, when the rules change: every member then agrees again before their next post.
+RULES_VERSION = 1
+RULES_UPDATED = 'December 20, 2026'
+rules = '''
+<p class="intro">UREC Live’s community chat and direct messages are for the gym’s members. Keep them friendly, safe and useful. You agree to these rules when you create an account, or before you first post in chat.</p>
+<p>Version VERSION, last updated UPDATED.</p>
+<h2 id="not-allowed">What isn’t allowed</h2>
+<ul>
+<li>Harassment, bullying or threats against anyone, including staff.</li>
+<li>Hate speech: attacking or demeaning people for their race, ethnicity, national origin, religion, disability, sex, gender identity, sexual orientation, age or similar characteristics.</li>
+<li>Sexual content or nudity, including sexual messages or photos.</li>
+<li>Graphic violence or gore.</li>
+<li>Illegal activity, including buying or selling drugs, steroids and other controlled substances.</li>
+<li>Spam and ads: repeated or chain messages, or promoting products, services or other apps.</li>
+<li>Impersonation: pretending to be another member, a staff member or an organization.</li>
+<li>Sharing someone else’s private information, such as their phone number, address, photos or messages, without their permission.</li>
+<li>Promoting or encouraging self-harm, suicide or eating disorders.</li>
+</ul>
+<p>If you or someone you know is thinking about self-harm, call or text 988 in the US, or your local emergency number.</p>
+<h2 id="enforcement">What happens when rules are broken</h2>
+<p>Automated checks stop some messages before they are sent. If one of yours is stopped, edit it and try again.</p>
+<p>Gym staff review reported messages. Depending on what happened, they may remove the message, suspend your access to chat, or remove your account. Messages that suggest someone is in danger, or that break the law, may be shared with campus authorities or law enforcement.</p>
+<h2 id="report">Report and block</h2>
+<p>To report a message, press and hold it and choose Report, then pick a reason and add a note if it helps. Staff see the message and your report. The member you report is not told who reported them.</p>
+<p>To block a member, press and hold one of their messages and choose Block member, or use the block button in your direct messages with them. You won’t see each other’s posts or be able to message each other. You can unblock members in Profile → Settings → Blocked members.</p>
+<p>You can also email CONTACT about a member or a message.</p>
+<h2 id="ai">AI answers</h2>
+<p>The UREC AI assistant and Matt, the voice coach, can be wrong. Their answers are general fitness information, not medical advice. Talk to a doctor or another qualified professional before starting a new exercise program, and stop if something hurts. If an AI answer is harmful or offensive, report it in the app or email CONTACT.</p>
+'''.replace('VERSION', str(RULES_VERSION)).replace('UPDATED', RULES_UPDATED)
+
+
 class PolicyText(HTMLParser):
-    """Extract the policy headings and paragraphs for the native screen."""
+    """Extract the policy headings, paragraphs and list items for the native screens."""
     def __init__(self):
         super().__init__()
         self.blocks = []
         self.parts = []
 
     def handle_starttag(self, tag, attrs):
-        if tag in ("h2", "p", "dt", "dd"):
+        if tag in ("h2", "p", "dt", "dd", "li"):
             self.parts = []
 
     def handle_data(self, data):
         self.parts.append(data)
 
     def handle_endtag(self, tag):
-        if tag in ("h2", "p", "dt", "dd"):
+        if tag in ("h2", "p", "dt", "dd", "li"):
             self.blocks.append({"kind": tag, "text": "".join(self.parts).strip()})
             self.parts = []
 
@@ -106,13 +141,21 @@ if not args.preview:
         json.dumps({"supportEmail": email, "blocks": policy_text.blocks}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    rules_text = PolicyText()
+    rules_text.feed(rules.replace("CONTACT", contact))
+    (ROOT.parent / "constants" / "communityRules.json").write_text(
+        json.dumps({"version": RULES_VERSION, "updated": RULES_UPDATED, "blocks": rules_text.blocks},
+                   ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
-home = '''<p class="intro">Understand how UREC Live uses your information and take control of your account.</p><div class="links"><a href="/privacy/"><h2>Privacy policy</h2><p>What we collect, how it is used, and your choices.</p></a><a href="/delete-account/"><h2>Delete your account</h2><p>Request deletion of your account and associated data.</p></a></div><p>Questions? Contact CONTACT.</p>'''
+home = '''<p class="intro">Understand how UREC Live uses your information and take control of your account.</p><div class="links"><a href="/privacy/"><h2>Privacy policy</h2><p>What we collect, how it is used, and your choices.</p></a><a href="/delete-account/"><h2>Delete your account</h2><p>Request deletion of your account and associated data.</p></a><a href="/community-rules/"><h2>Community rules</h2><p>What isn’t allowed in chat, and how to report and block.</p></a></div><p>Questions? Contact CONTACT.</p>'''
 button = f'<a class="button" href="{html.escape(mail, quote=True)}">Request account deletion by email</a>' if email else '<p><strong>Request email pending confirmation.</strong></p>'
-for path, title, body in [('index.html', 'Privacy & account support', home), ('privacy/index.html', 'Privacy policy', privacy), ('delete-account/index.html', 'Delete your account', deletion)]:
+(ROOT / 'public' / 'community-rules').mkdir(exist_ok=True)
+for path, title, body in [('index.html', 'Privacy & account support', home), ('privacy/index.html', 'Privacy policy', privacy), ('delete-account/index.html', 'Delete your account', deletion), ('community-rules/index.html', 'Community rules', rules)]:
     body = body.replace('CONTACT', contact).replace('TIMEFRAME', time_text).replace('BUTTON', button)
     page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="UREC Live privacy information and account-deletion requests."><title>{title} | UREC Live</title><link rel="stylesheet" href="/styles.css"></head>
-<body><a class="skip" href="#main">Skip to content</a>{banner}<header><a class="brand" href="/">UREC <span>Live</span></a><nav aria-label="Main"><a href="/privacy/">Privacy</a><a href="/delete-account/">Account deletion</a></nav></header><main id="main"><h1>{title}</h1>{body}</main><footer><a href="/">UREC Live</a><p>Privacy questions and account support, in one place.</p></footer></body></html>'''
+<body><a class="skip" href="#main">Skip to content</a>{banner}<header><a class="brand" href="/">UREC <span>Live</span></a><nav aria-label="Main"><a href="/privacy/">Privacy</a><a href="/delete-account/">Account deletion</a><a href="/community-rules/">Community rules</a></nav></header><main id="main"><h1>{title}</h1>{body}</main><footer><a href="/">UREC Live</a><p>Privacy questions and account support, in one place.</p></footer></body></html>'''
     (ROOT / 'public' / path).write_text(page, encoding="utf-8")
 print('Generated preview pages.' if args.preview else 'Generated publication pages.')

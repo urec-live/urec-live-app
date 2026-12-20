@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "updated": "December 20, 2026",
+  "blocks": [
+    {
+      "kind": "p",
+      "text": "UREC Live’s community chat and direct messages are for the gym’s members. Keep them friendly, safe and useful. You agree to these rules when you create an account, or before you first post in chat."
+    },
+    {
+      "kind": "p",
+      "text": "Version 1, last updated December 20, 2026."
+    },
+    {
+      "kind": "h2",
+      "text": "What isn’t allowed"
+    },
+    {
+      "kind": "li",
+      "text": "Harassment, bullying or threats against anyone, including staff."
+    },
+    {
+      "kind": "li",
+      "text": "Hate speech: attacking or demeaning people for their race, ethnicity, national origin, religion, disability, sex, gender identity, sexual orientation, age or similar characteristics."
+    },
+    {
+      "kind": "li",
+      "text": "Sexual content or nudity, including sexual messages or photos."
+    },
+    {
+      "kind": "li",
+      "text": "Graphic violence or gore."
+    },
+    {
+      "kind": "li",
+      "text": "Illegal activity, including buying or selling drugs, steroids and other controlled substances."
+    },
+    {
+      "kind": "li",
+      "text": "Spam and ads: repeated or chain messages, or promoting products, services or other apps."
+    },
+    {
+      "kind": "li",
+      "text": "Impersonation: pretending to be another member, a staff member or an organization."
+    },
+    {
+      "kind": "li",
+      "text": "Sharing someone else’s private information, such as their phone number, address, photos or messages, without their permission."
+    },
+    {
+      "kind": "li",
+      "text": "Promoting or encouraging self-harm, suicide or eating disorders."
+    },
+    {
+      "kind": "p",
+      "text": "If you or someone you know is thinking about self-harm, call or text 988 in the US, or your local emergency number."
+    },
+    {
+      "kind": "h2",
+      "text": "What happens when rules are broken"
+    },
+    {
+      "kind": "p",
+      "text": "Automated checks stop some messages before they are sent. If one of yours is stopped, edit it and try again."
+    },
+    {
+      "kind": "p",
+      "text": "Gym staff review reported messages. Depending on what happened, they may remove the message, suspend your access to chat, or remove your account. Messages that suggest someone is in danger, or that break the law, may be shared with campus authorities or law enforcement."
+    },
+    {
+      "kind": "h2",
+      "text": "Report and block"
+    },
+    {
+      "kind": "p",
+      "text": "To report a message, press and hold it and choose Report, then pick a reason and add a note if it helps. Staff see the message and your report. The member you report is not told who reported them."
+    },
+    {
+      "kind": "p",
+      "text": "To block a member, press and hold one of their messages and choose Block member, or use the block button in your direct messages with them. You won’t see each other’s posts or be able to message each other. You can unblock members in Profile → Settings → Blocked members."
+    },
+    {
+      "kind": "p",
+      "text": "You can also email mdasthanmay@gmail.com about a member or a message."
+    },
+    {
+      "kind": "h2",
+      "text": "AI answers"
+    },
+    {
+      "kind": "p",
+      "text": "The UREC AI assistant and Matt, the voice coach, can be wrong. Their answers are general fitness information, not medical advice. Talk to a doctor or another qualified professional before starting a new exercise program, and stop if something hurts. If an AI answer is harmful or offensive, report it in the app or email mdasthanmay@gmail.com."
+    }
+  ]
+}

@@ -51,7 +51,7 @@
     },
     {
       "kind": "dd",
-      "text": "When you use available social features, we process profile information, badges, leaderboard scores, community messages and direct messages, including photos you send where available, participants, timestamps, message reports and member blocks. We use automated text checks and reports to enforce chat rules."
+      "text": "When you use available social features, we process profile information, badges, leaderboard scores, community messages and direct messages, including photos you send where available, participants, timestamps, message reports and member blocks. We also store which version of the community rules you agreed to. We use automated text checks and reports to enforce chat rules."
     },
     {
       "kind": "dt",
@@ -91,7 +91,7 @@
     },
     {
       "kind": "p",
-      "text": "When you send a photo in chat, the app asks for camera permission to take one, or opens your device’s photo picker so you can choose one; only the photo you choose to send is uploaded. The app resizes it on your device, and our server removes embedded metadata, such as location and camera details, before storing it. You can revoke camera access in your device settings. The app stores session tokens and cached information on your device. Signing out clears account credentials and user-scoped cached resources. Deleting your account is a separate request."
+      "text": "The QR scanner requests camera permission to read equipment codes. The scanner reads codes on your device; its scanning flow does not upload camera photos or video. When you send a photo in chat, the app asks for camera permission to take one, or opens your device’s photo picker so you can choose one; only the photo you choose to send is uploaded. The app resizes it on your device, and our server removes embedded metadata, such as location and camera details, before storing it. You can revoke camera access in your device settings. The app stores session tokens and cached information on your device. Signing out clears account credentials and user-scoped cached resources. Deleting your account is a separate request."
     },
     {
       "kind": "h2",
