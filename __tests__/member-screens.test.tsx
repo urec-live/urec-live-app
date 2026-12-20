@@ -57,7 +57,7 @@ jest.mock("@/services/socialAPI", () => ({ socialAPI: { updateMyProfile: jest.fn
 jest.mock("@/services/machineAPI", () => ({ machineAPI: {} }));
 
 jest.mock("@/contexts/AuthContext", () => ({
-  useAuth: () => ({ user: { username: "sam", email: "sam@example.com" }, signOut: jest.fn() }),
+  useAuth: () => ({ user: { username: "sam", email: "sam@example.com", communityRulesVersion: 1 }, signOut: jest.fn(), setCommunityRulesVersion: async () => {} }),
 }));
 const mockFlushPending = jest.fn();
 let mockLocalHistory: unknown[] = [];

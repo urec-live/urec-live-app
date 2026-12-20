@@ -1,5 +1,7 @@
 import { isAxiosError } from "axios";
 
+import { RULES_REQUIRED_CODE } from "@/constants/communityRulesVersion";
+
 const OFFLINE = "Can't reach the server. Check your connection and try again.";
 
 function statusOf(error: unknown): number | undefined {
@@ -8,6 +10,12 @@ function statusOf(error: unknown): number | undefined {
 
 function isOffline(error: unknown): boolean {
   return isAxiosError(error) && !error.response;
+}
+
+/** Whether the server refused a chat request until the member agrees to the community rules. */
+export function isRulesRequiredError(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 403
+    && (error.response.data as { code?: unknown } | undefined)?.code === RULES_REQUIRED_CODE;
 }
 
 /**
@@ -37,9 +45,11 @@ export function toChatActionError(error: unknown, action: "react" | "delete" | "
 
 /**
  * Maps a failed photo upload to the short label shown under the bubble (before "Tap to retry").
- * The server answers 413 (over 5 MB), 415 (not a JPEG), 400 (unreadable) and 429 (too many unsent uploads).
+ * The server answers 413 (over 5 MB), 415 (not a JPEG), 400 (unreadable), 429 (too many unsent uploads)
+ * and 403 until the member agrees to the community rules.
  */
 export function toPhotoUploadError(error: unknown): string {
+  if (isRulesRequiredError(error)) return "Agree to the rules first";
   switch (statusOf(error)) {
     case 413:
       return "Photo too large";

@@ -93,6 +93,7 @@ describe("Login when the server can't be reached", () => {
     render(<LoginScreen />);
     fireEvent.press(screen.getByRole("button", { name: "Don't have an account? Register" }));
     fillIn({ Username: "sam", Email: "sam@example.com", Password: "secret", "Confirm Password": "secret" });
+    fireEvent.press(screen.getByRole("checkbox", { name: "I agree to the Community rules and Privacy policy" }));
 
     fireEvent.press(screen.getByText("Register"));
 
@@ -124,12 +125,27 @@ describe("Login when the server can't be reached", () => {
     expect(await screen.findByText("The server took too long to wake up. Please try Google sign-in again.")).toBeTruthy();
   });
 
-  it("keeps the usual message when the server refuses the registration", async () => {
-    // AuthController answers { error }, which the screen doesn't read, so this is main's generic text
+  it("shows the server's reason when it refuses the registration", async () => {
+    // AuthController answers { error } (for example a taken username, or rules the app didn't send)
     mockSignUp.mockRejectedValue(answered(400, { error: "Username is already taken" }));
     render(<LoginScreen />);
     fireEvent.press(screen.getByRole("button", { name: "Don't have an account? Register" }));
     fillIn({ Username: "sam", Email: "sam@example.com", Password: "secret", "Confirm Password": "secret" });
+    fireEvent.press(screen.getByRole("checkbox", { name: "I agree to the Community rules and Privacy policy" }));
+
+    fireEvent.press(screen.getByText("Register"));
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith("Registration Failed", "Username is already taken"),
+    );
+  });
+
+  it("keeps the usual message when the refusal has no reason", async () => {
+    mockSignUp.mockRejectedValue(answered(400, {}));
+    render(<LoginScreen />);
+    fireEvent.press(screen.getByRole("button", { name: "Don't have an account? Register" }));
+    fillIn({ Username: "sam", Email: "sam@example.com", Password: "secret", "Confirm Password": "secret" });
+    fireEvent.press(screen.getByRole("checkbox", { name: "I agree to the Community rules and Privacy policy" }));
 
     fireEvent.press(screen.getByText("Register"));
 

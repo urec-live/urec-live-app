@@ -1,7 +1,8 @@
 import { beginGuestBackup, discardGuestBackup } from "@/services/guestWorkouts";
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import React, { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { authAPI, setAuthFailureHandler } from '../services/authAPI';
+import { COMMUNITY_RULES_VERSION } from '@/constants/communityRulesVersion';
 import { clearUserCache, preloadCache } from '../services/resourceCache';
 import { disableNudgeNotifications } from '../services/workoutNudgeNotifications';
 
@@ -9,6 +10,11 @@ interface User {
   username: string;
   email: string;
   backupOnCreate?: boolean;
+  /**
+   * The community rules version this member agreed to: null if they haven't, undefined if this
+   * copy was saved before the app knew (chat asks the server then).
+   */
+  communityRulesVersion?: number | null;
 }
 
 interface AuthContextType {
@@ -18,6 +24,8 @@ interface AuthContextType {
   signInWithGoogle: (idToken: string) => Promise<void>;
   signUp: (username: string, email: string, password: string) => Promise<void>;
   signOut: (options?: { deletedAccount?: boolean }) => Promise<void>;
+  /** Saves the community rules version the member agreed to (or null, after a rules update). */
+  setCommunityRulesVersion: (version: number | null) => Promise<void>;
   restoreToken: () => Promise<void>;
   isSignedIn: boolean;
 }
@@ -28,7 +36,7 @@ async function prepareNewAccountBackup(user: User): Promise<User> {
   if (!user.backupOnCreate) return user;
   try {
     await beginGuestBackup(user.username, true);
-    const ready = { username: user.username, email: user.email };
+    const ready = { username: user.username, email: user.email, communityRulesVersion: user.communityRulesVersion };
     await AsyncStorage.setItem("user", JSON.stringify(ready));
     return ready;
   } catch {
@@ -88,6 +96,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const userData: User = {
         username: response.username,
         email: response.email,
+        communityRulesVersion: response.communityRulesVersion ?? null,
       };
       await AsyncStorage.setItem('user', JSON.stringify(userData));
 
@@ -105,6 +114,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     username: string;
     email: string;
     accountCreated?: boolean;
+    communityRulesVersion?: number | null;
   }) => {
     await AsyncStorage.setItem('accessToken', response.accessToken);
     await AsyncStorage.setItem('refreshToken', response.refreshToken);
@@ -112,6 +122,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const userData: User = {
       username: response.username,
       email: response.email,
+      communityRulesVersion: response.communityRulesVersion ?? null,
     };
     await AsyncStorage.setItem('user', JSON.stringify(userData));
     if (response.accountCreated) await beginGuestBackup(userData.username, true).catch(() => {});
@@ -131,7 +142,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const signUp = async (username: string, email: string, password: string) => {
     try {
-      const response = await authAPI.register(username, email, password);
+      // The sign-up form only enables Register once the rules box is ticked
+      const response = await authAPI.register(username, email, password, COMMUNITY_RULES_VERSION);
 
       await persistAuthenticatedUser({ ...response, accountCreated: true });
     } catch (error) {
@@ -139,6 +151,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       throw error;
     }
   };
+
+  // Stable, so chat screens can list it in effect dependencies.
+  const userRef = useRef(user);
+  userRef.current = user;
+  const setCommunityRulesVersion = useCallback(async (version: number | null) => {
+    const current = userRef.current;
+    if (!current || current.communityRulesVersion === version) return;
+    const updated: User = { ...current, communityRulesVersion: version };
+    userRef.current = updated;
+    setUser(updated);
+    await AsyncStorage.setItem('user', JSON.stringify(updated)).catch(() => {});
+  }, []);
 
   const signOut = async ({ deletedAccount = false } = {}) => {
     try {
@@ -178,6 +202,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         signInWithGoogle,
         signUp,
         signOut,
+        setCommunityRulesVersion,
         restoreToken,
         isSignedIn,
       }}

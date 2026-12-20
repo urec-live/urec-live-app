@@ -90,11 +90,13 @@ export const authAPI = {
     await api.delete('/auth/account', { data: { confirmation: 'DELETE' } });
   },
 
-  register: async (username: string, email: string, password: string) => {
+  /** acceptedCommunityRulesVersion: the community rules version ticked on the sign-up form. */
+  register: async (username: string, email: string, password: string, acceptedCommunityRulesVersion: number) => {
     const response = await api.post('/auth/register', {
       username,
       email,
       password,
+      acceptedCommunityRulesVersion,
     });
     return response.data;
   },

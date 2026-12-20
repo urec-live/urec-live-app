@@ -116,6 +116,8 @@ export default function ProfileSettings() {
       <ProfileGroup title="Privacy">
         <ProfileRow icon="shield-account-outline" title="Privacy policy" description="How UREC Live uses your information"
           onPress={() => router.push("/privacy-policy")} />
+        <ProfileRow icon="account-group-outline" title="Community rules" description="What is and isn’t allowed in chat"
+          onPress={() => router.push("/community-rules")} />
         <ProfileRow icon="block-helper" title="Blocked members" description={blocksBusy ? "Updating…" : "Manage who can interact with you in chat"}
           onPress={blocksBusy ? undefined : loadBlockedUsers} />
         {blockedUsers?.length === 0 && <Text style={styles.confirmation}>No blocked members.</Text>}

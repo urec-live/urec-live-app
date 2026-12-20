@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HISTORY_PAGE_SIZE } from "@/constants/chat";
 import { ChatChannel, ChatMedia, ChatMessageResponse, messagingAPI } from "@/services/messagingAPI";
 import websocketService, { ChatSendError, OutgoingChatMessage } from "@/services/websocketService";
-import { toPhotoUploadError } from "@/utils/chatErrors";
+import { isRulesRequiredError, toPhotoUploadError } from "@/utils/chatErrors";
+import { RULES_REQUIRED_CODE } from "@/constants/communityRulesVersion";
 
 /** How long a send may wait for the server's echo before it's shown as failed. */
 export const SEND_TIMEOUT_MS = 10000;
@@ -49,6 +50,8 @@ export interface ChatOptions {
   me: string | undefined;
   /** Called for each live message from someone else. */
   onIncoming?: (message: ChatMessageResponse) => void;
+  /** Called when the server refuses a send or photo upload until the member agrees to the community rules. */
+  onRulesRequired?: () => void;
 }
 
 /** A per-message id the server accepts ([A-Za-z0-9_-], at most 36 characters). */
@@ -89,7 +92,7 @@ function mergeMessages(list: ChatMessageResponse[], page: ChatMessageResponse[])
  * with progress: if the upload fails, retrying uploads it again; if only the send failed, retrying
  * sends the same clientId and mediaId.
  */
-export function useChatMessages({ channel, partner, me, onIncoming }: ChatOptions) {
+export function useChatMessages({ channel, partner, me, onIncoming, onRulesRequired }: ChatOptions) {
   const [messages, setMessages] = useState<ChatMessageResponse[]>([]);
   const [pending, setPending] = useState<PendingSend[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,6 +106,8 @@ export function useChatMessages({ channel, partner, me, onIncoming }: ChatOption
   pendingRef.current = pending;
   const onIncomingRef = useRef(onIncoming);
   onIncomingRef.current = onIncoming;
+  const onRulesRequiredRef = useRef(onRulesRequired);
+  onRulesRequiredRef.current = onRulesRequired;
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const uploads = useRef(new Map<string, AbortController>());
   /** clientId to the local file of each photo sent from here, shown while the server's copy loads. */
@@ -202,6 +207,11 @@ export function useChatMessages({ channel, partner, me, onIncoming }: ChatOption
 
     const unsubscribeErrors = websocketService.subscribeToChatErrors((error: ChatSendError) => {
       if (error.clientId && pendingRef.current.some((p) => p.clientId === error.clientId)) {
+        if (error.code === RULES_REQUIRED_CODE) {
+          markFailed(error.clientId, "Agree to the rules first");
+          onRulesRequiredRef.current?.();
+          return;
+        }
         markFailed(error.clientId, error.message || "Not sent", error.code === "INVALID_MEDIA");
       }
     });
@@ -295,6 +305,7 @@ export function useChatMessages({ channel, partner, me, onIncoming }: ChatOption
         if (controller.signal.aborted) return;
         uploads.current.delete(clientId);
         markFailed(clientId, toPhotoUploadError(e));
+        if (isRulesRequiredError(e)) onRulesRequiredRef.current?.();
       }
     },
     [publish, markFailed],

@@ -1,4 +1,5 @@
 import { HISTORY_PAGE_SIZE, PHOTO_UPLOAD_TIMEOUT_MS } from '@/constants/chat';
+import { COMMUNITY_RULES_VERSION, CommunityRulesStatus } from '@/constants/communityRulesVersion';
 import api from './authAPI';
 
 /** URL segment for a chat room: the global community chat or direct messages. */
@@ -80,6 +81,14 @@ export const messagingAPI = {
   unblockUser: async (username: string): Promise<void> => {
     await api.delete(`/messaging/moderation/blocks/${encodeURIComponent(username)}`);
   },
+
+  /** Which version of the community rules the member agreed to (posting needs the current one). */
+  getCommunityRules: async (): Promise<CommunityRulesStatus> =>
+    (await api.get<CommunityRulesStatus>('/users/me/community-rules')).data,
+
+  /** Agree to this app's rules. The server answers 400 if its rules are newer than the app's. */
+  acceptCommunityRules: async (): Promise<CommunityRulesStatus> =>
+    (await api.post<CommunityRulesStatus>('/users/me/community-rules', { version: COMMUNITY_RULES_VERSION })).data,
 
   /** The newest page of community chat, or the page before message `before`; oldest first. */
   getCommunityHistory: async (before?: number): Promise<ChatMessageResponse[]> => {

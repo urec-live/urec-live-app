@@ -17,6 +17,7 @@ import {
 import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { ChatRow, useChatMessages } from "@/hooks/useChatMessages";
+import { COMMUNITY_RULES_VERSION, hasAcceptedRules } from "@/constants/communityRulesVersion";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { ChatChannel, ChatMessageResponse, ChatModerationSettings, messagingAPI, ReportReason } from "@/services/messagingAPI";
 import { cacheKeys } from "@/services/cachedResources";
@@ -28,6 +29,7 @@ import { confirmAsync } from "@/utils/confirm";
 
 import ChatComposer from "./ChatComposer";
 import { myReactionOf } from "./chatUtils";
+import CommunityRulesSheet from "./CommunityRulesSheet";
 import GifStickerPicker from "./GifStickerPicker";
 import MessageActionsSheet from "./MessageActionsSheet";
 import MessageBubble from "./MessageBubble";
@@ -58,11 +60,62 @@ interface ChatRoomProps {
  */
 export default function ChatRoom({ channel, partner, title, placeholder, emptyText, onIncoming }: ChatRoomProps) {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, setCommunityRulesVersion } = useAuth();
   const community = channel === "community";
   const accent = community ? c.green : "#4CAF50";
   const me = user?.username;
-  const chat = useChatMessages({ channel, partner, me, onIncoming });
+
+  // Posting needs the community rules (reading doesn't). The server checks too: a send it refuses
+  // (rules newer than what this device saved) brings the sheet back.
+  const rulesOk = hasAcceptedRules(user?.communityRulesVersion);
+  const [rulesNeeded, setRulesNeeded] = useState(false);
+  const [rulesSheetOpen, setRulesSheetOpen] = useState(false);
+  const [rulesSaving, setRulesSaving] = useState(false);
+  const [rulesError, setRulesError] = useState<string | null>(null);
+  const onRulesRequired = useCallback(() => {
+    void setCommunityRulesVersion(null);
+    setRulesNeeded(true);
+    setRulesSheetOpen(true);
+  }, [setCommunityRulesVersion]);
+
+  useEffect(() => {
+    if (!me || rulesOk) return;
+    let active = true;
+    // This device may not know yet: the account agreed elsewhere, or was saved before the app asked.
+    void messagingAPI.getCommunityRules()
+      .then((status) => {
+        if (!active) return;
+        if (status.accepted && hasAcceptedRules(status.acceptedVersion)) {
+          void setCommunityRulesVersion(status.acceptedVersion);
+        } else {
+          setRulesNeeded(true);
+          setRulesSheetOpen(true);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setRulesNeeded(true);
+        setRulesSheetOpen(true);
+      });
+    return () => { active = false; };
+  }, [me, rulesOk, setCommunityRulesVersion]);
+
+  const agreeToRules = async () => {
+    setRulesSaving(true);
+    setRulesError(null);
+    try {
+      await messagingAPI.acceptCommunityRules();
+      await setCommunityRulesVersion(COMMUNITY_RULES_VERSION);
+      setRulesNeeded(false);
+      setRulesSheetOpen(false);
+    } catch {
+      setRulesError("Couldn’t save that. Check your connection and try again.");
+    } finally {
+      setRulesSaving(false);
+    }
+  };
+
+  const chat = useChatMessages({ channel, partner, me, onIncoming, onRulesRequired });
   const { upsert } = chat;
 
   const [moderation, setModeration] = useState<ChatModerationSettings | null>(null);
@@ -313,8 +366,23 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
             </View>
           )}
 
+          {!isBlocked && !rulesOk && rulesNeeded && !rulesSheetOpen && (
+            <View style={styles.rulesBar}>
+              <Text style={styles.rulesText}>Agree to the community rules to post.</Text>
+              <Pressable
+                style={[styles.rulesBtn, { backgroundColor: accent }]}
+                onPress={() => { setRulesError(null); setRulesSheetOpen(true); }}
+                accessibilityRole="button"
+                accessibilityLabel="Review community rules"
+              >
+                <Text style={styles.rulesBtnText}>Review rules</Text>
+              </Pressable>
+            </View>
+          )}
+
           {!isBlocked && <ChatComposer
             community={community}
+            disabled={!rulesOk}
             placeholder={placeholder}
             onSendText={(content) => chat.send({ kind: "TEXT", content })}
             onOpenPicker={moderation?.mediaEnabled ? () => setPickerOpen(true) : undefined}
@@ -365,6 +433,14 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
         <PhotoPreviewModal photo={pickedPhoto} onSend={sendPhoto} onClose={() => setPickedPhoto(null)} />
 
         <PhotoViewer message={viewing} onClose={() => setViewing(null)} />
+
+        <CommunityRulesSheet
+          visible={rulesSheetOpen && !rulesOk}
+          saving={rulesSaving}
+          error={rulesError}
+          onAgree={() => void agreeToRules()}
+          onNotNow={() => setRulesSheetOpen(false)}
+        />
 
         <ReportMessageModal
           visible={!!reporting}
@@ -440,4 +516,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFEBEE",
   },
   noticeText: { color: "#C62828", fontSize: 13, fontWeight: "600" },
+  rulesBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginHorizontal: 12,
+    marginBottom: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: c.pale,
+  },
+  rulesText: { flex: 1, color: c.forest, fontSize: 13, fontWeight: "600" },
+  rulesBtn: { borderRadius: 16, paddingVertical: 7, paddingHorizontal: 14 },
+  rulesBtnText: { color: "#fff", fontSize: 13, fontWeight: "700" },
 });

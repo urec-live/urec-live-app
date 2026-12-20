@@ -15,26 +15,35 @@ interface ChatComposerProps {
   onOpenPicker?: () => void;
   /** Extra buttons before the input (the photo button goes here). */
   leading?: React.ReactNode;
+  /** Shown but off: nothing can be typed, picked or sent (until the member agrees to the community rules). */
+  disabled?: boolean;
 }
 
 /** The message bar: optional leading buttons, the text input, the GIF/sticker button and Send. */
-export default function ChatComposer({ community, placeholder, onSendText, onOpenPicker, leading }: ChatComposerProps) {
+export default function ChatComposer({ community, placeholder, onSendText, onOpenPicker, leading, disabled = false }: ChatComposerProps) {
   const [input, setInput] = useState("");
-  const canSend = input.trim().length > 0;
+  const canSend = !disabled && input.trim().length > 0;
 
   const handleSend = () => {
     const text = input.trim();
-    if (!text) return;
+    if (!text || disabled) return;
     setInput("");
     onSendText(text);
   };
 
   return (
     <View style={[styles.inputRow, community && styles.communityRow]}>
-      {leading}
+      {leading && (
+        <View pointerEvents={disabled ? "none" : "auto"} style={disabled && styles.off}
+          accessibilityElementsHidden={disabled} importantForAccessibility={disabled ? "no-hide-descendants" : "auto"}>
+          {leading}
+        </View>
+      )}
       <View style={styles.inputWrap}>
         <TextInput
-          style={[styles.input, community && styles.communityInput]}
+          style={[styles.input, community && styles.communityInput, disabled && styles.off]}
+          editable={!disabled}
+          accessibilityState={{ disabled }}
           value={input}
           onChangeText={setInput}
           placeholder={placeholder}
@@ -50,10 +59,12 @@ export default function ChatComposer({ community, placeholder, onSendText, onOpe
         )}
       </View>
       {onOpenPicker && <Pressable
-        style={styles.iconBtn}
+        style={[styles.iconBtn, disabled && styles.off]}
         onPress={onOpenPicker}
+        disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel="GIFs and stickers"
+        accessibilityState={{ disabled }}
         hitSlop={6}
       >
         <View style={[styles.gifBadge, community && styles.communityGif]}>
@@ -101,6 +112,7 @@ const styles = StyleSheet.create({
     color: "#1a1a1a",
     maxHeight: 120,
   },
+  off: { opacity: 0.45 },
   counter: { fontSize: 11, color: "#999", textAlign: "right", marginTop: 2, marginRight: 8 },
   iconBtn: {
     width: 38,

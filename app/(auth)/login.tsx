@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -43,6 +44,8 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  /** The community rules and privacy policy box on the sign-up form. */
+  const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const { signIn, signInWithGoogle, signUp } = useAuth();
   const [googleError, setGoogleError] = useState<string | null>(null);
@@ -65,7 +68,11 @@ export default function LoginScreen() {
         Alert.alert("Error", "Passwords do not match.");
         return;
       }
-      
+      if (!agreed) {
+        Alert.alert("Error", "Agree to the Community rules and Privacy policy to create an account.");
+        return;
+      }
+
       try {
         setLoading(true);
         await signUp(username, email, password);
@@ -74,7 +81,7 @@ export default function LoginScreen() {
       } catch (error: any) {
         const unreachable = unreachableKind(error);
         if (unreachable) Alert.alert("Couldn't register", UNREACHABLE_COPY[unreachable].short);
-        else Alert.alert("Registration Failed", error.response?.data?.message || "Failed to register. Please try again.");
+        else Alert.alert("Registration Failed", error.response?.data?.error || error.response?.data?.message || "Failed to register. Please try again.");
       } finally {
         setLoading(false);
       }
@@ -186,18 +193,47 @@ export default function LoginScreen() {
                 />
               )}
 
+              {isRegistering && (
+                <View style={styles.agreeRow}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityLabel="I agree to the Community rules and Privacy policy"
+                    accessibilityState={{ checked: agreed, disabled: loading }}
+                    hitSlop={8}
+                    onPress={() => setAgreed((value) => !value)}
+                    disabled={loading}
+                    testID="agree-checkbox"
+                  >
+                    <MaterialCommunityIcons
+                      name={agreed ? "checkbox-marked" : "checkbox-blank-outline"}
+                      size={26}
+                      color={agreed ? "#166247" : c.muted}
+                    />
+                  </Pressable>
+                  <Text style={styles.agreeText}>
+                    {"I agree to the "}
+                    <Text accessibilityRole="link" style={styles.agreeLink} onPress={() => router.push("/community-rules")}>
+                      Community rules
+                    </Text>
+                    {" and "}
+                    <Text accessibilityRole="link" style={styles.agreeLink} onPress={() => router.push("/privacy-policy")}>
+                      Privacy policy
+                    </Text>
+                  </Text>
+                </View>
+              )}
               {isRegistering && <Text style={styles.statusText}>Creating an account backs up the workouts and routine saved on this device.</Text>}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={isRegistering ? "Register" : "Login"}
-                accessibilityState={{ busy: loading, disabled: loading }}
+                accessibilityState={{ busy: loading, disabled: loading || (isRegistering && !agreed) }}
                 style={({ pressed }) => [
                   catalogStyles.button,
                   styles.button,
-                  (pressed || loading) && styles.dimmed,
+                  (pressed || loading || (isRegistering && !agreed)) && styles.dimmed,
                 ]}
                 onPress={handleAuth}
-                disabled={loading}
+                disabled={loading || (isRegistering && !agreed)}
               >
                 {loading ? (
                   <ActivityIndicator color={c.paper} />
@@ -234,6 +270,7 @@ export default function LoginScreen() {
                 setEmail("");
                 setPassword("");
                 setConfirmPassword("");
+                setAgreed(false);
               }}
               disabled={loading}
             >
@@ -255,6 +292,10 @@ export default function LoginScreen() {
             <View style={styles.footer}>
               <Pressable accessibilityRole="link" style={styles.linkTarget} onPress={() => router.push("/privacy-policy")}>
                 <Text style={styles.footerText}>Privacy policy</Text>
+              </Pressable>
+              <View style={styles.footerSeparator} />
+              <Pressable accessibilityRole="link" style={styles.linkTarget} onPress={() => router.push("/community-rules")}>
+                <Text style={styles.footerText}>Community rules</Text>
               </Pressable>
               <View style={styles.footerSeparator} />
               <Pressable accessibilityRole="link" style={styles.linkTarget} onPress={() => router.push("/support")}>
@@ -335,4 +376,7 @@ const styles = StyleSheet.create({
   dividerText: { color: c.muted },
   errorText: { fontSize: 13, textAlign: "center", marginVertical: 0 },
   statusText: { color: c.muted, fontSize: 13, textAlign: "center" },
+  agreeRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  agreeText: { flex: 1, color: c.forest, fontSize: 14, lineHeight: 20 },
+  agreeLink: { color: "#166247", fontWeight: "700", textDecorationLine: "underline" },
 });

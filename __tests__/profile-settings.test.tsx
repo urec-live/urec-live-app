@@ -109,6 +109,15 @@ describe("Profile settings", () => {
     expect(mockRouter.replace).toHaveBeenCalledWith("/workout");
   });
 
+  it("opens the privacy policy and the community rules", () => {
+    renderSettings();
+
+    fireEvent.press(screen.getByText("Privacy policy"));
+    expect(mockRouter.push).toHaveBeenCalledWith("/privacy-policy");
+    fireEvent.press(screen.getByText("Community rules"));
+    expect(mockRouter.push).toHaveBeenCalledWith("/community-rules");
+  });
+
   it("opens My equipment reports", () => {
     renderSettings();
 

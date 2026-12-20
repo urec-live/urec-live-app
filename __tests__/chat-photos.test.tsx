@@ -38,7 +38,9 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({}),
   useFocusEffect: jest.fn(),
 }));
-jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "sam" } }) }));
+jest.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { username: "sam", communityRulesVersion: 1 }, setCommunityRulesVersion: async () => {} }),
+}));
 
 const mockConversations: { current: unknown[] } = { current: [] };
 jest.mock("@/hooks/useCachedResource", () => ({
