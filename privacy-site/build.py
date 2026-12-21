@@ -24,7 +24,7 @@ banner = '<aside class="draft">Preview draft: contact details and operational co
 
 privacy = '''
 <p class="intro">Your workouts are personal. This policy explains what UREC Live collects, why it is used, and how you can request deletion.</p>
-<p>Last updated: December 11, 2026. This policy covers the UREC Live app, its supporting services, and this privacy website. UREC Live is responsible for the data described here. Contact: CONTACT.</p>
+<p>Last updated: December 21, 2026. This policy covers the UREC Live app, its supporting services, and this privacy website. UREC Live is responsible for the data described here. Contact: CONTACT.</p>
 <h2 id="data">Information we collect</h2>
 <dl>
 <dt>Account and profile</dt><dd>Email address, username, account identifier, account creation date, access roles, profile visibility and any biography you provide. For password sign-in, we store a password hash. Google sign-in supplies your email and Google account identifier; we do not receive your Google password.</dd>
