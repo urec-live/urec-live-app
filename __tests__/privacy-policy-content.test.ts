@@ -47,8 +47,8 @@ describe("generated privacy policy", () => {
   });
 
   it("has the new Last updated date", () => {
-    expect(blocks[1].text).toMatch(/^Last updated: December 18, 2026\./);
-    expect(page("privacy/index.html")).toContain("Last updated: December 18, 2026.");
+    expect(blocks[1].text).toMatch(/^Last updated: December 21, 2026\./);
+    expect(page("privacy/index.html")).toContain("Last updated: December 21, 2026.");
   });
 
   it("says body measurements are saved privately on the server and deleted with the account", () => {
