@@ -21,12 +21,13 @@ staff review them in the admin site's **AI answers** tab.
   the voice panel during the session (and after a guest preview ends), and on `app/matt.tsx` and
   `app/workout-session.tsx` after Matt is stopped. The report carries the turns as "Matt: …" / "Me: …"
   lines, as they were when Report was pressed.
-- **Privacy**: the policy has a "Reporting AI answers" section (`privacy-site/build.py`, regenerated).
+- **Privacy**: the policy has a "Reporting AI answers" section (`privacy-site/build.py`, regenerated),
+  and its "Last updated" date is December 21, 2026.
 
 ## Automated tests
 
 ```bash
-npx jest __tests__/ai-reports.test.tsx __tests__/matt-voice.test.tsx __tests__/ai-consent.test.tsx __tests__/chat-components.test.tsx
+npx jest __tests__/ai-reports.test.tsx __tests__/matt-voice.test.tsx __tests__/ai-consent.test.tsx __tests__/chat-components.test.tsx __tests__/privacy-policy-ai-reports.test.ts
 ```
 
 - `ai-reports.test.tsx`: the flag sends the right answer and the question before it (second of two
@@ -36,6 +37,8 @@ npx jest __tests__/ai-reports.test.tsx __tests__/matt-voice.test.tsx __tests__/a
   leaves out empty fields, and picks member or guest; `aiReportError`; the transcript store.
 - `matt-voice.test.tsx`: `MattVoice` records Matt's and the member's turns, starts fresh per session,
   shows Report Matt, and keeps the turns after it unmounts.
+- `privacy-policy-ai-reports.test.ts`: the generated policy, in the app and on the website, has the
+  Reporting AI answers section and is dated December 21, 2026.
 
 ## Manual test
 
@@ -51,3 +54,5 @@ Backend and admin from the same branch, app as a dev build. Keep paid AI calls f
 4. **Matt.** Start Matt from a workout (under a minute), wait for his greeting, tap **Report Matt**,
    pick a reason and send. Stop Matt: Report Matt stays until you leave the screen. Admin shows the
    report with source Matt and his greeting in the text.
+5. **Privacy policy.** Profile → Settings → Privacy policy: "Last updated: December 21, 2026", and a
+   "Reporting AI answers" section. The website (`privacy-site/public/privacy/`, served locally) matches.
