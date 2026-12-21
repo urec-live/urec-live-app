@@ -30,14 +30,27 @@ branch (`feature/community-rules`, in the app and the backend) adds:
   (`GET /api/users/me/community-rules`) before showing the sheet: an account that agreed on another
   device isn't asked again.
 
-## Mario's onboarding work (feature/onboarding-v4)
+## Merging with Mario's onboarding
 
-This branch builds the box on **main's** register form (`app/(auth)/login.tsx`). The onboarding-v4
-flow registers from `services/pendingSignUp.ts` instead, and wasn't touched here (it isn't on
-`origin` as of 2026-12-20). When it lands, the agreement must go with **its final register call**:
-pass `COMMUNITY_RULES_VERSION` as the fourth argument of `authAPI.register`, and only after the member
-ticked the box somewhere in that flow. Without it, the backend refuses the registration with
-"Agree to the community rules to create an account."
+This branch builds the box on **main's** register form (`app/(auth)/login.tsx`). Mario's onboarding
+(commit 3fa1077, on `origin/feature/workout-body-map` and `origin/feature/editable-split-plans` as of
+2026-12-21, no PR yet) changes Register to save the form with `setPendingSignUp` and open
+`/onboarding/goals`. The account is created later, on `app/onboarding/about-you.tsx`, through
+`AuthContext.signUp`, which on this branch already sends `COMMUNITY_RULES_VERSION`. So the box stays on
+the first sign-up page, and the onboarding screens need no change.
+
+Merging the two conflicts in three files (checked 2026-12-21 by applying this branch onto
+`feature/workout-body-map` in a throwaway worktree: 81 suites / 686 tests, tsc and lint pass):
+
+- `app/(auth)/login.tsx`, one hunk in the register branch of `handleSubmit`: keep this branch's
+  `if (!agreed) { … return; }` check, then onboarding's `setPendingSignUp(…)` and
+  `router.push("/onboarding/goals")`. Drop this branch's `try { await signUp(…) … }` block there.
+- `__tests__/login-unreachable.test.tsx`: keep onboarding's side. This branch's two "Registration
+  Failed" tests no longer apply, since About you shows the server's reason (`onboarding.test.tsx`).
+- `__tests__/community-rules.test.tsx` merges without markers, but two tests fail. Change "won't register
+  until the box is ticked" to call `clearPendingSignUp()` first and to expect
+  `mockRouter.push("/onboarding/goals")` and `getPendingSignUp()` (`@/services/pendingSignUp`) instead
+  of `signUp`. Delete the "Rules on a failed registration" block and the then-unused `waitFor` import.
 
 ## Automated tests
 
