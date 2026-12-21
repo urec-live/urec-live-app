@@ -42,7 +42,7 @@ ticked the box somewhere in that flow. Without it, the backend refuses the regis
 ## Automated tests
 
 ```bash
-npx jest __tests__/community-rules.test.tsx __tests__/community-rules-chat.test.tsx __tests__/community-rules-auth.test.tsx __tests__/profile-settings.test.tsx __tests__/login-unreachable.test.tsx
+npx jest __tests__/community-rules.test.tsx __tests__/community-rules-chat.test.tsx __tests__/community-rules-auth.test.tsx __tests__/profile-settings.test.tsx __tests__/login-unreachable.test.tsx __tests__/privacy-policy-community-rules.test.ts
 ```
 
 - `community-rules.test.tsx`: Register stays off until the box is ticked; switching to sign-in unticks
@@ -57,6 +57,8 @@ npx jest __tests__/community-rules.test.tsx __tests__/community-rules-chat.test.
 - `community-rules-auth.test.tsx`: registration sends version 1 and saves it; sign-in saves what the
   server says (null for an account that never agreed, or an older backend); agreeing in chat is saved
   and survives a restart; the setter is stable.
+- `privacy-policy-community-rules.test.ts`: the generated privacy policy, in the app and on the website,
+  says the agreed rules version is stored, and is dated December 21, 2026 (the date of this policy change).
 
 Google-created accounts can't be tested by hand without a real Google account: they start with no
 version and are asked in chat like any account that hasn't agreed. The backend's
@@ -70,7 +72,9 @@ Backend from the same branch, app as a dev build on the emulator.
    dimmed. Tap "Community rules" in the box's text: the rules open; back. Tap "Privacy policy": the
    policy opens; back. Tick the box, Register: the account is created.
 2. **Rules screen.** Sign out. The sign-in footer has "Community rules": it opens the rules.
-   Signed in: Profile → Settings → Privacy → Community rules opens them too.
+   Signed in: Profile → Settings → Privacy → Community rules opens them too. Profile → Settings →
+   Privacy policy reads "Last updated: December 21, 2026" and, under Community features, "We also
+   store which version of the community rules you agreed to."
 3. **Chat gate.** Use an account that hasn't agreed: one from before this change, or reset one with
    `UPDATE users SET community_rules_version = NULL WHERE username = '<name>';` (local database only).
    Sign in again, open League → community chat: the rules sheet opens. Messages still show behind it.
