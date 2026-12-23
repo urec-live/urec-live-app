@@ -15,3 +15,7 @@ Try each interaction while Matt is listening.
 Use a native development build. Install dependencies with `npm ci` and install iOS pods before building. The postinstall adjustment to the ElevenLabs WebRTC client lets the voice session join before the provider enables microphone capture. Review this adjustment when upgrading the SDK. Native integration includes the MattPocket Expo module, LiveKit startup in each app delegate, and the iOS audio background mode.
 
 The companion backend serves authenticated `POST /api/matt/voice-token`. Configure `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` in its environment. The Spotter agent needs its existing session-state, exercise-guidance and workout-action client tools plus the first-message override. The mobile bundle receives a short-lived conversation token. Use the backend's optional plan-target migration for databases managed with migrations.
+
+## Personalized user context
+
+Matt voice and the AI tab’s chatbot now share backend context for the member’s selected plan, saved training history, connected gym inventory and relevant exercises. See [Personalized assistant context](ASSISTANT_CONTEXT.md) for API integration, refresh behavior, provider prerequisites and manual checks. Gym inventory does not include live equipment availability.

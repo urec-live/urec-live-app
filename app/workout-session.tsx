@@ -1,3 +1,4 @@
+import { publishAssistantWorkout, clearAssistantWorkout } from "@/services/assistantWorkout";
 import { finishGuestWorkout, localSessionResponses, mergeLocalSessions, saveGuestDraft, useGuestCatalog, useGuestData, type GuestDraft } from "@/services/guestWorkouts";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePreventRemove } from "@react-navigation/native";
@@ -171,6 +172,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
   openMatt: boolean; day: DayPlanResponse; planName: string; catalog: Exercise[]; history: SessionResponse[]; historyUnavailable: boolean;
 }) {
   const navigation = useNavigation();
+  const { user } = useAuth();
   const guest = guestDraft !== undefined;
   const { currentSession, saveWorkoutSessions } = useWorkout();
   const { gym } = useGym();
@@ -270,6 +272,18 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
   });
 
   const voice = coach && startedAt != null ? loggerVoiceState(blocks, coach, sessionId, startedAt) : null;
+  useEffect(() => {
+    if (!user || startedAt == null || finished) return;
+    publishAssistantWorkout(user.username, sessionId, {
+      sessionId, startedAt, phase: "in_progress", source: "plan_logger",
+      exercises: blocks.slice(0, 40).map(block => ({
+        exerciseId: block.exerciseId, name: block.name, muscle: block.muscle,
+        loggingMode: block.mode, rows: block.rows.slice(0, 40),
+      })),
+      guidance: "Rows are current app state. Only rows with loggedAt are completed; other values are targets.",
+    });
+    return () => clearAssistantWorkout(sessionId);
+  }, [user, sessionId, startedAt, finished, blocks]);
   const activeKey = voice?.current?.key;
   const activeIndex = blocks.findIndex((block) => block.key === activeKey);
   useEffect(() => {

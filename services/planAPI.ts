@@ -1,3 +1,4 @@
+import { assistantContextChanged } from "./assistantContextEvents";
 import api from './authAPI';
 
 export interface PlanSetTarget {
@@ -83,9 +84,11 @@ export interface TodayPlanResponse {
 export const planAPI = {
   importGuestPlan: async (id: string, plan: WorkoutPlanRequest, ownerUsername: string, replacePlanId?: number) => {
     await api.put(`/plans/me/imports/${id}`, { plan, ownerUsername, replacePlanId });
+    assistantContextChanged();
   },
   createPlan: async (plan: WorkoutPlanRequest): Promise<WorkoutPlanResponse> => {
     const response = await api.post('/plans', plan);
+    assistantContextChanged();
     return response.data;
   },
 
@@ -97,11 +100,13 @@ export const planAPI = {
 
   updatePlan: async (id: number, plan: WorkoutPlanRequest): Promise<WorkoutPlanResponse> => {
     const response = await api.put(`/plans/${id}`, plan);
+    assistantContextChanged();
     return response.data;
   },
 
   deletePlan: async (id: number): Promise<void> => {
     await api.delete(`/plans/${id}`);
+    assistantContextChanged();
   },
 
   getTodayPlan: async (): Promise<TodayPlanResponse | null> => {
@@ -112,6 +117,7 @@ export const planAPI = {
 
   updateVisibility: async (id: number, visibility: 'PUBLIC' | 'PRIVATE'): Promise<WorkoutPlanResponse> => {
     const response = await api.patch(`/plans/${id}/visibility`, { visibility });
+    assistantContextChanged();
     return response.data;
   },
 
@@ -122,6 +128,7 @@ export const planAPI = {
 
   copyPlan: async (id: number): Promise<WorkoutPlanResponse> => {
     const response = await api.post(`/plans/${id}/copy`);
+    assistantContextChanged();
     return response.data;
   },
 };

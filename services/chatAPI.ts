@@ -20,8 +20,8 @@ export interface ChatResponse {
 }
 
 export const chatAPI = {
-  send: async (messages: ChatMessage[]): Promise<ChatResponse> => {
-    const response = await api.post<ChatResponse>('/chat', { messages: messages.slice(-20) }, { timeout: 75000 });
+  send: async (messages: ChatMessage[], currentWorkout?: Record<string, unknown>): Promise<ChatResponse> => {
+    const response = await api.post<ChatResponse>('/chat', { messages: messages.slice(-20), currentWorkout }, { timeout: 75000 });
     return response.data;
   },
 };

@@ -1,3 +1,6 @@
+import { subscribeAssistantContext } from "@/services/assistantContextEvents";
+import { useWorkout } from "@/contexts/WorkoutContext";
+import { readAssistantWorkout, assistantWorkoutRevision } from "@/services/assistantWorkout";
 import { useRouter } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { guestAiAPI, guestAiError, type GuestAiUsage } from "@/services/guestAiAPI";
@@ -81,7 +84,14 @@ function ChatScreen({ gymName }: { gymName?: string }) {
     rootRef.current?.measureInWindow((_x, y) => setWindowTop(y));
   }, []);
   const { user } = useAuth();
+  const { currentSession } = useWorkout();
+  const liveSession = useRef(currentSession);
+  liveSession.current = currentSession;
   const focused = useIsFocused();
+  const contextVersion = useRef(0);
+  useEffect(() => subscribeAssistantContext(() => { contextVersion.current += 1; }), []);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const flatListRef = useRef<FlatList>(null);
 
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
@@ -136,8 +146,19 @@ function ChatScreen({ gymName }: { gymName?: string }) {
       ];
 
       try {
+        const version = contextVersion.current;
+        const workoutVersion = assistantWorkoutRevision();
+        const exerciseVersion = JSON.stringify(liveSession.current);
         const response = user ? null : await guestAiAPI.chat(history, requestId);
-        const reply = response ? response.answer : await chatAPI.send(history);
+        const currentWorkout = user ? readAssistantWorkout(user.username) ?? (currentSession ? {
+          source: "exercise_logger", exerciseId: currentSession.exerciseId,
+          exerciseName: currentSession.exerciseName, startedAt: currentSession.startTime,
+          sets: currentSession.setDetails, phase: "in_progress",
+        } : undefined) : undefined;
+        const reply = response ? response.answer : await chatAPI.send(history, currentWorkout);
+        if (!alive.current) return;
+        if (version !== contextVersion.current || workoutVersion !== assistantWorkoutRevision() ||
+            exerciseVersion !== JSON.stringify(liveSession.current)) throw new Error("Personal context changed; resend for current advice.");
         if (response) setUsage(response.usage);
         sendRetry.current = null;
         setMessages((prev) =>
@@ -148,6 +169,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
           )
         );
       } catch (error) {
+        if (!alive.current) return;
         sendRetry.current = { text: userText, id: requestId };
         const reason = guestAiError(error);
         if (!user && reason === "exhausted") setUsage(prev => ({
@@ -176,7 +198,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
         setSending(false);
       }
     },
-    [messages, exhausted, user]
+    [messages, exhausted, user, currentSession]
   );
 
   function sendWithConsent(text: string) {
