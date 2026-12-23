@@ -8,6 +8,7 @@ import React from 'react';
 import 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+import { exerciseCatalogPreviewEnabled } from "@/utils/exerciseCatalogPreview";
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLiveMachineUpdates } from '@/hooks/useLiveMachineUpdates';
 import { setCacheGymScope } from '@/services/cachedResources';
@@ -29,7 +30,8 @@ function RootLayoutNav() {
   const { loading, user } = useAuth();
   const { gym, loading: gymLoading } = useGym();
   const pathname = usePathname();
-  const gymRoute = ['/equipment','/machine/','/report-issue','/workout/equipment/'].some(prefix => pathname.startsWith(prefix));
+  const previewMachineRoute = exerciseCatalogPreviewEnabled && pathname.startsWith("/machine/urec-preview-");
+  const gymRoute = !previewMachineRoute && ['/equipment','/machine/','/report-issue','/workout/equipment/'].some(prefix => pathname.startsWith(prefix));
   // Machine statuses stay live on every screen, not just the Equipment tab (before the early return: it's a hook)
   useLiveMachineUpdates(!!user);
   // Saved machine lists and floor plans are per gym. Set before the screens below build their keys;
@@ -63,13 +65,15 @@ function RootLayoutNav() {
         <Stack.Protected guard={!user}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
+        <Stack.Protected guard={!!user || exerciseCatalogPreviewEnabled}>
+          <Stack.Screen name="machine/[id]" options={{ headerShown: false }} />
+        </Stack.Protected>
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="chat/community" options={{ headerShown: false }} />
           <Stack.Screen name="chat/dm/index" options={{ headerShown: false }} />
           <Stack.Screen name="chat/dm/[username]" options={{ headerShown: false }} />
           <Stack.Screen name="demo-player" options={{ headerShown: false }} />
           <Stack.Screen name="help-request" options={{ headerShown: false }} />
-          <Stack.Screen name="machine/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="my-reports" options={{ headerShown: false }} />
           <Stack.Screen name="progress/[exercise]" options={{ headerShown: false }} />
           <Stack.Screen name="report-issue" options={{ headerShown: false }} />

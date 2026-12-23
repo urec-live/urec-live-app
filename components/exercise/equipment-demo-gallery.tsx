@@ -44,7 +44,7 @@ const chestPressSetups: VariationSetup[] = [
 const inclinePressSetups: VariationSetup[] = [
   {
     label: "Barbell",
-    names: ["incline barbell press", "incline bench press", "incline press"],
+    names: ["barbell incline bench press", "incline barbell press", "incline bench press", "incline press"],
     demo: { name: "Incline Barbell Press", source: require("@/assets/exercise-demos/incline-press-barbell.gif") },
   },
   {
@@ -54,7 +54,7 @@ const inclinePressSetups: VariationSetup[] = [
   },
   {
     label: "Smith machine",
-    names: ["incline smith machine press", "smith machine incline bench press"],
+    names: ["smith machine incline press", "incline smith machine press", "smith machine incline bench press"],
     demo: { name: "Incline Smith Machine Press", source: require("@/assets/exercise-demos/incline-press-smith.gif") },
   },
   {
@@ -69,7 +69,7 @@ const inclinePressSetups: VariationSetup[] = [
   },
   {
     label: "Cable",
-    names: ["incline cable press", "cable incline bench press"],
+    names: ["cable incline press", "incline cable press", "cable incline bench press"],
     demo: { name: "Incline Cable Press", source: require("@/assets/exercise-demos/incline-press-cable.gif") },
   },
   {
@@ -86,7 +86,7 @@ const inclinePressSetups: VariationSetup[] = [
 
 type Demo = {
   name: string;
-  machineId?: number;
+  machineId?: number | string;
   exercise?: Exercise;
   bundled?: BundledDemo;
 };
@@ -96,13 +96,16 @@ interface Props {
   username?: string;
   genericEquipmentName: string;
   hasGym: boolean;
+  aliases?: string[];
+  previewEquipment?: { name: string; machineId: string }[];
 }
 
-export default function EquipmentDemoGallery({ exercise, username, genericEquipmentName, hasGym }: Props) {
+export default function EquipmentDemoGallery({ exercise, username, genericEquipmentName, hasGym, aliases, previewEquipment }: Props) {
   const router = useRouter();
   const { name: exerciseName, custom: isCustomExercise } = exercise;
-  const normalizedName = exerciseName.trim().toLowerCase();
-  const setups = isCustomExercise ? undefined : variationSetups(normalizedName);
+  const names = [exerciseName, ...(aliases ?? [])].map(name => name.trim().toLowerCase());
+  const setupName = isCustomExercise ? undefined : names.find(name => variationSetups(name));
+  const setups = setupName ? variationSetups(setupName) : undefined;
   const catalog = useCachedResource<Exercise[]>(
     setups && username ? cacheKeys.planCatalog(username) : null,
     fetchPlanCatalog,
@@ -128,7 +131,7 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
 
   if (setups) {
     const currentSetup = isSelectableExercise(exercise)
-      ? setups.find(({ names }) => names.includes(normalizedName))
+      ? setups.find(({ names }) => names.includes(setupName ?? ""))
       : undefined;
     const alternatives = buildVariationDemos(
       setups.filter(setup => setup !== currentSetup),
@@ -161,9 +164,9 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
     );
   }
 
-  const demos: Demo[] = hasGym
-    ? Array.from(equipmentTypes.values())
-    : [{ name: genericEquipmentName }];
+  const demos: Demo[] = previewEquipment?.length
+    ? previewEquipment
+    : hasGym ? Array.from(equipmentTypes.values()) : [{ name: genericEquipmentName }];
 
   return (
     <View style={styles.section}>
@@ -273,7 +276,7 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction }: {
             <Text style={[styles.name, paged && styles.pagedName]}>{name}</Text>
           );
           return (
-            <View key={name} style={[styles.slide, { width: pageWidth }]}>
+            <View key={machineId ?? name} style={[styles.slide, { width: pageWidth }]}>
               {!openDemo || !canOpen ? title : (
                 <Pressable
                   accessibilityRole="link"
@@ -295,8 +298,8 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction }: {
       </ScrollView>
       {paged && (
         <View pointerEvents="none" style={styles.indicators} accessible accessibilityLabel={`Demo ${activePage + 1} of ${demos.length}`}>
-          {demos.map(({ name }, index) => (
-            <View key={name} style={[styles.dot, index === activePage && styles.activeDot]} />
+          {demos.map(({ name, machineId }, index) => (
+            <View key={machineId ?? name} style={[styles.dot, index === activePage && styles.activeDot]} />
           ))}
         </View>
       )}

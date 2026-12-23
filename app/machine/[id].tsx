@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { useAuth } from "@/contexts/AuthContext";
 import CallStaffCard from "@/components/CallStaffCard";
 import MachineIssueBanner from "@/components/MachineIssueBanner";
 import { isOutOfOrder, OUT_OF_ORDER_COLOR, OUT_OF_ORDER_ICON } from "@/constants/machineStatus";
@@ -11,6 +12,7 @@ import { cacheKeys, STALE_MS } from "@/services/cachedResources";
 import { issueAPI, MachineIssueStatus } from "@/services/issueAPI";
 import { machineAPI, Exercise, MachineDto } from "@/services/machineAPI";
 import { patchCachedMachine, peekCached } from "@/services/resourceCache";
+import { exerciseCatalogPreviewEnabled, getPreviewEquipment } from "@/utils/exerciseCatalogPreview";
 import { exerciseMediaUrl } from "@/utils/exerciseMedia";
 
 /** The machine as the Equipment tab last saw it, so the page shows it before its own fetch returns */
@@ -18,8 +20,53 @@ const machineFromList = (id: number) =>
   peekCached<MachineDto[]>(cacheKeys.machines)?.data.find((m) => m.id === id);
 
 export default function MachineDetails() {
-  const { id } = useLocalSearchParams();
-  const machineId = Number(id);
+  const { id } = useLocalSearchParams<{ id: string }>();
+  if (exerciseCatalogPreviewEnabled) {
+    return id?.startsWith("urec-preview-")
+      ? <PreviewMachineDetails id={id} />
+      : <ProtectedLiveMachineDetails machineId={Number(id)} />;
+  }
+  return <LiveMachineDetails machineId={Number(id)} />;
+}
+
+function ProtectedLiveMachineDetails({ machineId }: { machineId: number }) {
+  const { user } = useAuth();
+  return user ? <LiveMachineDetails machineId={machineId} /> : <Redirect href="/login" />;
+}
+
+function PreviewMachineDetails({ id }: { id: string }) {
+  const router = useRouter();
+  const machine = getPreviewEquipment(id);
+  return (
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          hitSlop={{ left: 7, right: 7 }}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/workout/library")}
+          style={styles.backButton}
+        >
+          <MaterialCommunityIcons name="chevron-left" size={26} color="#216C50" />
+        </TouchableOpacity>
+        <Text accessibilityRole="header" style={styles.title}>{machine?.name ?? "Equipment not found"}</Text>
+      </View>
+      {machine && <>
+        <Text style={styles.muscleGroups}>{[`Floor ${machine.floor}`, machine.category, machine.model].filter(Boolean).join(" · ")}</Text>
+        <View style={styles.exerciseSection}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>Exercises</Text>
+          <Text style={styles.muscleGroups}>{machine.exercises.length} supported exercises</Text>
+          <ExerciseDemos
+            exercises={machine.exercises.map(exercise => ({ id: exercise.id, name: exercise.name, gifUrl: null }))}
+            openExercise={id => router.push({ pathname: "/exercise/[id]", params: { id } })}
+          />
+        </View>
+      </>}
+    </ScrollView>
+  );
+}
+
+function LiveMachineDetails({ machineId }: { machineId: number }) {
   const router = useRouter();
   const [updating, setUpdating] = useState(false);
   const [issue, setIssue] = useState<MachineIssueStatus | null>(null);
@@ -119,10 +166,11 @@ export default function MachineDetails() {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Go back"
+          hitSlop={{ left: 7, right: 7 }}
           onPress={() => router.back()}
           style={styles.backButton}
         >
-          <MaterialCommunityIcons name="chevron-left" size={28} color="#216C50" />
+          <MaterialCommunityIcons name="chevron-left" size={26} color="#216C50" />
         </TouchableOpacity>
         <Text accessibilityRole="header" style={styles.title}>{machine.name}</Text>
       </View>
@@ -201,9 +249,9 @@ export default function MachineDetails() {
   );
 }
 
-function ExerciseDemos({ exercises, openExercise }: {
-  exercises: Exercise[];
-  openExercise: (id: number) => void;
+function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: {
+  exercises: ({ id: Id; name: string; gifUrl: string | null })[];
+  openExercise: (id: Id) => void;
 }) {
   const { width: windowWidth } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
@@ -233,7 +281,7 @@ function ExerciseDemos({ exercises, openExercise }: {
 }
 
 function ExerciseDemo({ exercise, position, onPress }: {
-  exercise: Exercise;
+  exercise: { name: string; gifUrl: string | null };
   position?: string;
   onPress: () => void;
 }) {
@@ -285,7 +333,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 18,
-    paddingTop: 8,
+    paddingTop: 18,
     paddingBottom: 36,
     gap: 16,
   },
@@ -295,12 +343,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   backButton: {
-    width: 48,
-    minHeight: 48,
-    borderRadius: 14,
-    alignItems: "center",
+    minHeight: 44,
+    minWidth: 30,
     justifyContent: "center",
-    backgroundColor: "#E7EFE4",
   },
   title: {
     flex: 1,

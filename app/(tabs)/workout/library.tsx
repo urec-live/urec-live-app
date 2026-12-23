@@ -1,5 +1,5 @@
 import { useGuestCatalog } from "@/services/guestWorkouts";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -18,6 +18,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { exerciseAPI, Exercise } from "@/services/exerciseAPI";
 import { isSelectableExercise } from "@/utils/exerciseCatalog";
+import { exerciseCatalogPreviewEnabled, filterPreviewExercises, previewCatalog } from "@/utils/exerciseCatalogPreview";
 import { useGym } from "@/contexts/GymContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
 
@@ -82,7 +83,7 @@ const metricLabels = {
   DURATION: "Time",
   DISTANCE_DURATION: "Distance & time",
 };
-function exerciseAppearance(exercise: Exercise): {
+function exerciseAppearance(exercise: Pick<Exercise, "trainingType" | "equipmentType">): {
   icon: IconName;
   background: string;
   color: string;
@@ -121,18 +122,20 @@ export default function WorkoutLibrary() {
 }
 
 function LibraryContent({ signedIn }: { signedIn: boolean }) {
-  const { muscle, training } = useLocalSearchParams<{
+  const { muscle, training, q } = useLocalSearchParams<{
     muscle?: string;
     training?: string;
+    q?: string;
   }>();
-  const guestCatalog = useGuestCatalog(!signedIn);
+  const preview = exerciseCatalogPreviewEnabled;
+  const guestCatalog = useGuestCatalog(!preview && !signedIn);
   const { currentSession } = useWorkout();
   const router = useRouter();
   const { gym } = useGym();
   const { width } = useWindowDimensions();
   const desktop = width >= 1000;
   const twoColumns = width >= 720;
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(preview ? q ?? "" : "");
   const [muscleGroup, setMuscle] = useState(muscle || "");
   const [equipmentType, setEquipment] = useState("");
   const [trainingType, setTraining] = useState(training || "");
@@ -144,7 +147,8 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
   const [memberLoading, setLoading] = useState(true);
   const [memberError, setError] = useState("");
   const generation = useRef(0);
-  const items = signedIn ? memberItems : (guestCatalog.data ?? []).filter(exercise =>
+  const previewItems = useMemo(() => filterPreviewExercises(search, muscleGroup, equipmentType, trainingType), [search, muscleGroup, equipmentType, trainingType]);
+  const items = preview ? previewItems : signedIn ? memberItems : (guestCatalog.data ?? []).filter(exercise =>
     isSelectableExercise(exercise) &&
     exercise.name.toLowerCase().includes(search.trim().toLowerCase()) &&
     (!muscleGroup || exercise.muscleGroup.toLowerCase() === muscleGroup.toLowerCase() ||
@@ -152,14 +156,14 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
       (muscleGroup === "Quads" && exercise.muscleGroup === "Legs")) &&
     (!equipmentType || exercise.equipmentType === equipmentType) &&
     (!trainingType || exercise.trainingType === trainingType));
-  const loading = signedIn ? memberLoading : guestCatalog.loading;
-  const error = signedIn ? memberError : guestCatalog.error && !guestCatalog.data
+  const loading = !preview && (signedIn ? memberLoading : guestCatalog.loading);
+  const error = preview ? "" : signedIn ? memberError : guestCatalog.error && !guestCatalog.data
     ? "Connect to download the exercise library for offline use." : "";
   const filterCount =
     Number(!!muscleGroup) + Number(!!equipmentType) + Number(!!gym && atMyGym);
   const load = useCallback(
     async (next = 0) => {
-      if (!signedIn) return;
+      if (preview || !signedIn) return;
       const version = ++generation.current;
       setLoading(true);
       setError("");
@@ -192,7 +196,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
         if (version === generation.current) setLoading(false);
       }
     },
-    [search, muscleGroup, equipmentType, trainingType, atMyGym, gym?.id, signedIn],
+    [search, muscleGroup, equipmentType, trainingType, atMyGym, gym?.id, signedIn, preview],
   );
   useFocusEffect(
     useCallback(() => {
@@ -213,6 +217,9 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
     setMuscle(muscle || "");
     setTraining(training || "");
   }, [muscle, training]);
+  useEffect(() => {
+    if (preview) setSearch(q ?? "");
+  }, [preview, q]);
   const clearFilters = () => {
     setMuscle("");
     setEquipment("");
@@ -264,7 +271,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
           </Pressable>
         )}
       </View>
-      {gym && (
+      {!preview && gym && (
         <View style={styles.gymFilter}>
           <View style={{ flex: 1 }}>
             <Text style={styles.filterLabel}>At my gym</Text>
@@ -280,11 +287,11 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
         </View>
       )}
       <Text style={styles.filterLabel}>Muscle group</Text>
-      {renderChoices(muscles, muscleGroup, setMuscle)}
+      {renderChoices(previewCatalog ? [...new Set(previewCatalog.exercises.flatMap(exercise => exercise.muscleGroups))].sort() : muscles, muscleGroup, setMuscle)}
       <View style={styles.filterDivider} />
       <Text style={styles.filterLabel}>Equipment</Text>
       {renderChoices(equipment, equipmentType, setEquipment, equipmentLabels)}
-      {signedIn && <View style={styles.customPrompt}>
+      {!preview && signedIn && <View style={styles.customPrompt}>
         <MaterialCommunityIcons
           name="pencil-plus-outline"
           size={22}
@@ -311,12 +318,12 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
   );
   const selectedCategory =
     categories.find((c) => c.value === trainingType)?.label || "All exercises";
-  const total = !loading && !error && (!signedIn || page + 1 >= pages) ? items.length : null;
+  const total = !loading && !error && (preview || !signedIn || page + 1 >= pages) ? items.length : null;
   const libraryHeading = (
         <View style={!desktop && styles.headerCopy}>
           <Text accessibilityRole="header" style={[styles.libraryTitle, !desktop && styles.mobileTitle]}>Exercise library</Text>
           <Text style={styles.smallText}>
-            {total === null
+            {preview ? `Local catalog preview · ${total} ${total === 1 ? "exercise" : "exercises"}` : total === null
               ? "Find a movement that works for you"
               : `${total} ${total === 1 ? "exercise" : "exercises"}${trainingType ? ` in ${selectedCategory.toLowerCase()}` : " to explore"}`}
           </Text>
@@ -525,7 +532,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
             </View>
           )}
           <View style={styles.library}>
-            <FlatList
+            <FlatList<Exercise | (typeof previewItems)[number]>
               key={twoColumns ? "grid" : "list"}
               data={items}
               numColumns={twoColumns ? 2 : 1}
