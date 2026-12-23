@@ -1971,8 +1971,8 @@
   },
   "muscleDefinitions": {
     "pec": {
-      "useCase": "Pushing yourself up from the floor during a push-up.",
       "description": "The large chest muscle draws the upper arm across the body and rotates it inward. It helps power presses and flyes.",
+      "useCase": "Pushing yourself up from the floor during a push-up.",
       "group": "Chest",
       "muscle": "Pectoralis major",
       "regionsOrHeads": [
@@ -1981,8 +1981,8 @@
       ]
     },
     "pecU": {
-      "useCase": "Pressing dumbbells upward on an incline bench.",
       "description": "The upper chest fibers help lift the upper arm forward and draw it across the body, as in an incline press.",
+      "useCase": "Pressing dumbbells upward on an incline bench.",
       "group": "Chest",
       "muscle": "Pectoralis major",
       "regionsOrHeads": [
@@ -1990,8 +1990,8 @@
       ]
     },
     "pecS": {
-      "useCase": "Bringing the handles together during a chest fly.",
       "description": "The broad chest fibers near the breastbone draw the upper arm across the body and help pull it down from a raised position.",
+      "useCase": "Bringing the handles together during a chest fly.",
       "group": "Chest",
       "muscle": "Pectoralis major",
       "regionsOrHeads": [
@@ -1999,8 +1999,8 @@
       ]
     },
     "ad": {
-      "useCase": "Lifting a box onto a shelf in front of you.",
       "description": "The front shoulder fibers lift the upper arm forward. They help during front raises and presses.",
+      "useCase": "Lifting a box onto a shelf in front of you.",
       "group": "Shoulders",
       "muscle": "Deltoid",
       "regionsOrHeads": [
@@ -2008,8 +2008,8 @@
       ]
     },
     "md": {
-      "useCase": "Raising dumbbells out to your sides during a lateral raise.",
       "description": "The side shoulder fibers lift the upper arm out to the side, as in a lateral raise.",
+      "useCase": "Raising dumbbells out to your sides during a lateral raise.",
       "group": "Shoulders",
       "muscle": "Deltoid",
       "regionsOrHeads": [
@@ -2017,8 +2017,8 @@
       ]
     },
     "pd": {
-      "useCase": "Spreading your arms during a reverse fly.",
       "description": "The rear shoulder fibers pull the upper arm back and outward, as in a reverse fly.",
+      "useCase": "Spreading your arms during a reverse fly.",
       "group": "Shoulders",
       "muscle": "Deltoid",
       "regionsOrHeads": [
@@ -2026,43 +2026,43 @@
       ]
     },
     "infra": {
-      "useCase": "Turning your forearm outward during a band rotation with your elbow tucked.",
       "description": "This rotator cuff muscle sits on the back of the shoulder blade. It turns the upper arm outward and helps steady the shoulder joint.",
+      "useCase": "Turning your forearm outward during a band rotation with your elbow tucked.",
       "group": "Shoulders",
       "muscle": "Infraspinatus",
       "regionsOrHeads": []
     },
     "teresmin": {
-      "useCase": "Rotating your upper arm outward during a side-lying dumbbell rotation.",
       "description": "This small rotator cuff muscle helps rotate the upper arm outward and keep the shoulder joint steady.",
+      "useCase": "Rotating your upper arm outward during a side-lying dumbbell rotation.",
       "group": "Shoulders",
       "muscle": "Teres minor",
       "regionsOrHeads": []
     },
     "sub": {
-      "useCase": "Pulling a resistance band toward your stomach with your elbow tucked.",
       "description": "This rotator cuff muscle lies between the shoulder blade and rib cage. It rotates the upper arm inward and helps steady the shoulder joint.",
+      "useCase": "Pulling a resistance band toward your stomach with your elbow tucked.",
       "group": "Shoulders",
       "muscle": "Subscapularis",
       "regionsOrHeads": []
     },
     "supra": {
-      "useCase": "Starting to lift your arm out to the side to reach for an item.",
       "description": "This rotator cuff muscle sits above the spine of the shoulder blade. It helps lift the arm out to the side and stabilizes the joint.",
+      "useCase": "Starting to lift your arm out to the side to reach for an item.",
       "group": "Shoulders",
       "muscle": "Supraspinatus",
       "regionsOrHeads": []
     },
     "ser": {
-      "useCase": "Pushing the floor away at the top of a push-up plus.",
       "description": "This muscle along the side of the ribs draws the shoulder blade forward and helps rotate it upward when you reach overhead.",
+      "useCase": "Pushing the floor away at the top of a push-up plus.",
       "group": "Shoulders",
       "muscle": "Serratus anterior",
       "regionsOrHeads": []
     },
     "tri": {
-      "useCase": "Straightening your elbows as you press a cable handle down.",
       "description": "The muscles at the back of the upper arm straighten the elbow. The long head also helps pull the upper arm back at the shoulder.",
+      "useCase": "Straightening your elbows as you press a cable handle down.",
       "group": "Triceps",
       "muscle": "Triceps brachii",
       "regionsOrHeads": [
@@ -2072,8 +2072,8 @@
       ]
     },
     "bi": {
-      "useCase": "Curling a dumbbell and turning your palm toward your shoulder.",
       "description": "The biceps bend the elbow and turn the palm upward, as when you rotate a dumbbell during a curl.",
+      "useCase": "Curling a dumbbell and turning your palm toward your shoulder.",
       "group": "Biceps",
       "muscle": "Biceps brachii",
       "regionsOrHeads": [
@@ -2082,22 +2082,22 @@
       ]
     },
     "brach": {
-      "useCase": "Bending your elbow to lift a grocery bag with your palm facing your leg.",
       "description": "This muscle lies beneath the biceps and bends the elbow regardless of which way the palm faces.",
+      "useCase": "Bending your elbow to lift a grocery bag with your palm facing your leg.",
       "group": "Elbow flexors",
       "muscle": "Brachialis",
       "regionsOrHeads": []
     },
     "brad": {
-      "useCase": "Lifting a dumbbell with a thumbs-up grip during a hammer curl.",
       "description": "This muscle on the thumb side of the forearm bends the elbow and works with the palm facing inward during hammer curls.",
+      "useCase": "Lifting a dumbbell with a thumbs-up grip during a hammer curl.",
       "group": "Forearms",
       "muscle": "Brachioradialis",
       "regionsOrHeads": []
     },
     "wf": {
-      "useCase": "Keeping your fingers closed around dumbbells during a farmer’s carry.",
       "description": "These muscles on the palm side of the forearm bend the wrist or fingers. The finger flexors help you grip a handle.",
+      "useCase": "Keeping your fingers closed around dumbbells during a farmer’s carry.",
       "group": "Forearms",
       "muscle": "Wrist and finger flexors",
       "regionsOrHeads": [
@@ -2108,8 +2108,8 @@
       ]
     },
     "we": {
-      "useCase": "Keeping your wrist steady as you grip and lift a dumbbell.",
       "description": "These muscles on the back of the forearm bend the wrist backward and help keep it steady while you grip.",
+      "useCase": "Keeping your wrist steady as you grip and lift a dumbbell.",
       "group": "Forearms",
       "muscle": "Wrist extensors",
       "regionsOrHeads": [
@@ -2119,22 +2119,22 @@
       ]
     },
     "lat": {
-      "useCase": "Pulling your upper arms down during a lat pulldown.",
       "description": "These large muscles along the sides of the back pull the upper arms down and back during pull-ups and rows.",
+      "useCase": "Pulling your upper arms down during a lat pulldown.",
       "group": "Back",
       "muscle": "Latissimus dorsi",
       "regionsOrHeads": []
     },
     "teres": {
-      "useCase": "Helping drive your elbows down toward your ribs during a pull-up.",
       "description": "This muscle near the lower edge of the shoulder blade helps pull the upper arm down and back and rotate it inward.",
+      "useCase": "Helping drive your elbows down toward your ribs during a pull-up.",
       "group": "Back",
       "muscle": "Teres major",
       "regionsOrHeads": []
     },
     "trapU": {
-      "useCase": "Lifting your shoulders while holding dumbbells during a shrug.",
       "description": "The upper fibers lift the shoulder blades during a shrug and help rotate them upward when you reach overhead.",
+      "useCase": "Lifting your shoulders while holding dumbbells during a shrug.",
       "group": "Back",
       "muscle": "Trapezius",
       "regionsOrHeads": [
@@ -2142,8 +2142,8 @@
       ]
     },
     "trapM": {
-      "useCase": "Drawing your shoulder blades together during a seated row.",
       "description": "The middle fibers pull the shoulder blades toward the spine, as in a row.",
+      "useCase": "Drawing your shoulder blades together during a seated row.",
       "group": "Back",
       "muscle": "Trapezius",
       "regionsOrHeads": [
@@ -2151,8 +2151,8 @@
       ]
     },
     "trapL": {
-      "useCase": "Helping guide your shoulder blades as you lift your arms into a Y while lying face down.",
       "description": "The lower fibers help draw the shoulder blades down and rotate them upward as the arms reach overhead.",
+      "useCase": "Helping guide your shoulder blades as you lift your arms into a Y while lying face down.",
       "group": "Back",
       "muscle": "Trapezius",
       "regionsOrHeads": [
@@ -2160,8 +2160,8 @@
       ]
     },
     "rhom": {
-      "useCase": "Drawing the shoulder blades toward each other as you pull the handle toward you in a row.",
       "description": "These muscles between the spine and shoulder blades pull the shoulder blades inward and help stabilize them during rows.",
+      "useCase": "Drawing the shoulder blades toward each other as you pull the handle toward you in a row.",
       "group": "Back",
       "muscle": "Rhomboids",
       "regionsOrHeads": [
@@ -2170,8 +2170,8 @@
       ]
     },
     "erect": {
-      "useCase": "Holding your back steady as you lower the weight in a Romanian deadlift.",
       "description": "These muscles run along the spine. They straighten the back and help keep it from rounding under load.",
+      "useCase": "Holding your back steady as you lower the weight in a Romanian deadlift.",
       "group": "Back",
       "muscle": "Erector spinae",
       "regionsOrHeads": [
@@ -2181,22 +2181,22 @@
       ]
     },
     "mult": {
-      "useCase": "Helping steady your spine as you reach one arm and the opposite leg out in a bird dog.",
       "description": "These deep back muscles span short sections of the spine and help steady the vertebrae as you move.",
+      "useCase": "Helping steady your spine as you reach one arm and the opposite leg out in a bird dog.",
       "group": "Back",
       "muscle": "Multifidus",
       "regionsOrHeads": []
     },
     "rect": {
-      "useCase": "Curling your pelvis up toward your ribs at the top of a reverse crunch.",
       "description": "The muscle down the front of your abdomen bends the trunk forward and helps tilt the pelvis backward, as in a reverse crunch.",
+      "useCase": "Curling your pelvis up toward your ribs at the top of a reverse crunch.",
       "group": "Core",
       "muscle": "Rectus abdominis",
       "regionsOrHeads": []
     },
     "obl": {
-      "useCase": "Resisting the cable’s pull as you press your hands forward in a Pallof press.",
       "description": "The muscles on the sides of your abdomen help twist and side-bend the trunk. They also help resist twisting while you brace.",
+      "useCase": "Resisting the cable’s pull as you press your hands forward in a Pallof press.",
       "group": "Core",
       "muscle": "Obliques",
       "regionsOrHeads": [
@@ -2205,22 +2205,22 @@
       ]
     },
     "trans": {
-      "useCase": "Bracing your midsection while you slowly lower a heel during a dead bug.",
       "description": "The deepest layer of the abdominal wall wraps around your midsection. It compresses the abdomen and helps brace the trunk.",
+      "useCase": "Bracing your midsection while you slowly lower a heel during a dead bug.",
       "group": "Core",
       "muscle": "Transversus abdominis",
       "regionsOrHeads": []
     },
     "ql": {
-      "useCase": "Keeping your trunk upright as you carry a heavy bag in one hand.",
       "description": "This deep muscle on either side of the lower back helps you bend sideways and keep your pelvis level.",
+      "useCase": "Keeping your trunk upright as you carry a heavy bag in one hand.",
       "group": "Core",
       "muscle": "Quadratus lumborum",
       "regionsOrHeads": []
     },
     "quad": {
-      "useCase": "Straightening your knees to stand up from a chair.",
       "description": "These four muscles on the front of the thigh straighten the knee, as when you stand up from a squat or kick a ball.",
+      "useCase": "Straightening your knees to stand up from a chair.",
       "group": "Quads",
       "muscle": "Quadriceps femoris",
       "regionsOrHeads": [
@@ -2231,8 +2231,8 @@
       ]
     },
     "ham": {
-      "useCase": "Bending your knees to pull the pad toward you on a leg curl machine.",
       "description": "These muscles on the back of the thigh bend the knee. Most also help pull the thigh back at the hip.",
+      "useCase": "Bending your knees to pull the pad toward you on a leg curl machine.",
       "group": "Hamstrings",
       "muscle": "Hamstrings",
       "regionsOrHeads": [
@@ -2243,8 +2243,8 @@
       ]
     },
     "hamHip": {
-      "useCase": "Driving the hips forward to stand tall after a Romanian deadlift.",
       "description": "These hamstring muscles cross both the hip and knee. They help straighten the hip during hinges and bend the knee during leg curls.",
+      "useCase": "Driving the hips forward to stand tall after a Romanian deadlift.",
       "group": "Hamstrings",
       "muscle": "Hip-extending hamstrings",
       "regionsOrHeads": [
@@ -2254,36 +2254,36 @@
       ]
     },
     "gmax": {
-      "useCase": "Driving up through the working leg during a step-up.",
       "description": "The largest buttock muscle straightens the hip and helps turn the thigh outward. It powers movements like standing up and climbing stairs.",
+      "useCase": "Driving up through the working leg during a step-up.",
       "group": "Glutes",
       "muscle": "Gluteus maximus",
       "regionsOrHeads": []
     },
     "gmed": {
-      "useCase": "Keeping the opposite side of your pelvis from dropping as you balance on one leg.",
       "description": "This muscle on the outer hip moves the thigh out to the side and helps keep the pelvis level when you stand on one leg.",
+      "useCase": "Keeping the opposite side of your pelvis from dropping as you balance on one leg.",
       "group": "Glutes",
       "muscle": "Gluteus medius",
       "regionsOrHeads": []
     },
     "gmin": {
-      "useCase": "Helping keep your pelvis steady on the standing leg as you take a step.",
       "description": "This deep outer hip muscle helps move the thigh out, rotate it inward and stabilize the pelvis during single-leg support.",
+      "useCase": "Helping keep your pelvis steady on the standing leg as you take a step.",
       "group": "Glutes",
       "muscle": "Gluteus minimus",
       "regionsOrHeads": []
     },
     "tfl": {
-      "useCase": "Helping lift the top leg during a side-lying leg raise.",
       "description": "This muscle at the front and outer side of the hip helps lift the thigh forward, move it outward and turn it inward.",
+      "useCase": "Helping lift the top leg during a side-lying leg raise.",
       "group": "Hip abductors",
       "muscle": "Tensor fasciae latae",
       "regionsOrHeads": []
     },
     "add": {
-      "useCase": "Pulling your thighs together on a hip adduction machine.",
       "description": "These inner-thigh muscles pull the thigh toward the body's midline and help control the position of the leg under load.",
+      "useCase": "Pulling your thighs together on a hip adduction machine.",
       "group": "Adductors",
       "muscle": "Hip adductors",
       "regionsOrHeads": [
@@ -2295,8 +2295,8 @@
       ]
     },
     "addM": {
-      "useCase": "Helping straighten the hip as you stand up from a deep squat.",
       "description": "The rear portion of this large inner-thigh muscle helps straighten the hip as you rise from a squat or hinge.",
+      "useCase": "Helping straighten the hip as you stand up from a deep squat.",
       "group": "Adductors",
       "muscle": "Adductor magnus",
       "regionsOrHeads": [
@@ -2304,8 +2304,8 @@
       ]
     },
     "ili": {
-      "useCase": "Drawing your knees up toward your torso during a hanging knee raise.",
       "description": "The iliacus and psoas major form a deep hip flexor that draws your thigh toward your torso when you lift your knee.",
+      "useCase": "Drawing your knees up toward your torso during a hanging knee raise.",
       "group": "Hip flexors",
       "muscle": "Iliopsoas",
       "regionsOrHeads": [
@@ -2314,15 +2314,15 @@
       ]
     },
     "rf": {
-      "useCase": "Straightening your knee to kick a ball.",
       "description": "This front-thigh muscle is part of the quadriceps. It straightens the knee and also helps lift the thigh at the hip.",
+      "useCase": "Straightening your knee to kick a ball.",
       "group": "Quads",
       "muscle": "Rectus femoris",
       "regionsOrHeads": []
     },
     "gast": {
-      "useCase": "Lifting your heels during a standing calf raise.",
       "description": "The outermost calf muscle helps raise the heel and bend the knee. It works strongly during straight-knee calf raises.",
+      "useCase": "Lifting your heels during a standing calf raise.",
       "group": "Calves",
       "muscle": "Gastrocnemius",
       "regionsOrHeads": [
@@ -2331,22 +2331,22 @@
       ]
     },
     "sol": {
-      "useCase": "Lifting your heels during a seated calf raise.",
       "description": "This deep calf muscle raises the heel and works even when your knee is bent, as in a seated calf raise.",
+      "useCase": "Lifting your heels during a seated calf raise.",
       "group": "Calves",
       "muscle": "Soleus",
       "regionsOrHeads": []
     },
     "ta": {
-      "useCase": "Pulling your toes up as you take a step so they clear the floor.",
       "description": "This muscle along the front of the shin lifts the foot at the ankle, helping your toes clear the ground as you walk.",
+      "useCase": "Pulling your toes up as you take a step so they clear the floor.",
       "group": "Lower leg",
       "muscle": "Tibialis anterior",
       "regionsOrHeads": []
     },
     "lev": {
-      "useCase": "Helping lift your shoulder blade when you shrug one shoulder.",
       "description": "This muscle runs from the side of the neck to the upper inner corner of the shoulder blade. It helps lift the shoulder blade.",
+      "useCase": "Helping lift your shoulder blade when you shrug one shoulder.",
       "group": "Back",
       "muscle": "Levator scapulae",
       "regionsOrHeads": []
@@ -2387,7 +2387,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip flexion"
+      "movementPattern": "Hip flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "absolo-crunch",
@@ -2447,7 +2456,8 @@
           "Jutting your chin forward.",
           "Dropping backward onto the pad."
         ]
-      }
+      },
+      "tempo": {}
     },
     {
       "id": "air-bike",
@@ -2499,7 +2509,16 @@
           ]
         }
       ],
-      "movementPattern": "Cycling"
+      "movementPattern": "Cycling",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "alternating-row-with-rotation",
@@ -2538,7 +2557,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "alternating-arm-skierg",
@@ -2595,7 +2623,16 @@
             }
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "arnold-press",
@@ -2643,7 +2680,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "assisted-chin-up",
@@ -2701,7 +2747,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "assisted-dip",
@@ -2753,7 +2808,16 @@
           ]
         }
       ],
-      "movementPattern": "Dip"
+      "movementPattern": "Dip",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "assisted-lunge-pulldown",
@@ -2793,7 +2857,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "assisted-pull-up",
@@ -2841,7 +2914,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "backward-sled-drag",
@@ -2880,7 +2962,16 @@
             "compatible sled strap or rope"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-back-squat",
@@ -2957,7 +3048,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-bench-press",
@@ -3044,7 +3144,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-curl",
@@ -3109,7 +3218,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-floor-press",
@@ -3170,7 +3288,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-glute-bridge",
@@ -3221,7 +3348,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-hip-thrust",
@@ -3274,7 +3410,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-incline-bench-press",
@@ -3310,7 +3455,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-overhead-press",
@@ -3384,7 +3538,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-rack-pull",
@@ -3430,7 +3593,16 @@
             "Olympic barbell and plates"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-reverse-lunge",
@@ -3476,7 +3648,16 @@
             "Olympic barbell and plates"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-romanian-deadlift",
@@ -3552,7 +3733,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip hinge"
+      "movementPattern": "Hip hinge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-shrug",
@@ -3592,7 +3782,16 @@
           ]
         }
       ],
-      "movementPattern": "Shoulder elevation"
+      "movementPattern": "Shoulder elevation",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-split-squat",
@@ -3647,7 +3846,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-standing-calf-raise",
@@ -3685,7 +3893,16 @@
             "Olympic barbell and plates"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "barbell-triceps-extension",
@@ -3733,7 +3950,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "belt-squat",
@@ -3781,7 +4007,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "bench-dip",
@@ -3829,7 +4064,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "bent-over-reverse-fly",
@@ -3879,7 +4123,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "bent-over-barbell-row",
@@ -3950,7 +4203,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "biceps-curl-machine",
@@ -4014,7 +4276,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "box-jump",
@@ -4085,7 +4356,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "box-lateral-step-over",
@@ -4139,7 +4419,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "box-push-up",
@@ -4188,7 +4477,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "box-squat",
@@ -4243,7 +4541,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "box-step-up",
@@ -4314,7 +4621,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "boxing-cross",
@@ -4351,7 +4667,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "boxing-hook",
@@ -4386,7 +4711,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "boxing-jab",
@@ -4423,7 +4757,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "boxing-uppercut",
@@ -4458,7 +4801,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "bulgarian-split-squat",
@@ -4565,7 +4917,16 @@
             "flat bench or rated support"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-anti-rotation-hold",
@@ -4644,7 +5005,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-bat-swing",
@@ -4678,7 +5048,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk rotation"
+      "movementPattern": "Trunk rotation",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-bayesian-curl",
@@ -4760,7 +5139,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-chest-press-with-lunge",
@@ -4817,7 +5205,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-crunch",
@@ -4906,7 +5303,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk flexion"
+      "movementPattern": "Trunk flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-curl",
@@ -5028,7 +5434,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-deadlift",
@@ -5120,7 +5535,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip hinge"
+      "movementPattern": "Hip hinge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-decline-press",
@@ -5220,7 +5644,16 @@
             }
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-external-rotation",
@@ -5297,7 +5730,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-face-pull-with-external-rotation",
@@ -5379,7 +5821,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-fly",
@@ -5518,7 +5969,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal adduction"
+      "movementPattern": "Horizontal adduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-front-raise",
@@ -5594,7 +6054,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-front-squat",
@@ -5632,7 +6101,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-golf-swing",
@@ -5666,7 +6144,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk rotation"
+      "movementPattern": "Trunk rotation",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-high-row",
@@ -5748,7 +6235,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-hip-abduction",
@@ -5836,7 +6332,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip abduction"
+      "movementPattern": "Hip abduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-hip-adduction",
@@ -5911,7 +6416,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-hip-flexion",
@@ -5988,7 +6502,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-incline-decline-press",
@@ -6053,7 +6576,16 @@
       "componentExerciseIds": [
         "cable-incline-press",
         "cable-decline-press"
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-incline-press",
@@ -6153,7 +6685,16 @@
             }
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-internal-rotation",
@@ -6230,7 +6771,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-kickback",
@@ -6333,7 +6883,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip extension"
+      "movementPattern": "Hip extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-lat-pulldown-with-lunge",
@@ -6391,7 +6950,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-lateral-lunge",
@@ -6473,7 +7041,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-lateral-raise",
@@ -6576,7 +7153,16 @@
           ]
         }
       ],
-      "movementPattern": "Shoulder abduction"
+      "movementPattern": "Shoulder abduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-lift",
@@ -6657,7 +7243,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-lunge",
@@ -6695,7 +7290,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-pull-through",
@@ -6779,7 +7383,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-push-pull",
@@ -6839,7 +7452,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-reverse-curl",
@@ -6920,7 +7542,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-reverse-fly",
@@ -7004,7 +7635,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-romanian-deadlift",
@@ -7096,7 +7736,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip hinge"
+      "movementPattern": "Hip hinge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-rotational-chest-press",
@@ -7138,7 +7787,16 @@
             }
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-shrug",
@@ -7221,7 +7879,16 @@
           ]
         }
       ],
-      "movementPattern": "Shoulder elevation"
+      "movementPattern": "Shoulder elevation",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-single-leg-romanian-deadlift",
@@ -7316,7 +7983,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip hinge"
+      "movementPattern": "Hip hinge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-split-squat",
@@ -7408,7 +8084,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-squat",
@@ -7473,7 +8158,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-standing-row",
@@ -7555,7 +8249,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-stiff-leg-deadlift",
@@ -7595,7 +8298,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip hinge"
+      "movementPattern": "Hip hinge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-triceps-pushdown",
@@ -7713,7 +8425,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-upright-row",
@@ -7797,7 +8518,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "cable-wood-chop",
@@ -7878,7 +8608,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "chest-dips",
@@ -7931,7 +8670,16 @@
           ]
         }
       ],
-      "movementPattern": "Dip"
+      "movementPattern": "Dip",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "chest-supported-dumbbell-row",
@@ -8022,7 +8770,16 @@
             "incline bench"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "chin-up",
@@ -8090,7 +8847,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "close-grip-bench-press",
@@ -8152,7 +8918,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "close-grip-lat-pulldown",
@@ -8190,7 +8965,16 @@
             "matching handle or bar"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "concentration-curl",
@@ -8239,7 +9023,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "conventional-deadlift",
@@ -8299,7 +9092,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "curved-treadmill-run",
@@ -8352,7 +9154,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "curved-treadmill-sprint",
@@ -8418,7 +9229,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "curved-treadmill-walk",
@@ -8471,7 +9291,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dead-hang",
@@ -8517,7 +9346,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "decline-crunch",
@@ -8569,7 +9407,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk flexion"
+      "movementPattern": "Trunk flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "decline-push-up",
@@ -8616,7 +9463,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "decline-sit-up",
@@ -8668,7 +9524,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk flexion"
+      "movementPattern": "Trunk flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dip-support-hold",
@@ -8710,7 +9575,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "drag-curl",
@@ -8768,7 +9642,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-bench-press",
@@ -8897,7 +9780,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-chest-supported-reverse-fly",
@@ -8944,7 +9836,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-cross-body-hammer-curl",
@@ -8993,7 +9894,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-curl",
@@ -9059,7 +9969,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-deadlift",
@@ -9111,7 +10030,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-floor-press",
@@ -9162,7 +10090,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-fly",
@@ -9276,7 +10213,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal adduction"
+      "movementPattern": "Horizontal adduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-front-raise",
@@ -9324,7 +10270,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-kickback",
@@ -9369,7 +10324,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-lateral-lunge",
@@ -9421,7 +10385,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-lateral-raise",
@@ -9488,7 +10461,16 @@
           ]
         }
       ],
-      "movementPattern": "Shoulder abduction"
+      "movementPattern": "Shoulder abduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-overhead-extension",
@@ -9568,7 +10550,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-pullover",
@@ -9666,7 +10657,16 @@
             "flat bench or rated support"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-push-press",
@@ -9722,7 +10722,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-reverse-lunge",
@@ -9791,7 +10800,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-romanian-deadlift",
@@ -9863,7 +10881,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip hinge"
+      "movementPattern": "Hip hinge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-shoulder-press",
@@ -9934,7 +10961,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-shrug",
@@ -9989,7 +11025,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-skull-crusher",
@@ -10082,7 +11127,16 @@
             "flat bench or rated support"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-split-squat",
@@ -10134,7 +11188,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-split-stance-row",
@@ -10185,7 +11248,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-squat",
@@ -10237,7 +11309,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-squeeze-press",
@@ -10334,7 +11415,16 @@
             "flat bench or rated support"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-standing-calf-raise",
@@ -10378,7 +11468,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-step-up",
@@ -10444,7 +11543,16 @@
             "stable plyo box"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-suitcase-carry",
@@ -10495,7 +11603,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-sumo-squat",
@@ -10547,7 +11664,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-thruster",
@@ -10603,7 +11729,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-walking-lunge",
@@ -10657,7 +11792,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-wrist-curl",
@@ -10700,7 +11844,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "dumbbell-wrist-extension",
@@ -10750,7 +11903,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "elliptical",
@@ -10817,7 +11979,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "ez-bar-curl",
@@ -10855,7 +12026,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "ez-bar-overhead-triceps-extension",
@@ -10882,7 +12062,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "ez-bar-preacher-curl",
@@ -10942,7 +12131,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "ez-bar-reverse-curl",
@@ -10973,7 +12171,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "ez-bar-skull-crusher",
@@ -11007,7 +12214,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "ez-bar-upright-row",
@@ -11042,7 +12258,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "face-pull",
@@ -11122,7 +12347,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "farmer-carry",
@@ -11179,7 +12413,16 @@
           ]
         }
       ],
-      "movementPattern": "Loaded carry"
+      "movementPattern": "Loaded carry",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "feet-elevated-push-up",
@@ -11224,7 +12467,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "front-squat",
@@ -11279,7 +12531,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "ghd-back-extension",
@@ -11315,7 +12576,16 @@
           ]
         }
       ],
-      "movementPattern": "Back extension"
+      "movementPattern": "Back extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "ghd-sit-up",
@@ -11349,7 +12619,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk flexion"
+      "movementPattern": "Trunk flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "glute-drive-hip-thrust",
@@ -11385,7 +12664,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip extension"
+      "movementPattern": "Hip extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "glute-kickback-machine",
@@ -11431,7 +12719,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip extension"
+      "movementPattern": "Hip extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "glute-ham-raise",
@@ -11468,7 +12765,16 @@
           ]
         }
       ],
-      "movementPattern": "Knee flexion"
+      "movementPattern": "Knee flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "goblet-squat",
@@ -11539,7 +12845,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "good-morning",
@@ -11594,7 +12909,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "hack-squat",
@@ -11640,7 +12964,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "half-kneel-shoulder-press",
@@ -11676,7 +13009,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "hammer-curl",
@@ -11745,7 +13087,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "hand-over-hand-sled-pull",
@@ -11784,7 +13135,16 @@
             "compatible sled strap or rope"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "hanging-knee-raise",
@@ -11834,7 +13194,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "hanging-leg-raise",
@@ -11886,7 +13255,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "high-cable-curl",
@@ -11965,7 +13343,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "high-bar-back-squat",
@@ -12011,7 +13398,16 @@
             "Olympic barbell and plates"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "high-to-low-cable-fly",
@@ -12094,7 +13490,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "hip-abduction-machine",
@@ -12147,7 +13552,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip abduction"
+      "movementPattern": "Hip abduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "hip-adduction-machine",
@@ -12197,7 +13611,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip adduction"
+      "movementPattern": "Hip adduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "hyperextension",
@@ -12261,7 +13684,16 @@
           ]
         }
       ],
-      "movementPattern": "Back extension"
+      "movementPattern": "Back extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "incline-dumbbell-curl",
@@ -12364,7 +13796,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "incline-dumbbell-fly",
@@ -12461,7 +13902,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal adduction"
+      "movementPattern": "Horizontal adduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "incline-dumbbell-press",
@@ -12561,7 +14011,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "incline-dumbbell-row",
@@ -12652,7 +14111,16 @@
             "incline bench"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "incline-push-up",
@@ -12699,7 +14167,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "incline-reverse-fly",
@@ -12786,7 +14263,16 @@
             "incline bench"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "incline-treadmill-run",
@@ -12845,7 +14331,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "incline-treadmill-walk",
@@ -12936,7 +14431,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "indoor-cycling",
@@ -12992,7 +14496,16 @@
           ]
         }
       ],
-      "movementPattern": "Cycling"
+      "movementPattern": "Cycling",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "iso-lateral-bench-press",
@@ -13035,7 +14548,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "iso-lateral-front-lat-pulldown",
@@ -13080,7 +14602,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "iso-lateral-kneeling-leg-curl",
@@ -13119,7 +14650,16 @@
           ]
         }
       ],
-      "movementPattern": "Knee flexion"
+      "movementPattern": "Knee flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "iso-lateral-leg-extension",
@@ -13156,7 +14696,16 @@
           ]
         }
       ],
-      "movementPattern": "Knee extension"
+      "movementPattern": "Knee extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "iso-lateral-row",
@@ -13204,7 +14753,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "iso-lateral-shoulder-press",
@@ -13246,7 +14804,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "iso-lateral-wide-pulldown",
@@ -13291,7 +14858,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-bent-over-row",
@@ -13325,7 +14901,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-clean",
@@ -13360,7 +14945,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-clean-and-press",
@@ -13398,7 +14992,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-deadlift",
@@ -13432,7 +15035,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-farmer-carry",
@@ -13464,7 +15076,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-front-rack-carry",
@@ -13496,7 +15117,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-front-rack-squat",
@@ -13532,7 +15162,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-goblet-squat",
@@ -13566,7 +15205,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-overhead-carry",
@@ -13598,7 +15246,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-overhead-press",
@@ -13628,7 +15285,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-push-press",
@@ -13666,7 +15332,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-reverse-lunge",
@@ -13700,7 +15375,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-snatch",
@@ -13735,7 +15419,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-suitcase-carry",
@@ -13766,7 +15459,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-swing",
@@ -13803,7 +15505,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kettlebell-windmill",
@@ -13838,7 +15549,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kneeling-cable-crunch",
@@ -13914,7 +15634,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "kneeling-hip-flexor-stretch",
@@ -13949,7 +15678,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "ladder-climb",
@@ -13986,7 +15724,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "lat-pulldown",
@@ -14122,7 +15869,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "lateral-elliptical",
@@ -14159,7 +15915,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "leg-extension",
@@ -14226,7 +15991,16 @@
           ]
         }
       ],
-      "movementPattern": "Knee extension"
+      "movementPattern": "Knee extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "leg-press",
@@ -14301,7 +16075,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "leg-press-calf-raise",
@@ -14330,7 +16113,16 @@
             "manufacturer-approved foot placement and calf-press setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "linear-hack-squat",
@@ -14370,7 +16162,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "linear-leg-press",
@@ -14418,7 +16219,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "low-bar-back-squat",
@@ -14464,7 +16274,16 @@
             "Olympic barbell and plates"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "low-to-high-cable-fly",
@@ -14547,7 +16366,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "lying-leg-curl",
@@ -14583,7 +16411,16 @@
           ]
         }
       ],
-      "movementPattern": "Knee flexion"
+      "movementPattern": "Knee flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-back-extension",
@@ -14642,7 +16479,16 @@
           ]
         }
       ],
-      "movementPattern": "Back extension"
+      "movementPattern": "Back extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-calf-extension",
@@ -14674,7 +16520,16 @@
           ]
         }
       ],
-      "movementPattern": "Plantar flexion"
+      "movementPattern": "Plantar flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-chest-press",
@@ -14737,7 +16592,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-crunch",
@@ -14789,7 +16653,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk flexion"
+      "movementPattern": "Trunk flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-hip-thrust",
@@ -14833,7 +16706,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip extension"
+      "movementPattern": "Hip extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-lat-pulldown",
@@ -14907,7 +16789,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-lateral-raise",
@@ -14959,7 +16850,16 @@
           ]
         }
       ],
-      "movementPattern": "Shoulder abduction"
+      "movementPattern": "Shoulder abduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-pullover",
@@ -14996,7 +16896,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-rotary-torso",
@@ -15042,7 +16951,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk rotation"
+      "movementPattern": "Trunk rotation",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-row",
@@ -15117,7 +17035,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-shoulder-press",
@@ -15179,7 +17106,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-squat",
@@ -15225,7 +17161,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-triceps-extension",
@@ -15256,7 +17201,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "machine-triceps-press",
@@ -15291,7 +17245,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "max-trainer-climb",
@@ -15337,7 +17300,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "medicine-ball-chest-pass",
@@ -15371,7 +17343,16 @@
             "medicine ball; suitable partner or approved throwing area for throws"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "medicine-ball-overhead-press",
@@ -15404,7 +17385,16 @@
             "medicine ball; suitable partner or approved throwing area for throws"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "medicine-ball-rotational-throw",
@@ -15442,7 +17432,16 @@
             "medicine ball; suitable partner or approved throwing area for throws"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "medicine-ball-russian-twist",
@@ -15475,7 +17474,16 @@
             "medicine ball; suitable partner or approved throwing area for throws"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "medicine-ball-squat",
@@ -15512,7 +17520,16 @@
             "medicine ball; suitable partner or approved throwing area for throws"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "one-arm-dumbbell-row",
@@ -15644,7 +17661,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "one-arm-cable-preacher-curl",
@@ -15681,7 +17707,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "one-arm-cable-step-up",
@@ -15722,7 +17757,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "one-arm-one-leg-row",
@@ -15762,7 +17806,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "one-arm-shoulder-press",
@@ -15798,7 +17851,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "overhead-cable-triceps-extension",
@@ -15882,7 +17944,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "pad-strike-rounds",
@@ -15921,7 +17992,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "pallof-press",
@@ -16002,7 +18082,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "parallel-bar-dip",
@@ -16057,7 +18146,16 @@
           ]
         }
       ],
-      "movementPattern": "Dip"
+      "movementPattern": "Dip",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "paused-barbell-back-squat",
@@ -16103,7 +18201,16 @@
             "Olympic barbell and plates"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "pec-deck-fly",
@@ -16156,7 +18263,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal adduction"
+      "movementPattern": "Horizontal adduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "pendlay-row",
@@ -16211,7 +18327,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "preacher-dumbbell-curl",
@@ -16303,7 +18428,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "pull-up",
@@ -16429,7 +18563,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "push-press",
@@ -16488,7 +18631,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "rebounder-bounce",
@@ -16523,7 +18675,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "rebounder-jog",
@@ -16564,7 +18725,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "rebounder-jumping-jack",
@@ -16599,7 +18769,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "recumbent-cycling",
@@ -16645,7 +18824,16 @@
           ]
         }
       ],
-      "movementPattern": "Cycling"
+      "movementPattern": "Cycling",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "renegade-row",
@@ -16697,7 +18885,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "resisted-sprint",
@@ -16744,7 +18941,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "reverse-barbell-curl",
@@ -16802,7 +19008,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "reverse-grip-lat-pulldown",
@@ -16841,7 +19056,16 @@
             "matching handle or bar"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "reverse-grip-pushdown",
@@ -16916,7 +19140,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "reverse-pec-deck",
@@ -16971,7 +19204,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal abduction"
+      "movementPattern": "Horizontal abduction",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "ring-row",
@@ -17009,7 +19251,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "rope-hammer-curl",
@@ -17088,7 +19339,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "rope-pull",
@@ -17125,7 +19385,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "rope-triceps-pushdown",
@@ -17203,7 +19472,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "rowing",
@@ -17258,7 +19536,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "scapular-pull-up",
@@ -17308,7 +19595,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-barbell-press",
@@ -17359,7 +19655,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-biceps-curl",
@@ -17402,7 +19707,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-cable-chest-press",
@@ -17456,7 +19770,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-cable-overhead-triceps-extension",
@@ -17487,7 +19810,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-cable-row",
@@ -17532,7 +19864,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-cable-shoulder-press",
@@ -17566,7 +19907,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-calf-raise",
@@ -17605,7 +19955,16 @@
           ]
         }
       ],
-      "movementPattern": "Plantar flexion"
+      "movementPattern": "Plantar flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-dumbbell-shoulder-press",
@@ -17702,7 +20061,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-figure-four-stretch",
@@ -17740,7 +20108,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-hamstring-stretch",
@@ -17779,7 +20156,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-leg-curl",
@@ -17849,7 +20235,16 @@
           ]
         }
       ],
-      "movementPattern": "Knee flexion"
+      "movementPattern": "Knee flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-rope-pull",
@@ -17882,7 +20277,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "seated-two-arm-triceps-extension",
@@ -17913,7 +20317,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-cable-curl",
@@ -18004,7 +20417,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-cable-extension",
@@ -18082,7 +20504,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-cable-fly",
@@ -18159,7 +20590,16 @@
             "matching cable handle or attachment"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-cable-row",
@@ -18257,7 +20697,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-lat-pulldown",
@@ -18350,7 +20799,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-leg-press",
@@ -18404,7 +20862,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-leg-romanian-deadlift",
@@ -18459,7 +20926,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-cable-chest-press",
@@ -18540,7 +21016,16 @@
             "matching cable handle, bar, rope, or ankle cuff"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-iso-lateral-bench-press",
@@ -18573,7 +21058,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-iso-lateral-front-lat-pulldown",
@@ -18608,7 +21102,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-iso-lateral-row",
@@ -18644,7 +21147,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-iso-lateral-shoulder-press",
@@ -18676,7 +21188,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-iso-lateral-wide-pulldown",
@@ -18711,7 +21232,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-arm-kettlebell-swing",
@@ -18747,7 +21277,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-leg-leg-extension",
@@ -18792,7 +21331,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "single-leg-seated-leg-curl",
@@ -18835,7 +21383,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "skierg",
@@ -18901,7 +21458,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "sled-pull",
@@ -18939,7 +21505,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "sled-push",
@@ -18997,7 +21572,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-bench-press",
@@ -19034,7 +21618,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-bent-over-row",
@@ -19080,7 +21673,16 @@
             "appropriate bench and plates where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-calf-raise",
@@ -19118,7 +21720,16 @@
             "appropriate bench and plates where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-close-grip-bench-press",
@@ -19160,7 +21771,16 @@
             "appropriate bench and plates where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-hip-thrust",
@@ -19202,7 +21822,16 @@
             "appropriate bench and plates where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-incline-press",
@@ -19237,7 +21866,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-romanian-deadlift",
@@ -19285,7 +21923,16 @@
             "appropriate bench and plates where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-shoulder-press",
@@ -19321,7 +21968,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-shrug",
@@ -19363,7 +22019,16 @@
             "appropriate bench and plates where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-split-squat",
@@ -19403,7 +22068,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "smith-machine-squat",
@@ -19452,7 +22126,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "spider-curl",
@@ -19540,7 +22223,16 @@
             "incline bench"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stability-ball-cable-crunch",
@@ -19590,7 +22282,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk flexion"
+      "movementPattern": "Trunk flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stability-ball-crunch",
@@ -19624,7 +22325,16 @@
             "stability ball"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stability-ball-glute-bridge",
@@ -19659,7 +22369,16 @@
             "stability ball"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stability-ball-hamstring-curl",
@@ -19694,7 +22413,16 @@
             "stability ball"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stability-ball-knee-tuck",
@@ -19731,7 +22459,16 @@
             "stability ball"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stability-ball-pike",
@@ -19768,7 +22505,16 @@
             "stability ball"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stability-ball-plank",
@@ -19802,7 +22548,16 @@
             "stability ball"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stability-ball-rollout",
@@ -19838,7 +22593,16 @@
             "stability ball"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stair-climber",
@@ -19887,7 +22651,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-alternating-row-with-rotation",
@@ -19927,7 +22700,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-cable-chest-press",
@@ -20037,7 +22819,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-cable-hip-extension",
@@ -20071,7 +22862,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip extension"
+      "movementPattern": "Hip extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-cable-lat-pulldown",
@@ -20162,7 +22962,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-cable-leg-curl",
@@ -20197,7 +23006,16 @@
           ]
         }
       ],
-      "movementPattern": "Knee flexion"
+      "movementPattern": "Knee flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-cable-rotation",
@@ -20251,7 +23069,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk rotation"
+      "movementPattern": "Trunk rotation",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-cable-shoulder-press",
@@ -20303,7 +23130,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-calf-raise-machine",
@@ -20333,7 +23169,16 @@
           ]
         }
       ],
-      "movementPattern": "Plantar flexion"
+      "movementPattern": "Plantar flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-elliptical",
@@ -20370,7 +23215,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-indoor-cycling",
@@ -20413,7 +23267,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-one-arm-biceps-curl",
@@ -20450,7 +23313,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-one-arm-cable-overhead-triceps-extension",
@@ -20484,7 +23356,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-one-arm-cable-shoulder-press",
@@ -20520,7 +23401,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-one-arm-one-leg-biceps-curl",
@@ -20558,7 +23448,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-one-arm-one-leg-overhead-triceps-extension",
@@ -20593,7 +23492,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-one-arm-one-leg-triceps-extension",
@@ -20627,7 +23535,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-rope-pull",
@@ -20660,7 +23577,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-single-arm-cable-lat-pulldown",
@@ -20699,7 +23625,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-two-arm-biceps-curl",
@@ -20734,7 +23669,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "standing-two-arm-triceps-extension",
@@ -20765,7 +23709,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow extension"
+      "movementPattern": "Elbow extension",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "static-squat-cable-lat-pulldown",
@@ -20802,7 +23755,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stationary-bike",
@@ -20876,7 +23838,16 @@
           ]
         }
       ],
-      "movementPattern": "Cycling"
+      "movementPattern": "Cycling",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "step-up-with-one-arm-curl",
@@ -20918,7 +23889,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "step-up-with-one-arm-press",
@@ -20961,7 +23941,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "stiff-leg-deadlift",
@@ -21016,7 +24005,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "straight-arm-pulldown",
@@ -21109,7 +24107,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical pull"
+      "movementPattern": "Vertical pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "sumo-deadlift",
@@ -21166,7 +24173,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-adductor-stretch",
@@ -21197,7 +24213,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-bent-knee-calf-stretch",
@@ -21228,7 +24253,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-calf-stretch",
@@ -21260,7 +24294,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-chest-stretch",
@@ -21293,7 +24336,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-figure-four-stretch",
@@ -21327,7 +24379,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-hamstring-stretch",
@@ -21358,7 +24419,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-hip-flexor-stretch",
@@ -21391,7 +24461,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-knee-raise",
@@ -21449,7 +24528,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip flexion"
+      "movementPattern": "Hip flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-lat-stretch",
@@ -21481,7 +24569,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-oblique-knee-raise",
@@ -21525,7 +24622,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-standing-quad-stretch",
@@ -21556,7 +24662,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-straight-leg-raise",
@@ -21613,7 +24728,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip flexion"
+      "movementPattern": "Hip flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "supported-thoracic-rotation",
@@ -21647,7 +24771,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "suspension-trainer-chest-press",
@@ -21681,7 +24814,16 @@
             "compatible suspension trainer on approved anchor"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "suspension-trainer-face-pull",
@@ -21716,7 +24858,16 @@
             "compatible suspension trainer on approved anchor"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "suspension-trainer-fallout",
@@ -21750,7 +24901,16 @@
             "compatible suspension trainer on approved anchor"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "suspension-trainer-reverse-lunge",
@@ -21787,7 +24947,16 @@
             "compatible suspension trainer on approved anchor"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "suspension-trainer-row",
@@ -21825,7 +24994,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal pull"
+      "movementPattern": "Horizontal pull",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "suspension-trainer-squat",
@@ -21862,7 +25040,16 @@
             "compatible suspension trainer on approved anchor"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "tire-flip",
@@ -21900,7 +25087,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip hinge"
+      "movementPattern": "Hip hinge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "trap-bar-carry",
@@ -21939,7 +25135,16 @@
           ]
         }
       ],
-      "movementPattern": "Loaded carry"
+      "movementPattern": "Loaded carry",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "trap-bar-deadlift",
@@ -21978,7 +25183,16 @@
           ]
         }
       ],
-      "movementPattern": "Hip hinge"
+      "movementPattern": "Hip hinge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "trap-bar-romanian-deadlift",
@@ -22015,7 +25229,16 @@
             "weight plates"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "trap-bar-shrug",
@@ -22048,7 +25271,16 @@
             "weight plates"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "treadmill-run",
@@ -22188,7 +25420,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "treadmill-walk",
@@ -22327,7 +25568,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "turkish-get-up",
@@ -22365,7 +25615,16 @@
             "compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "two-arm-cable-preacher-curl",
@@ -22400,7 +25659,16 @@
           ]
         }
       ],
-      "movementPattern": "Elbow flexion"
+      "movementPattern": "Elbow flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "two-arm-cable-step-up",
@@ -22440,7 +25708,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "two-arm-side-step-up",
@@ -22480,7 +25757,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "two-person-cable-wood-chop",
@@ -22514,7 +25800,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk rotation"
+      "movementPattern": "Trunk rotation",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "underhand-barbell-row",
@@ -22569,7 +25864,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "unsupported-cable-chest-press",
@@ -22604,7 +25908,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "unsupported-one-arm-press",
@@ -22641,7 +25954,16 @@
           ]
         }
       ],
-      "movementPattern": "Horizontal push"
+      "movementPattern": "Horizontal push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "unsupported-shoulder-press",
@@ -22676,7 +25998,16 @@
           ]
         }
       ],
-      "movementPattern": "Vertical push"
+      "movementPattern": "Vertical push",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "upper-body-ergometer",
@@ -22717,7 +26048,16 @@
           ]
         }
       ],
-      "movementPattern": "Arm cycling"
+      "movementPattern": "Arm cycling",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "upright-row",
@@ -22777,7 +26117,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "v-squat",
@@ -22817,7 +26166,16 @@
           ]
         }
       ],
-      "movementPattern": "Squat or lunge"
+      "movementPattern": "Squat or lunge",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "vertical-climb",
@@ -22863,7 +26221,16 @@
           ]
         }
       ],
-      "movementPattern": "Locomotion"
+      "movementPattern": "Locomotion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "vertical-crunch",
@@ -22904,7 +26271,16 @@
           ]
         }
       ],
-      "movementPattern": "Trunk flexion"
+      "movementPattern": "Trunk flexion",
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "wide-grip-cable-row",
@@ -22941,7 +26317,16 @@
             "matching cable handle or bar"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "wide-grip-lat-pulldown",
@@ -22979,7 +26364,16 @@
             "matching handle or bar"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "zercher-squat",
@@ -23034,7 +26428,16 @@
             "matching bar, plates and rack or bench where required"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     },
     {
       "id": "zottman-curl",
@@ -23083,7 +26486,16 @@
             "existing_library_compatible_setup"
           ]
         }
-      ]
+      ],
+      "formCues": {
+        "setup": [],
+        "startingPosition": [],
+        "concentric": [],
+        "bottom": [],
+        "eccentric": [],
+        "avoid": []
+      },
+      "tempo": {}
     }
   ]
 }
