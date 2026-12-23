@@ -16,6 +16,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AppleSignInButton } from "@/components/AppleSignInButton";
+import type { AppleSignInCredential } from "@/services/authAPI";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { workoutColors as c } from "@/components/workout/palette";
 import { UNREACHABLE_COPY } from "@/constants/backendStatus";
@@ -44,7 +46,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const { signIn, signInWithGoogle, signUp } = useAuth();
+  const { signIn, signInWithGoogle, signInWithApple, signUp } = useAuth();
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [googlePending, setGooglePending] = useState(false);
   const router = useRouter();
@@ -113,6 +115,23 @@ export default function LoginScreen() {
     } finally {
       setGooglePending(false);
       setLoading(false);
+    }
+  };
+
+  const handleProviderBusy = (busy: boolean) => {
+    setLoading(busy);
+    if (busy) setGoogleError(null);
+  };
+
+  const handleAppleCredential = async (credential: AppleSignInCredential) => {
+    setGoogleError(null);
+    try {
+      await signInWithApple(credential);
+      router.replace("/(tabs)");
+    } catch (error: any) {
+      const unreachable = unreachableKind(error);
+      setGoogleError(unreachable ? UNREACHABLE_COPY[unreachable].short
+        : error.response?.data?.error || "Apple sign-in failed. Please try again.");
     }
   };
 
@@ -208,14 +227,15 @@ export default function LoginScreen() {
                 )}
               </Pressable>
 
-              {Platform.OS === "web" && !isRegistering && (
+              {(Platform.OS === "ios" || Platform.OS === "android" || Platform.OS === "web") && (
                 <>
                   <View style={styles.dividerRow}>
                     <View style={styles.dividerLine} />
                     <Text style={styles.dividerText}>or</Text>
                     <View style={styles.dividerLine} />
                   </View>
-                  <GoogleSignInButton disabled={loading} onToken={handleGoogleToken} />
+                  {Platform.OS === "ios" ? <AppleSignInButton disabled={loading} onCredential={handleAppleCredential} onBusyChange={handleProviderBusy} /> : null}
+                  <GoogleSignInButton disabled={loading} onToken={handleGoogleToken} onBusyChange={handleProviderBusy} />
                   {googlePending ? (
                     <Text style={styles.statusText}>Signing you in. The server may take a few minutes to wake up.</Text>
                   ) : null}
@@ -264,6 +284,15 @@ export default function LoginScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close sign in"
+        disabled={loading}
+        onPress={() => router.canGoBack() ? router.back() : router.replace("/workout")}
+        style={({ pressed }) => [styles.closeButton, { top: insets.top + 8 }, (pressed || loading) && styles.dimmed]}
+      >
+        <Text style={styles.closeIcon}>×</Text>
+      </Pressable>
     </View>
   );
 }
@@ -272,6 +301,17 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.canvas },
   background: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   keyboardArea: { flex: 1 },
+  closeButton: {
+    position: "absolute",
+    right: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: c.paper,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  closeIcon: { color: c.forest, fontSize: 30, lineHeight: 34 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: "center",
