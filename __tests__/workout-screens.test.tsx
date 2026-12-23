@@ -39,7 +39,6 @@ jest.mock("@/contexts/WorkoutContext", () => ({
 }));
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "sam" } }) }));
 
-jest.mock("@/services/watchService", () => ({ WatchService: { syncWorkout: jest.fn() } }));
 jest.mock("@/components/MapModal", () => () => null);
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
 jest.mock("expo-linear-gradient", () => ({ LinearGradient: jest.requireActual("react-native").View }));
