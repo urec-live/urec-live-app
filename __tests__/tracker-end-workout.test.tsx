@@ -30,9 +30,6 @@ jest.mock("@/services/machineAPI", () => ({
   machineAPI: { checkOut: (...args: unknown[]) => mockMachineCheckOut(...args) },
 }));
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
-jest.mock("@/services/watchService", () => ({
-  WatchService: { syncWorkout: jest.fn(), subscribeToWatch: () => () => {} },
-}));
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
