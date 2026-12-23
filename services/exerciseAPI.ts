@@ -1,4 +1,5 @@
 import api from "./authAPI";
+import type { ExerciseCatalogMetadata } from "./exerciseCatalogTypes";
 export type LoggingMode =
   | "WEIGHT_REPS"
   | "REPS"
@@ -15,6 +16,7 @@ export interface Exercise {
   instructions: string | null;
   gifUrl: string | null;
   custom: boolean;
+  catalog?: ExerciseCatalogMetadata | null;
 }
 export type ExerciseInput = Pick<
   Exercise,

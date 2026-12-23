@@ -20,9 +20,8 @@ interface Muscle {
   regionsOrHeads: string[];
 }
 
-export type FormCuePhase = "setup" | "startingPosition" | "concentric" | "bottom" | "eccentric" | "avoid";
-export type FormCues = Record<FormCuePhase, string[]>;
-export type FormCueTempo = Partial<Record<FormCuePhase, number>>;
+export type { FormCuePhase, FormCues, FormCueTempo } from "@/services/exerciseCatalogTypes";
+import type { FormCues, FormCueTempo } from "@/services/exerciseCatalogTypes";
 
 interface CatalogExercise {
   id: string;

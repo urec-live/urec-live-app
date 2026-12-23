@@ -6,6 +6,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Link, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { exerciseMediaUrl } from "@/utils/exerciseMedia";
+import type { ExerciseCatalogMetadata } from "@/services/exerciseCatalogTypes";
 import { exerciseAPI } from "@/services/exerciseAPI";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { useGym } from "@/contexts/GymContext";
@@ -48,7 +49,7 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
   const guest = useGuestData();
   const exerciseId = Number(id);
   const validId = Number.isSafeInteger(exerciseId) && exerciseId > 0;
-  const detail = useCachedResource(validId ? (user ? cacheKeys.exerciseDetail(user.username, exerciseId) : `public-exercise:${exerciseId}`) : null, async () => {
+  const detail = useCachedResource(validId ? (user ? `${cacheKeys.exerciseDetail(user.username, exerciseId)}:catalog-v2:gym:${gym?.id ?? "public"}` : `public-exercise:catalog-v2:${exerciseId}`) : null, async () => {
     const exercise = await exerciseAPI.get(exerciseId);
     if (!user && exercise.custom) throw new Error("Exercise is private");
     return exercise;
@@ -61,6 +62,10 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
   const exercise = useMemo(() => preview
     ? { ...preview, id: 0, instructions: null, gifUrl: null }
     : detail.data, [detail.data, preview]);
+  const catalog: ExerciseCatalogMetadata | undefined | null = preview && previewCatalog
+    ? { ...preview, id: preview.id, muscleDefinitions: previewCatalog.muscleDefinitions }
+    : detail.data?.catalog;
+  const hasFormCues = catalog?.formCues && (Object.values(catalog.formCues).some(cues => cues.length > 0) || Object.keys(catalog.tempo ?? {}).length > 0);
   const catalogEquipment = previewCatalog?.equipment;
   const mediaUrl = exerciseMediaUrl(exercise?.gifUrl);
   const [activeTab, setActiveTab] = useState<(typeof tabs)[number]["name"]>("Progress over time");
@@ -89,7 +94,7 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
         </Pressable>
         {exercise && <>
           <View style={s.headerCopy}>
-            <Text accessibilityRole="header" style={s.title}>{exercise.name}</Text>
+            <Text accessibilityRole="header" style={s.title}>{catalog?.name || exercise.name}</Text>
             <Text style={s.metadata}>{pretty(exercise.trainingType)} · {exercise.muscleGroup} · {pretty(exercise.equipmentType)}{exercise.custom ? " · Your exercise" : ""}</Text>
           </View>
           {!preview && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/settings/plan", params: { addExerciseId: String(exercise.id) } })} style={s.addToPlan}>
@@ -107,7 +112,7 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
           username={preview ? undefined : user?.username}
           genericEquipmentName={exercise.equipmentType === "NONE" ? "No equipment" : pretty(exercise.equipmentType)}
           hasGym={!preview && !!gym}
-          aliases={preview?.aliases}
+          aliases={catalog ? [catalog.name, ...(catalog.aliases ?? [])] : undefined}
           previewEquipment={catalogEquipment && preview?.equipment.map(({ equipmentKey }) => ({ name: catalogEquipment[equipmentKey].name, machineId: `urec-preview-${equipmentKey}` }))}
         />
 
@@ -116,11 +121,11 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
             <View style={{ flex: 1 }}><Text style={s.coachTitle}>Movement guide</Text><Text style={s.coachCaption}>Form cues & muscle focus</Text></View><MaterialCommunityIcons name={guideOpen ? "minus" : "plus"} size={23} color={c.green} />
           </Pressable>
           {guideOpen && <>
-            {preview?.formCues && <CatalogFormCueTabs cues={preview.formCues} tempo={preview.tempo} />}
-            {preview ? <CatalogMuscleDetails exercise={preview} /> : <View style={s.muscleFocus}><Text style={s.coachCaption}>Primary focus</Text><Text style={s.focusValue}>{exercise.muscleGroup}</Text><Text style={s.coachCaption}>Supporting muscles</Text><Text style={s.body}>{exercise.secondaryMuscles?.length ? exercise.secondaryMuscles.join(", ") : "Not listed in this catalog"}</Text></View>}
+            {hasFormCues && catalog?.formCues && <CatalogFormCueTabs cues={catalog.formCues} tempo={catalog.tempo} />}
+            {catalog ? <CatalogMuscleDetails exercise={catalog} /> : <View style={s.muscleFocus}><Text style={s.coachCaption}>Primary focus</Text><Text style={s.focusValue}>{exercise.muscleGroup}</Text><Text style={s.coachCaption}>Supporting muscles</Text><Text style={s.body}>{exercise.secondaryMuscles?.length ? exercise.secondaryMuscles.join(", ") : "Not listed in this catalog"}</Text></View>}
             {mediaUrl && <View style={s.media}>{failedMedia !== mediaUrl ? <><Image source={{ uri: mediaUrl }} style={s.demo} contentFit="contain" autoplay={!mediaPaused} onError={() => setFailedMedia(mediaUrl)} accessibilityLabel={`${exercise.name} demonstration`} /><Pressable accessibilityRole="button" accessibilityLabel={mediaPaused ? "Play demonstration" : "Pause demonstration"} style={s.pause} onPress={() => setMediaPaused(!mediaPaused)}><MaterialCommunityIcons name={mediaPaused ? "play" : "pause"} size={23} color={c.green} /></Pressable></> : <Pressable onPress={() => setFailedMedia(null)}><Text style={s.link}>Retry demonstration</Text></Pressable>}</View>}
             {!preview && !mediaUrl && <Text style={s.coachCaption}>No demonstration available yet.</Text>}
-            {steps.length ? steps.map((step, index) => <View key={index} style={s.step}><View style={s.stepMarker}><Text style={s.stepNumber}>{index + 1}</Text></View><Text style={[s.body, { flex: 1 }]}>{step}</Text></View>) : !preview && <Text style={s.muted}>Instructions aren’t available for this exercise yet.</Text>}
+            {steps.length ? steps.map((step, index) => <View key={index} style={s.step}><View style={s.stepMarker}><Text style={s.stepNumber}>{index + 1}</Text></View><Text style={[s.body, { flex: 1 }]}>{step}</Text></View>) : !catalog && <Text style={s.muted}>Instructions aren’t available for this exercise yet.</Text>}
           </>}
         </View>
 
@@ -259,7 +264,7 @@ function CatalogFormCueTabs({ cues, tempo }: { cues: FormCues; tempo?: FormCueTe
           <Text style={s.tempoLabel}>Tempo</Text>
           <Text style={s.tempoValue}>{seconds} {seconds === 1 ? "second" : "seconds"}</Text>
         </View>}
-        {cues[phase].map(cue => (
+        {(cues[phase] ?? []).map(cue => (
           <View key={cue} style={s.formCueBullet}>
             <Text accessible={false} importantForAccessibility="no" style={s.body}>•</Text>
             <Text style={s.formCueBulletText}>{cue}</Text>
@@ -277,36 +282,36 @@ const muscleSections = [
   ["stretchTargets", "Stretch targets"],
 ] as const;
 
-function CatalogMuscleDetails({ exercise }: { exercise: PreviewExercise }) {
-  const [selectedMuscle, setSelectedMuscle] = useState<{ name: string; description: string } | null>(null);
+function CatalogMuscleDetails({ exercise }: { exercise: ExerciseCatalogMetadata }) {
+  const [selectedMuscle, setSelectedMuscle] = useState<{ name: string; description: string; useCase: string } | null>(null);
   const closeMuscleInfo = () => setSelectedMuscle(null);
-  if (!previewCatalog) return null;
-  const { muscleDefinitions } = previewCatalog;
+  const muscleDefinitions = exercise.muscleDefinitions ?? {};
   return <View style={s.muscleFocus}>
     {muscleSections.map(([role, label]) => {
-      const ids = exercise.muscles[role];
+      const ids = exercise.muscles?.[role];
       if (!ids?.length) return null;
       return <View key={role}>
         <Text style={s.coachCaption}>{label}</Text>
         {ids.map(id => {
-          const { muscle, regionsOrHeads, description } = muscleDefinitions[id];
+          const { muscle = id, regionsOrHeads = [], description = "", useCase = "" } = muscleDefinitions[id] ?? {};
           const name = regionsOrHeads.length ? `${muscle} (${regionsOrHeads.join(", ")})` : muscle;
           return <Pressable
             key={id}
             accessibilityRole="button"
-            accessibilityLabel={`About ${name}`}
-            onPress={() => setSelectedMuscle({ name, description })}
+            accessibilityLabel={description || useCase ? `About ${name}` : name}
+            disabled={!description && !useCase}
+            onPress={() => setSelectedMuscle({ name, description, useCase })}
             style={s.muscleRow}
           >
             <Text style={s.body}>
               {name}{"\u00a0\u00a0"}
-              <MaterialCommunityIcons name="information-outline" size={18} color={c.green} />
+              {!!(description || useCase) && <MaterialCommunityIcons name="information-outline" size={18} color={c.green} />}
             </Text>
           </Pressable>;
         })}
       </View>;
     })}
-    {!!exercise.aliases.length && <View>
+    {!!exercise.aliases?.length && <View>
       <Text style={s.coachCaption}>Also called</Text>
       <Text style={s.body}>{exercise.aliases.join(", ")}</Text>
     </View>}
@@ -331,7 +336,11 @@ function CatalogMuscleDetails({ exercise }: { exercise: PreviewExercise }) {
             </Pressable>
           </View>
           <ScrollView bounces={false}>
-            <Text style={s.body}>{selectedMuscle.description}</Text>
+            {!!selectedMuscle.description && <Text style={s.body}>{selectedMuscle.description}</Text>}
+            {!!selectedMuscle.useCase && <View>
+              <Text style={s.coachCaption}>Everyday use</Text>
+              <Text style={s.body}>{selectedMuscle.useCase}</Text>
+            </View>}
           </ScrollView>
         </View>
       </View>

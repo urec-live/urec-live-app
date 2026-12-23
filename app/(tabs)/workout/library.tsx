@@ -83,6 +83,17 @@ const metricLabels = {
   DURATION: "Time",
   DISTANCE_DURATION: "Distance & time",
 };
+function matchesLibrarySearch(exercise: Pick<Exercise, "name" | "catalog">, search: string) {
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const query = normalize(search);
+  return [exercise.name, exercise.catalog?.name ?? "", ...(exercise.catalog?.aliases ?? [])]
+    .some(term => normalize(term).includes(query));
+}
+
+function exerciseDisplayName(exercise: Pick<Exercise, "name" | "catalog">) {
+  return exercise.catalog?.name || exercise.name;
+}
+
 function exerciseAppearance(exercise: Pick<Exercise, "trainingType" | "equipmentType">): {
   icon: IconName;
   background: string;
@@ -150,7 +161,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
   const previewItems = useMemo(() => filterPreviewExercises(search, muscleGroup, equipmentType, trainingType), [search, muscleGroup, equipmentType, trainingType]);
   const items = preview ? previewItems : signedIn ? memberItems : (guestCatalog.data ?? []).filter(exercise =>
     isSelectableExercise(exercise) &&
-    exercise.name.toLowerCase().includes(search.trim().toLowerCase()) &&
+    matchesLibrarySearch(exercise, search) &&
     (!muscleGroup || exercise.muscleGroup.toLowerCase() === muscleGroup.toLowerCase() ||
       (muscleGroup === "Core" && exercise.muscleGroup === "Abs") ||
       (muscleGroup === "Quads" && exercise.muscleGroup === "Legs")) &&
@@ -554,7 +565,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                 return (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${item.name}, ${item.muscleGroup}, ${metricLabels[item.loggingMode]}`}
+                    accessibilityLabel={`${exerciseDisplayName(item)}, ${item.muscleGroup}, ${metricLabels[item.loggingMode]}`}
                     onPress={() =>
                       router.push({
                         pathname: "/exercise/[id]",
@@ -582,7 +593,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                     <View style={styles.exerciseInfo}>
                       <View style={styles.exerciseTitleRow}>
                         <Text style={styles.exerciseName} numberOfLines={2}>
-                          {item.name}
+                          {exerciseDisplayName(item)}
                         </Text>
                         {item.custom && (
                           <MaterialCommunityIcons
