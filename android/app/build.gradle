@@ -191,6 +191,4 @@ dependencies {
         implementation jscFlavor
     }
 
-    // Wear app integration
-    wearApp project(':wear')
 }

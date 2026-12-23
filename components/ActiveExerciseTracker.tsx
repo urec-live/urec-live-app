@@ -4,7 +4,6 @@ import { useHelpRequest } from "@/contexts/HelpRequestContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { machineAPI } from "@/services/machineAPI";
 import { patchCachedMachine } from "@/services/resourceCache";
-import { WatchService } from "@/services/watchService";
 import { confirmAsync } from "@/utils/confirm";
 import { toHelpRequestError } from "@/utils/helpRequestErrors";
 import { emptySessionPrompt, sessionWillBeSaved } from "@/utils/workoutSession";
@@ -51,36 +50,6 @@ export default function ActiveExerciseTracker() {
     return () => clearInterval(interval);
   }, [exerciseStartTime, restStartTime]);
 
-  // --- Logic: Watch Synchronization ---
-  useEffect(() => {
-    if (!currentSession?.machineCode) return;
-    const unsubscribeWatch = WatchService.subscribeToWatch(
-      (reps, weight) => {
-        // Restored: Logic to handle incoming sets from Watch
-        setSetRows(prev => {
-          const last = prev[prev.length - 1];
-          if (last && last.reps === "" && last.weightLbs === "") {
-            const newPrev = [...prev];
-            newPrev[newPrev.length - 1] = { reps: reps.toString(), weightLbs: weight.toString() };
-            return newPrev;
-          }
-          return [...prev, { reps: reps.toString(), weightLbs: weight.toString() }];
-        });
-        setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
-      },
-      (msg) => {
-        if (msg.status === 'END') {
-          doEnd();
-        } else if (msg.status === 'PAUSE') {
-          startRest(msg.restStartTime);
-        } else if (msg.status === 'START') {
-          endRest();
-        }
-      }
-    );
-    return () => unsubscribeWatch();
-  }, [currentSession, startRest, endRest]);
-
   // --- Logic: Set Management ---
   const updateRow = (index: number, field: keyof SetRow, value: string) => {
     setSetRows(prev => prev.map((row, i) => i === index ? { ...row, [field]: value } : row));
@@ -103,11 +72,6 @@ export default function ActiveExerciseTracker() {
 
   const doEnd = async () => {
     if (!currentSession) return;
-
-    // Notify Watch
-    WatchService.syncWorkout(currentSession.exerciseName, currentSession.machineCode || "", "END", {
-      exerciseStartTime: exerciseStartTime || Date.now(),
-    });
 
     const setDetails = loggedSets();
 
@@ -149,16 +113,8 @@ export default function ActiveExerciseTracker() {
     const now = Date.now();
     if (!restStartTime) {
       startRest(now);
-      WatchService.syncWorkout(currentSession.exerciseName, currentSession.machineCode || "", "PAUSE", {
-        exerciseStartTime: exerciseStartTime!,
-        restStartTime: now,
-      });
     } else {
       endRest();
-      WatchService.syncWorkout(currentSession.exerciseName, currentSession.machineCode || "", "START", {
-        exerciseStartTime: exerciseStartTime!,
-        restStartTime: 0,
-      });
     }
   };
 

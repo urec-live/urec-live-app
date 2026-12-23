@@ -4,7 +4,6 @@ import { useCachedResource } from "@/hooks/useCachedResource";
 import { cacheKeys, fetchFloorPlans, fetchHistory, STALE_MS } from "@/services/cachedResources";
 import { machineAPI, MachineDto } from "@/services/machineAPI";
 import { patchCachedMachine } from "@/services/resourceCache";
-import { WatchService } from "@/services/watchService";
 import { confirmAsync } from "@/utils/confirm";
 import { emptySessionPrompt, sessionWillBeSaved } from "@/utils/workoutSession";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -118,7 +117,6 @@ export default function EquipmentAvailability() {
   // Direct start — bypasses modal (testing convenience)
   const handleStartDirect = async (code: string) => {
     await handleCheckIn(code);
-    WatchService.syncWorkout(name, code, 'START');
     setIsResting(false);
     setCurrentReps("");
     setCurrentWeight("");
@@ -128,7 +126,6 @@ export default function EquipmentAvailability() {
     if (!currentSession) return;
     const newRestState = !isResting;
     setIsResting(newRestState);
-    WatchService.syncWorkout(name, currentSession.machineCode || "", newRestState ? 'PAUSE' : 'START');
   };
 
 
@@ -159,7 +156,6 @@ export default function EquipmentAvailability() {
     ) {
       return;
     }
-    WatchService.syncWorkout(name, pendingStopCode, 'END');
     
     // setWorkoutDetailsVisible(false);
     await handleCheckOut(pendingStopCode, setDetails ? { setDetails } : undefined);
