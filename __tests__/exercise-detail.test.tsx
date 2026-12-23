@@ -1,3 +1,4 @@
+import type { ExerciseCatalogMetadata } from "@/services/exerciseCatalogTypes";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import ExerciseDetail from "@/app/exercise/[id]";
@@ -14,6 +15,7 @@ const mockHistory = [
   { id: 1, exerciseId: 7, exerciseName: "Bench Press", startedAt: "2026-11-09T12:00:00Z", endedAt: "2026-11-09T12:02:00Z", durationSeconds: 120, machineName: null, setDetails: [{ setNumber: 1, weightLbs: 100, reps: 10 }] },
   { id: 2, exerciseId: 8, exerciseName: "Other exercise", startedAt: "2026-11-09T12:00:00Z", endedAt: "2026-11-09T12:02:00Z", durationSeconds: 120, setDetails: [{ setNumber: 1, weightLbs: 500, reps: 10 }] },
 ];
+const mockCatalog = jest.fn<ExerciseCatalogMetadata | null, []>(() => null);
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "7" }), useRouter: () => ({ canGoBack: () => true, back: jest.fn(), push: mockPush }),
   useFocusEffect: jest.fn(), Link: jest.requireActual("react-native").Text,
@@ -31,7 +33,7 @@ jest.mock("@/hooks/useCachedResource", () => ({ useCachedResource: (key: string 
       { id: 65, name: "Smith Machine" },
     ]
     : key.endsWith(":plan-catalog") ? mockVariations()
-    : key.includes("exercise-history") ? mockHistory : { id: 7, name: mockExerciseName(), muscleGroup: "Chest", equipmentType: "BARBELL", trainingType: "STRENGTH", loggingMode: "WEIGHT_REPS", instructions: "Set your feet. Press with control.", secondaryMuscles: ["Triceps"] },
+    : key.includes("exercise-history") ? mockHistory : { id: 7, catalog: mockCatalog(), name: mockExerciseName(), muscleGroup: "Chest", equipmentType: "BARBELL", trainingType: "STRENGTH", loggingMode: "WEIGHT_REPS", instructions: "Set your feet. Press with control.", secondaryMuscles: ["Triceps"] },
   loading: false, error: null, revalidate: jest.fn(),
 }) }));
 jest.mock("@/components/exercise/ExerciseProgressChart", () => () => null);
@@ -147,4 +149,47 @@ it("opens the plan editor with the selected exercise", () => {
   expect(mockPush).toHaveBeenLastCalledWith({
     pathname: "/settings/plan", params: { addExerciseId: "7" },
   });
+});
+
+function apiCatalog(): ExerciseCatalogMetadata {
+  return {
+    id: "lat-pulldown", name: "Lat Pulldown", aliases: ["Lat Pull-Down"], muscleGroups: ["Back"],
+    muscles: { primary: ["lat"] },
+    muscleDefinitions: { lat: { muscle: "Latissimus dorsi", regionsOrHeads: [], description: "Draws the upper arm toward the body.", useCase: "Pulling a heavy door closed." } },
+    formCues: { setup: ["Secure your thighs under the pads."], startingPosition: [], concentric: ["Drive your elbows down."], bottom: [], eccentric: [], avoid: [] },
+    tempo: { startingPosition: 1, concentric: 2, bottom: 3, eccentric: 4 },
+  };
+}
+
+it("renders API catalog cues, tempo and muscle information with local preview disabled", () => {
+  expect(process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW).not.toBe("1");
+  mockCatalog.mockReturnValue(apiCatalog());
+  render(<ExerciseDetail />);
+  fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
+  expect(screen.getByText("Secure your thighs under the pads.")).toBeTruthy();
+  fireEvent.press(screen.getByRole("tab", { name: "Concentric" }));
+  expect(screen.getByText("Drive your elbows down.")).toBeTruthy();
+  expect(screen.getByText("2 seconds")).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: "About Latissimus dorsi" }));
+  expect(screen.getByText("Draws the upper arm toward the body.")).toBeTruthy();
+  expect(screen.getByText("Pulling a heavy door closed.")).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: "Close muscle info" }));
+  expect(screen.queryByText("Pulling a heavy door closed.")).toBeNull();
+  mockCatalog.mockReturnValue(null);
+});
+
+it("keeps missing API guidance empty instead of rendering empty form tabs", () => {
+  const catalog = apiCatalog();
+  catalog.formCues = { setup: [], startingPosition: [], concentric: [], bottom: [], eccentric: [], avoid: [] };
+  catalog.tempo = {};
+  catalog.muscleDefinitions.lat.description = "";
+  catalog.muscleDefinitions.lat.useCase = "";
+  mockCatalog.mockReturnValue(catalog);
+  render(<ExerciseDetail />);
+  fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
+  expect(screen.queryByText("Form cues")).toBeNull();
+  expect(screen.queryByText("Tempo")).toBeNull();
+  expect(screen.queryByRole("button", { name: "About Latissimus dorsi" })).toBeNull();
+  expect(screen.getByText("Latissimus dorsi")).toBeTruthy();
+  mockCatalog.mockReturnValue(null);
 });

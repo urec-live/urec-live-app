@@ -1,0 +1,119 @@
+import React from "react";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import type WorkoutLibraryType from "@/app/(tabs)/workout/library";
+import type MachineDetailsType from "@/app/machine/[id]";
+import type ExerciseDetailType from "@/app/exercise/[id]";
+
+const mockList = jest.fn();
+const mockPush = jest.fn();
+const mockParams = jest.fn((): { id?: string } => ({}));
+
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: mockPush }),
+  useLocalSearchParams: () => mockParams(),
+  useFocusEffect: () => undefined,
+}));
+jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
+jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "sam" } }) }));
+jest.mock("@/contexts/GymContext", () => ({ useGym: () => ({ gym: null }) }));
+jest.mock("@/contexts/WorkoutContext", () => ({ useWorkout: () => ({ currentSession: null }) }));
+jest.mock("@/services/guestWorkouts", () => ({ useGuestCatalog: () => ({}), useGuestData: () => ({ sessions: [] }) }));
+jest.mock("@/services/exerciseAPI", () => ({ exerciseAPI: { list: mockList } }));
+jest.mock("@/hooks/useCachedResource", () => ({ useCachedResource: () => ({ revalidate: jest.fn() }) }));
+jest.mock("@/components/exercise/ExerciseProgressChart", () => () => null);
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"));
+jest.mock("expo-image", () => ({ Image: jest.requireActual("react-native").View }));
+
+it("finds the same catalog exercise by name and alias and displays linked detail data", () => {
+  const previous = process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW;
+  process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW = "1";
+  try {
+    const { default: WorkoutLibrary } = jest.requireActual<{ default: typeof WorkoutLibraryType }>("@/app/(tabs)/workout/library");
+    const { default: ExerciseDetail } = jest.requireActual<{ default: typeof ExerciseDetailType }>("@/app/exercise/[id]");
+    const library = render(<WorkoutLibrary />);
+    expect(screen.getByText("Local catalog preview · 381 exercises")).toBeTruthy();
+
+    const search = screen.getByLabelText("Search exercises");
+    fireEvent.changeText(search, "Cable Triceps Pushdown");
+    expect(screen.getByText("Cable Triceps Pushdown")).toBeTruthy();
+    fireEvent.changeText(search, "cable pressdown");
+    fireEvent.press(screen.getByText("Cable Triceps Pushdown"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/exercise/[id]",
+      params: { id: "urec-preview-cable-triceps-pushdown" },
+    });
+    expect(mockList).not.toHaveBeenCalled();
+
+    library.unmount();
+    mockParams.mockReturnValue({ id: "urec-preview-cable-triceps-pushdown" });
+    const detail = render(<ExerciseDetail />);
+    expect(screen.getByLabelText("Equipment demos")).toBeTruthy();
+    expect(screen.getAllByText("GIF placeholder").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Movement guide", expanded: true })).toBeTruthy();
+    expect(screen.getByText(/Triceps brachii.*medial head/)).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: /^About Triceps brachii/ }));
+    expect(screen.getByRole("header", { name: "Triceps brachii (long head, lateral head, medial head)" })).toBeTruthy();
+    expect(screen.getByText(/straighten the elbow/)).toBeTruthy();
+    expect(screen.queryByText("When you use it")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Close muscle info" }));
+    expect(screen.queryByText(/straighten the elbow/)).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: /^About Triceps brachii/ }));
+    fireEvent.press(screen.getByTestId("muscle-info-backdrop", { includeHiddenElements: true }));
+    expect(screen.queryByText(/straighten the elbow/)).toBeNull();
+    expect(screen.getAllByText("Cybex Prestige Cable Column")).toHaveLength(2);
+    expect(screen.getAllByText("Floor 1").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Add to Plan" })).toBeNull();
+
+    fireEvent.press(screen.getByRole("link", { name: "View Cybex Prestige Cable Column, floor 1" }));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/machine/[id]", params: { id: "urec-preview-F1-13" },
+    });
+    fireEvent.press(within(screen.getByLabelText("Equipment demos")).getByRole("link", { name: "Cybex Prestige Cable Column" }));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/machine/[id]", params: { id: "urec-preview-F1-13" },
+    });
+
+    detail.unmount();
+    mockParams.mockReturnValue({ id: "urec-preview-F1-44" });
+    const { default: MachineDetails } = jest.requireActual<{ default: typeof MachineDetailsType }>("@/app/machine/[id]");
+    const machine = render(<MachineDetails />);
+    expect(screen.getByRole("header", { name: "Hammer Strength Leg Extension" })).toBeTruthy();
+    expect(screen.getByText(/^Floor 1/)).toBeTruthy();
+    fireEvent.press(screen.getByRole("link", { name: "View Leg Extension" }));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/exercise/[id]", params: { id: "urec-preview-leg-extension" },
+    });
+
+    machine.unmount();
+    mockParams.mockReturnValue({ id: "urec-preview-barbell-bench-press" });
+    const benchPress = render(<ExerciseDetail />);
+    expect(screen.getByLabelText("Bench Press demonstration").props.autoplay).toBe(true);
+    expect(screen.getByText(/Pectoralis major.*clavicular head/)).toBeTruthy();
+
+    benchPress.unmount();
+    mockParams.mockReturnValue({ id: "urec-preview-absolo-crunch" });
+    const abSolo = render(<ExerciseDetail />);
+    expect(screen.getByRole("tab", { name: "Setup", selected: true })).toBeTruthy();
+    expect(screen.getByText(/Choose a light soft medicine ball/)).toBeTruthy();
+    fireEvent.press(screen.getByRole("tab", { name: "Eccentric", selected: false }));
+    expect(screen.getByText(/Slowly uncurl/)).toBeTruthy();
+    expect(screen.queryByText(/Choose a light soft medicine ball/)).toBeNull();
+    expect(screen.getByText(/Bring the ball back toward your chest/)).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Eccentric", selected: true })).toBeTruthy();
+
+    abSolo.unmount();
+    mockParams.mockReturnValue({ id: "urec-preview-lat-pulldown" });
+    render(<ExerciseDetail />);
+    expect(screen.queryByText("Tempo")).toBeNull();
+    fireEvent.press(screen.getByRole("tab", { name: "Concentric" }));
+    expect(screen.getByText("Tempo")).toBeTruthy();
+    expect(screen.getByText("2 seconds")).toBeTruthy();
+    expect(screen.queryByText("Take 2 seconds to pull the bar down.")).toBeNull();
+    fireEvent.press(screen.getByRole("tab", { name: "Begin" }));
+    expect(screen.getByText("1 second")).toBeTruthy();
+  } finally {
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW;
+    else process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW = previous;
+  }
+});

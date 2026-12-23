@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import WorkoutLibrary from "@/app/(tabs)/workout/library";
 
 const mockList = jest.fn();
@@ -60,3 +60,13 @@ it("shows public exercises while signed out", async () => {
 jest.mock("@/services/guestWorkouts", () => ({
   useGuestCatalog: () => ({ data: mockGuestCatalog, loading: false }),
 }));
+
+it("shows canonical API catalog names and searches aliases while signed out", () => {
+  mockUseAuth.mockReturnValue({ user: null });
+  mockGuestCatalog = [{ id: 9, name: "Original pulldown", muscleGroup: "Back", loggingMode: "WEIGHT_REPS", equipmentType: "CABLE", custom: false,
+    catalog: { name: "Lat Pulldown", aliases: ["Lat Pull-Down"] } }];
+  render(<WorkoutLibrary />);
+  fireEvent.changeText(screen.getByLabelText("Search exercises"), "lat pull down");
+  expect(screen.getByText("Lat Pulldown")).toBeTruthy();
+  expect(screen.queryByText("Original pulldown")).toBeNull();
+});
