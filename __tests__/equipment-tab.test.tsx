@@ -374,6 +374,20 @@ describe("Mapbox indoor map (token set)", () => {
     expect(screen.getAllByText("Level 1").length).toBeGreaterThan(0);
     expect(screen.queryByText("Location not mapped")).toBeNull();
   });
+  it("lists unmapped equipment without adding a map marker", async () => {
+    mockApi.getFloorPlans.mockResolvedValue([
+      floors[0],
+      { ...floors[1], id: 0, name: "Unmapped Equipment" },
+    ]);
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Treadmill");
+    expect(screen.getByText("Location not mapped")).toBeTruthy();
+    expect(screen.getByTestId("indoor-map").props.children).toBe("l1:1:undefined:-1");
+    fireEvent.changeText(screen.getByLabelText(SEARCH), "treadmill");
+    expect(screen.getByText("Treadmill")).toBeTruthy();
+    expect(screen.queryByText("Cable Station")).toBeNull();
+  });
   it("passes search matches and the chosen machine to the map", async () => {
     render(<Equipment />);
     openList();
