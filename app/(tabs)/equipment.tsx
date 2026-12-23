@@ -105,15 +105,22 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     () => peekCached(key)?.updatedAt ?? 0,
     () => 0,
   );
-  // The numbered copies staff placed on the floors (with no floors, the backend's one
-  // "Gym Floor" lists every machine)
+  // The response includes mapped copies and a separate list of unmapped equipment.
   const machines = useMemo(
     () => (floorResource.data ?? []).flatMap((f) => f.equipment),
     [floorResource.data],
   );
-  // Mapbox mode puts machines at the spots staff saved, and the rest on the venue's Fitness floors.
+  // With configured floors, show markers only for equipment with mapped copies.
   const placed = useMemo(
-    () => (indoorMapEnabled ? placeEquipment(machines, floorResource.data ?? []) : []),
+    () => {
+      if (!indoorMapEnabled) return [];
+      const plans = floorResource.data ?? [];
+      const mappedFloors = plans.filter((plan) => plan.id !== 0);
+      const mapMachines = mappedFloors.length
+        ? mappedFloors.flatMap((plan) => plan.equipment)
+        : machines;
+      return placeEquipment(mapMachines, plans);
+    },
     [machines, floorResource.data],
   );
   const floorOf = useMemo(
@@ -199,7 +206,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   ].sort();
   const meta = (r: MapResult) =>
     r.machine
-      ? `${r.floor?.name ?? ""}${r.area ? ` · ${r.area.name}` : ""}${indoorMapEnabled ? (floorName(floorOf.get(r.machine.id)) ?? "") : !isPositioned(r.machine, r.floor) ? " · Location not mapped" : ""}`.replace(
+      ? `${r.floor?.name ?? ""}${r.area ? ` · ${r.area.name}` : ""}${indoorMapEnabled ? (floorName(floorOf.get(r.machine.id)) ?? " · Location not mapped") : !isPositioned(r.machine, r.floor) ? " · Location not mapped" : ""}`.replace(
           /^ · /,
           "",
         )
