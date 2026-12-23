@@ -59,7 +59,8 @@ function loadGoogleIdentityServices() {
 
 interface GoogleSignInButtonProps {
   disabled?: boolean;
-  onToken: (idToken: string) => void;
+  onToken: (idToken: string) => void | Promise<void>;
+  onBusyChange?: (busy: boolean) => void;
 }
 
 export function GoogleSignInButton({ disabled = false, onToken }: GoogleSignInButtonProps) {
