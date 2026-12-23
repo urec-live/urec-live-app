@@ -126,3 +126,42 @@ it.each([
 });
 
 jest.mock("@/services/guestAiAPI", () => ({ guestAiAPI: {}, guestAiError: () => "unavailable" }));
+
+
+jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "member" } }) }));
+jest.mock("@/services/assistantContextAPI", () => ({ assistantContextAPI: {
+  context: jest.fn().mockResolvedValue({ username: "member", plan: { state: "missing", data: null } }),
+  history: jest.fn(),
+} }));
+
+it("refreshes personal facts through the existing state tool and after saved-data changes", async () => {
+  const { assistantContextAPI } = require("@/services/assistantContextAPI");
+  const { assistantContextChanged } = require("@/services/assistantContextEvents");
+  assistantContextAPI.context.mockResolvedValue({ username: "member", plan: { state: "ready", data: { name: "Push split" } } });
+  render(<MattVoice compact session={before} act={actWorkout} />);
+  const hooks = mockConversation.mock.lastCall![0] as {
+    onConnect: () => void; clientTools: { get_session_state: () => Promise<string> };
+  };
+  await act(async () => hooks.onConnect());
+  const first = JSON.parse(await hooks.clientTools.get_session_state());
+  expect(first.personal_context.data.plan.data.name).toBe("Push split");
+  assistantContextAPI.context.mockResolvedValue({ username: "member", plan: { state: "ready", data: { name: "Pull split" } } });
+  await act(async () => assistantContextChanged());
+  expect(mockSendContextualUpdate).toHaveBeenCalledWith(expect.stringContaining("Pull split"));
+  expect(JSON.parse(await hooks.clientTools.get_session_state()).personal_context.data.plan.data.name).toBe("Pull split");
+});
+
+it("discards personal context fetched for a gym that changed while the request was in flight", async () => {
+  const { assistantContextAPI } = require("@/services/assistantContextAPI");
+  const pending: ((data: unknown) => void)[] = [];
+  assistantContextAPI.context.mockImplementation(() => new Promise(resolve => pending.push(resolve)));
+  const view = render(<MattVoice gym={{ id: 1, name: "Old gym" }} session={before} act={actWorkout} />);
+  const hooks = mockConversation.mock.lastCall![0] as { onConnect: () => void };
+  await act(async () => hooks.onConnect());
+  const old = [...pending];
+  assistantContextAPI.context.mockResolvedValue({ username: "member", gym: { state: "ready", data: { id: 2, name: "New gym" } } });
+  await act(async () => view.rerender(<MattVoice gym={{ id: 2, name: "New gym" }} session={before} act={actWorkout} />));
+  await act(async () => old.forEach(resolve => resolve({ username: "member", gym: { data: { name: "Old gym" } } })));
+  expect(mockSendContextualUpdate).toHaveBeenCalledWith(expect.stringContaining("New gym"));
+  expect(mockSendContextualUpdate.mock.calls.some(([text]) => text.includes("Old gym"))).toBe(false);
+});
