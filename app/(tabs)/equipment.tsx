@@ -39,7 +39,7 @@ import { isPositioned, MapResult, searchEquipment } from "@/utils/equipmentMap";
 
 export default function Equipment() {
   const { user } = useAuth();
-  return user ? <EquipmentContent /> : <GuestSignIn title="Equipment" description="Sign in to connect to your gym and view its equipment and floor map." />;
+  return user ? <EquipmentContent /> : <GuestSignIn title="Equipment" cardTitle="Connect to your gym" description="Sign in to connect to your gym and view its equipment and floor map." />;
 }
 
 function EquipmentContent() {

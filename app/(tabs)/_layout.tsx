@@ -50,10 +50,8 @@ export default function TabLayout() {
         name="workout"
         options={{
           title: "Workout",
-          tabBarIcon: ({ color, size, focused }) => (
-            <View style={{ backgroundColor: focused ? "#E7EFE4" : "transparent", borderRadius: 20, width: 46, alignItems: "center" }}>
-              <MaterialCommunityIcons name="dumbbell" size={size} color={color} />
-            </View>
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="dumbbell" size={size} color={color} />
           ),
         }}
       />

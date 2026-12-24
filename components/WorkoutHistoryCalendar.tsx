@@ -42,7 +42,7 @@ export default function WorkoutHistoryCalendar({ history, month, selectedWeek, o
           </Pressable>
         </View>
       </View>
-      <View style={styles.weekdays}>{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(day => <Text key={day} style={styles.weekday}>{day}</Text>)}</View>
+      <View style={styles.weekdays}>{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(day => <View key={day} style={styles.dateCell}><Text style={styles.weekday}>{day}</Text></View>)}</View>
       {monthWeeks(month).map(week => {
         const summary = summarizeWeek(weekHistory(history, week[0]));
         const pastEmptyWeek = week[6] < today && summary.days === 0;
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   todayButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   todayText: { fontSize: 12, fontWeight: "700", color: "#216C50" },
   weekdays: { flexDirection: "row", marginBottom: 8, paddingVertical: 8, paddingHorizontal: 4, backgroundColor: workoutDayHighlight, borderRadius: 10 },
-  weekday: { flex: 1, textAlign: "center", fontSize: 11, fontWeight: "700", color: c.forest },
+  weekday: { textAlign: "center", fontSize: 11, fontWeight: "700", color: c.forest },
   week: { borderRadius: 12, borderWidth: 1, borderColor: "transparent", paddingHorizontal: 3, marginBottom: 7, flexShrink: 1 },
   selectedWeek: { backgroundColor: "#EEF6F0", borderColor: "#B9D5C4" },
   weekBrief: { height: 32, minHeight: 20, flexShrink: 1, paddingHorizontal: 7, flexDirection: "row", alignItems: "center", gap: 4, borderBottomWidth: 1, borderBottomColor: "#E8EDE9" },
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   briefText: { fontSize: 11, color: "#65756C" },
   time: { flex: 1.1, flexDirection: "row", alignItems: "center", gap: 3 },
   dates: { flexDirection: "row", height: 55, minHeight: 32, flexShrink: 1, paddingVertical: 3 },
-  dateCell: { flex: 1, alignItems: "center", justifyContent: "center" },
+  dateCell: { flex: 1, flexBasis: 0, minWidth: 0, alignItems: "center", justifyContent: "center" },
   dateCircle: { width: "100%", maxWidth: 40, height: "100%", maxHeight: 43, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   workoutCircle: { backgroundColor: workoutDayHighlight },
   todayCircle: { backgroundColor: "#216C50" },
