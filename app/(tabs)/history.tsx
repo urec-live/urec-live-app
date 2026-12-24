@@ -138,7 +138,7 @@ export default function HistoryScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.green} colors={[c.green]} />
           }
         >
-          <View style={calendarHeight ? { height: calendarHeight } : undefined}>
+          <View style={[styles.calendarPage, calendarHeight ? { height: calendarHeight } : undefined]}>
             <WorkoutHistoryCalendar
               history={history}
               month={visibleMonth}
@@ -262,6 +262,7 @@ export default function HistoryScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: 20, paddingTop: 18, backgroundColor: c.canvas },
+  calendarPage: { paddingBottom: 16 },
   summary: { paddingTop: 12, paddingBottom: 24, gap: 14 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
   sectionTitle: { fontSize: 24, fontWeight: "800", color: c.forest },

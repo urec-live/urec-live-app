@@ -30,7 +30,7 @@ function formatVolume(lbs: number): string {
 
 export default function League() {
   const { user } = useAuth();
-  return user ? <LeagueContent /> : <GuestSignIn title="League" description="Sign in to join the league and see your standings." />;
+  return user ? <LeagueContent /> : <GuestSignIn title="League" cardTitle="Join the competition" description="Sign in to join the league and see your standings." />;
 }
 
 function LeagueContent() {

@@ -290,13 +290,33 @@ function ChatScreen({ gymName }: { gymName?: string }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={windowTop}
       >
-        {!user && <View style={styles.preview}>
-          <Text style={styles.emptySubtitle}>{usage?.chatRemaining ?? 10} of 10 chat messages left</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push(usage?.mattSecondsRemaining === 0
-            ? "/login" : { pathname: "/workout-session", params: { coach: "matt" } })}>
-            <Text style={styles.previewLink}>{usage?.mattSecondsRemaining === 0 ? "Sign in to keep using Matt" : "Try Matt · up to 10 min"}</Text>
+        {!user && <View style={styles.guestCard}>
+          <View style={styles.guestUsageRow}>
+            <View style={styles.guestUsageLabel}>
+              <MaterialCommunityIcons name="message-text-outline" size={17} color={c.green} />
+              <Text style={styles.guestLabel}>Chat preview</Text>
+            </View>
+            <Text accessibilityLiveRegion="polite" style={styles.guestCount}>
+              {usage?.chatRemaining ?? 10}<Text style={styles.guestCountCaption}> / 10 left</Text>
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={usage?.mattSecondsRemaining === 0 ? "Sign in to keep using Matt" : "Try Matt, up to 10 minutes"}
+            onPress={() => router.push(usage?.mattSecondsRemaining === 0
+              ? "/login" : { pathname: "/workout-session", params: { coach: "matt" } })}
+            style={({ pressed }) => [styles.guestMattButton, pressed && styles.guestMattPressed]}
+          >
+            <View style={styles.guestMattIcon}>
+              <MaterialCommunityIcons name="microphone-outline" size={20} color={c.green} />
+            </View>
+            <View style={styles.guestMattCopy}>
+              <Text style={styles.guestMattTitle}>{usage?.mattSecondsRemaining === 0 ? "Keep talking with Matt" : "Try Matt"}</Text>
+              <Text style={styles.guestMattSubtitle}>{usage?.mattSecondsRemaining === 0 ? "Sign in to continue" : "Your voice workout coach · up to 10 min"}</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={20} color={c.green} />
           </Pressable>
-          {(exhausted || previewError) && <Text accessibilityLiveRegion="polite" style={styles.emptySubtitle}>
+          {(exhausted || previewError) && <Text accessibilityLiveRegion="polite" style={styles.guestNotice}>
             {exhausted ? "You’ve used your 10 preview messages." : previewError}
           </Text>}
         </View>}
@@ -394,6 +414,37 @@ function ChatScreen({ gymName }: { gymName?: string }) {
 }
 
 const styles = StyleSheet.create({
+  guestCard: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 4,
+    padding: 14,
+    gap: 12,
+    backgroundColor: c.paper,
+    borderWidth: 1,
+    borderColor: c.line,
+    borderRadius: 18,
+  },
+  guestUsageRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" },
+  guestUsageLabel: { flexDirection: "row", alignItems: "center", gap: 7 },
+  guestLabel: { fontSize: 13, fontWeight: "600", color: c.muted },
+  guestCount: { fontSize: 15, fontWeight: "800", color: c.forest, fontVariant: ["tabular-nums"] },
+  guestCountCaption: { fontSize: 12, fontWeight: "500", color: c.muted },
+  guestMattButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: c.pale,
+    borderRadius: 12,
+    padding: 12,
+    minHeight: 64,
+  },
+  guestMattPressed: { opacity: 0.7 },
+  guestMattIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.paper, alignItems: "center", justifyContent: "center" },
+  guestMattCopy: { flex: 1, gap: 3 },
+  guestMattTitle: { fontSize: 14, fontWeight: "700", color: c.forest },
+  guestMattSubtitle: { fontSize: 12, lineHeight: 17, color: c.muted },
+  guestNotice: { fontSize: 13, lineHeight: 19, color: c.muted },
   preview: { padding: 16, gap: 8, backgroundColor: c.paper },
   previewLink: { color: c.green, fontWeight: "700", paddingVertical: 10 },
   container: {
