@@ -39,6 +39,7 @@
     },
     "plugins": [
       "expo-router",
+      ["@sentry/react-native/expo", {"organization":"unc-charlotte-n5","project":"urec-live-mobile","url":"https://sentry.io/"}],
       "expo-dev-client",
       "expo-notifications",
       [

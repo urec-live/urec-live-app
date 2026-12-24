@@ -35,6 +35,7 @@
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.1.8",
     "@rnmapbox/maps": "^10.3.19",
+    "@sentry/react-native": "~7.2.0",
     "@stomp/stompjs": "^7.2.1",
     "axios": "^1.6.2",
     "expo": "~54.0.30",

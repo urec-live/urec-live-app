@@ -1,7 +1,8 @@
+import * as Sentry from '@sentry/react-native';
 import { GuestBackupWorker } from "@/components/profile/GuestBackup";
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, usePathname, Link } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { GymProvider, useGym } from '@/contexts/GymContext';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
@@ -101,7 +102,17 @@ function AppViewport() {
   );
 }
 
-export default function RootLayout() {
+const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
+
+if (isNative && !__DEV__) {
+  Sentry.init({
+    dsn: 'https://0020f7630ee2af026f69a0fdd12f3c07@o4512357780291584.ingest.us.sentry.io/4512657492082688',
+    sendDefaultPii: false,
+    tracesSampleRate: 0,
+  });
+}
+
+function RootLayout() {
   const colorScheme = useColorScheme();
 
   return (
@@ -120,3 +131,5 @@ export default function RootLayout() {
     </AuthProvider>
   );
 }
+
+export default isNative && !__DEV__ ? Sentry.wrap(RootLayout) : RootLayout;
