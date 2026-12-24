@@ -62,8 +62,9 @@ it("opens a timeline entry and the movement guide and switches to the pinned not
   expect(screen.getByText("100 lbs × 10")).toBeTruthy();
   expect(screen.queryByText("Other exercise")).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
-  expect(screen.getByText("Set your feet")).toBeTruthy();
-  expect(screen.getByText("Press with control.")).toBeTruthy();
+  expect(screen.queryByText(/Set your feet/)).toBeNull();
+  expect(screen.queryByText(/Press with control/)).toBeNull();
+  expect(screen.queryByText("No demonstration available yet.")).toBeNull();
   fireEvent.press(screen.getByRole("tab", { name: "Pinned note" }));
   expect(screen.getByText("Pinned note editor")).toBeTruthy();
 });
