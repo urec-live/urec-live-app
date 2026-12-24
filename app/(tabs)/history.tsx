@@ -83,7 +83,6 @@ export default function HistoryScreen() {
 
   const list = useRef<ScrollView>(null);
   const [calendarHeight, setCalendarHeight] = useState(0);
-  const [showDetails, setShowDetails] = useState(false);
   const [selection, setSelection] = useState<{ month: string; week: string } | null>(null);
   // Start at the latest logged workout; an empty account opens the current month.
   const latestDate = history.reduce((latest, day) => day.date > latest ? day.date : latest, "") || dateKey(new Date());
@@ -92,7 +91,6 @@ export default function HistoryScreen() {
   const selectedDays = useMemo(() => weekHistory(history, selectedWeek), [history, selectedWeek]);
   const weekly = useMemo(() => summarizeWeek(selectedDays, calorieWeight), [selectedDays, calorieWeight]);
 
-  const pendingScroll = useRef(false);
   const scrollToSummary = () => {
     list.current?.scrollTo({ y: calendarHeight, animated: true });
   };
@@ -134,18 +132,11 @@ export default function HistoryScreen() {
         <ScrollView
           ref={list}
           onLayout={({ nativeEvent }) => setCalendarHeight(nativeEvent.layout.height)}
-          onContentSizeChange={() => {
-            if (!pendingScroll.current || !showDetails || calendarHeight === 0) return;
-            pendingScroll.current = false;
-            scrollToSummary();
-          }}
-          scrollEnabled={showDetails}
           contentInsetAdjustmentBehavior="never"
-          bounces={showDetails}
           showsVerticalScrollIndicator={false}
-          refreshControl={showDetails ? (
+          refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.green} colors={[c.green]} />
-          ) : undefined}
+          }
         >
           <View style={calendarHeight ? { height: calendarHeight } : undefined}>
             <WorkoutHistoryCalendar
@@ -154,11 +145,7 @@ export default function HistoryScreen() {
               selectedWeek={selectedWeek}
               onSelectWeek={week => {
                 setSelection({ month: visibleMonth, week });
-                if (showDetails) scrollToSummary();
-                else {
-                  pendingScroll.current = true;
-                  setShowDetails(true);
-                }
+                scrollToSummary();
               }}
               onChangeMonth={month => setSelection({ month, week: weekStart(month) })}
               onToday={() => {
@@ -167,108 +154,106 @@ export default function HistoryScreen() {
               }}
             />
           </View>
-          {showDetails && (
-            <View style={[styles.summary, { minHeight: calendarHeight }]}>
-              <Text accessibilityRole="header" style={styles.sectionTitle}>Weekly summary</Text>
-              <View style={styles.weekOverview}>
-                <Text style={styles.weekRange}>{weekLabel(selectedWeek)}</Text>
-                <View style={styles.weekStats}>
-                  {[
-                    { label: "Workout days", value: weekly.days },
-                    { label: "Exercises", value: weekly.exercises },
-                    { label: "Sets", value: weekly.sets },
-                  ].map(({ label, value }) => (
-                    <View key={label} style={styles.stat}>
-                      <Text style={styles.statValue}>{value}</Text>
-                      <Text style={styles.statLabel}>{label}</Text>
-                    </View>
-                  ))}
+          <View style={[styles.summary, { minHeight: calendarHeight }]}>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Weekly summary</Text>
+            <View style={styles.weekOverview}>
+              <Text style={styles.weekRange}>{weekLabel(selectedWeek)}</Text>
+              <View style={styles.weekStats}>
+                {[
+                  { label: "Workout days", value: weekly.days },
+                  { label: "Exercises", value: weekly.exercises },
+                  { label: "Sets", value: weekly.sets },
+                ].map(({ label, value }) => (
+                  <View key={label} style={styles.stat}>
+                    <Text style={styles.statValue}>{value}</Text>
+                    <Text style={styles.statLabel}>{label}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.weekDuration}>
+                <MaterialCommunityIcons name="timer-outline" size={18} color={c.lime} />
+                <Text style={styles.durationTotal}>{briefDuration(weekly.seconds)} logged duration</Text>
+              </View>
+            </View>
+
+            {weekly.days > 0 && (
+              <View style={styles.insights}>
+                <View style={styles.insightRow}>
+                  <View style={styles.iconTile}>
+                    <MaterialCommunityIcons name="dumbbell" size={20} color={c.green} />
+                  </View>
+                  <View style={styles.insightCopy}>
+                    <Text style={styles.insightTitle}>{weekly.muscleGroups.length} muscle {weekly.muscleGroups.length === 1 ? "group" : "groups"} worked</Text>
+                    {weekly.muscleGroups.length > 0 && (
+                      <Text style={styles.insightDetail}>{weekly.muscleGroups.join(", ")}</Text>
+                    )}
+                  </View>
                 </View>
-                <View style={styles.weekDuration}>
-                  <MaterialCommunityIcons name="timer-outline" size={18} color={c.lime} />
-                  <Text style={styles.durationTotal}>{briefDuration(weekly.seconds)} logged duration</Text>
+                <View style={[styles.insightRow, styles.insightDivider]}>
+                  <View style={styles.iconTile}>
+                    <MaterialCommunityIcons name="fire" size={20} color={c.green} />
+                  </View>
+                  <View style={styles.insightCopy}>
+                    <Text style={styles.insightTitle}>≈{weekly.estimatedKcal} kcal burned</Text>
+                    <Text style={styles.insightDetail}>
+                      Estimated from moderate training at {calorieWeight.toLocaleString("en-US", { maximumFractionDigits: 1 })} kg {measurements?.weightKg != null ? "(saved weight)" : "(reference weight)"}
+                    </Text>
+                  </View>
                 </View>
               </View>
+            )}
+            {selectedDays.length > 0 && (
+              <Text accessibilityRole="header" style={styles.logTitle}>Workout log</Text>
+            )}
+            {selectedDays.length === 0 ? (
+              <View style={styles.emptyState}>
+                <MaterialCommunityIcons name="calendar-blank-outline" size={36} color="#839088" />
+                <Text style={styles.emptyText}>{history.length === 0 ? "No workout history yet" : "No workouts this week"}</Text>
+                <Text style={styles.emptySubtext}>{history.length === 0 ? "Complete your first workout to see it here!" : "Select another week to see your logged exercises."}</Text>
+              </View>
+            ) : selectedDays.map(item => (
+              <View key={item.date} style={styles.dayCard}>
+                <View style={styles.dayHeader}>
+                  <View style={styles.iconTile}>
+                    <MaterialCommunityIcons name="calendar-outline" size={20} color={c.green} />
+                  </View>
+                  <View style={styles.insightCopy}>
+                    <Text accessibilityRole="header" style={styles.dateText}>{formatDate(item.date)}</Text>
+                    <Text style={styles.insightDetail}>
+                      {item.sessions.length} {item.sessions.length === 1 ? "exercise" : "exercises"}
+                      {item.muscleGroups.length > 0 ? ` · ${item.muscleGroups.join(", ")}` : ""}
+                    </Text>
+                  </View>
+                </View>
 
-              {weekly.days > 0 && (
-                <View style={styles.insights}>
-                  <View style={styles.insightRow}>
-                    <View style={styles.iconTile}>
-                      <MaterialCommunityIcons name="dumbbell" size={20} color={c.green} />
-                    </View>
-                    <View style={styles.insightCopy}>
-                      <Text style={styles.insightTitle}>{weekly.muscleGroups.length} muscle {weekly.muscleGroups.length === 1 ? "group" : "groups"} worked</Text>
-                      {weekly.muscleGroups.length > 0 && (
-                        <Text style={styles.insightDetail}>{weekly.muscleGroups.join(", ")}</Text>
-                      )}
-                    </View>
+                {item.sessions.map((session, index) => (
+                  <View key={index} style={styles.sessionCard}>
+                    <Text style={styles.exerciseName}>{session.exerciseName}</Text>
+                    <Text style={styles.sessionMeta}>
+                      {session.machineCode ? `${session.machineCode} · ` : ""}
+                      {formatDuration(session.startTime, session.endTime)}
+                    </Text>
+                    {!!session.notes?.trim() && (
+                      <Text style={styles.sessionNote}>{session.notes}</Text>
+                    )}
+                    {!!session.setDetails?.length && (
+                      <View style={styles.setList}>
+                        {session.setDetails.map((set, i) => (
+                          <Text key={i} style={styles.setsText}>
+                            <Text style={styles.setLabel}>Set {i + 1}</Text>
+                            {set.reps != null ? ` · ${set.reps} reps` : ""}
+                            {set.weightLbs != null ? ` · ${set.weightLbs} lbs` : ""}
+                            {set.durationSeconds != null ? ` · ${set.durationSeconds} sec` : ""}
+                            {set.distanceMeters != null ? ` · ${set.distanceMeters} m` : ""}
+                          </Text>
+                        ))}
+                      </View>
+                    )}
                   </View>
-                  <View style={[styles.insightRow, styles.insightDivider]}>
-                    <View style={styles.iconTile}>
-                      <MaterialCommunityIcons name="fire" size={20} color={c.green} />
-                    </View>
-                    <View style={styles.insightCopy}>
-                      <Text style={styles.insightTitle}>≈{weekly.estimatedKcal} kcal burned</Text>
-                      <Text style={styles.insightDetail}>
-                        Estimated from moderate training at {calorieWeight.toLocaleString("en-US", { maximumFractionDigits: 1 })} kg {measurements?.weightKg != null ? "(saved weight)" : "(reference weight)"}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              )}
-              {selectedDays.length > 0 && (
-                <Text accessibilityRole="header" style={styles.logTitle}>Workout log</Text>
-              )}
-              {selectedDays.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <MaterialCommunityIcons name="calendar-blank-outline" size={36} color="#839088" />
-                  <Text style={styles.emptyText}>{history.length === 0 ? "No workout history yet" : "No workouts this week"}</Text>
-                  <Text style={styles.emptySubtext}>{history.length === 0 ? "Complete your first workout to see it here!" : "Select another week to see your logged exercises."}</Text>
-                </View>
-              ) : selectedDays.map(item => (
-                <View key={item.date} style={styles.dayCard}>
-                  <View style={styles.dayHeader}>
-                    <View style={styles.iconTile}>
-                      <MaterialCommunityIcons name="calendar-outline" size={20} color={c.green} />
-                    </View>
-                    <View style={styles.insightCopy}>
-                      <Text accessibilityRole="header" style={styles.dateText}>{formatDate(item.date)}</Text>
-                      <Text style={styles.insightDetail}>
-                        {item.sessions.length} {item.sessions.length === 1 ? "exercise" : "exercises"}
-                        {item.muscleGroups.length > 0 ? ` · ${item.muscleGroups.join(", ")}` : ""}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {item.sessions.map((session, index) => (
-                    <View key={index} style={styles.sessionCard}>
-                      <Text style={styles.exerciseName}>{session.exerciseName}</Text>
-                      <Text style={styles.sessionMeta}>
-                        {session.machineCode ? `${session.machineCode} · ` : ""}
-                        {formatDuration(session.startTime, session.endTime)}
-                      </Text>
-                      {!!session.notes?.trim() && (
-                        <Text style={styles.sessionNote}>{session.notes}</Text>
-                      )}
-                      {!!session.setDetails?.length && (
-                        <View style={styles.setList}>
-                          {session.setDetails.map((set, i) => (
-                            <Text key={i} style={styles.setsText}>
-                              <Text style={styles.setLabel}>Set {i + 1}</Text>
-                              {set.reps != null ? ` · ${set.reps} reps` : ""}
-                              {set.weightLbs != null ? ` · ${set.weightLbs} lbs` : ""}
-                              {set.durationSeconds != null ? ` · ${set.durationSeconds} sec` : ""}
-                              {set.distanceMeters != null ? ` · ${set.distanceMeters} m` : ""}
-                            </Text>
-                          ))}
-                        </View>
-                      )}
-                    </View>
-                  ))}
-                </View>
-              ))}
-            </View>
-          )}
+                ))}
+              </View>
+            ))}
+          </View>
         </ScrollView>
       )}
     </View>
