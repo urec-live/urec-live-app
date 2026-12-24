@@ -85,7 +85,6 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
   const points = useMemo(() => chartPoints(sessions, activeMetric, ranges[range].months), [sessions, activeMetric, range]);
   const records = useMemo(() => exercise ? personalRecords(sessions, exercise.loggingMode) : [], [exercise, sessions]);
   const repRecords = useMemo(() => setRecords(sessions), [sessions]);
-  const steps = exercise?.instructions?.split(/\n+|[.!?]\s+/).map(step => step.trim().replace(/^\d+[.)]\s*/, "")).filter(Boolean) || [];
   return <View style={s.page}>
     <ScrollView contentContainerStyle={[s.content, { paddingBottom: currentSession ? 460 : 40 }]} keyboardShouldPersistTaps="handled">
       <View style={s.header}>
@@ -124,8 +123,6 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
             {hasFormCues && catalog?.formCues && <CatalogFormCueTabs cues={catalog.formCues} tempo={catalog.tempo} />}
             {catalog ? <CatalogMuscleDetails exercise={catalog} /> : <View style={s.muscleFocus}><Text style={s.coachCaption}>Primary focus</Text><Text style={s.focusValue}>{exercise.muscleGroup}</Text><Text style={s.coachCaption}>Supporting muscles</Text><Text style={s.body}>{exercise.secondaryMuscles?.length ? exercise.secondaryMuscles.join(", ") : "Not listed in this catalog"}</Text></View>}
             {mediaUrl && <View style={s.media}>{failedMedia !== mediaUrl ? <><Image source={{ uri: mediaUrl }} style={s.demo} contentFit="contain" autoplay={!mediaPaused} onError={() => setFailedMedia(mediaUrl)} accessibilityLabel={`${exercise.name} demonstration`} /><Pressable accessibilityRole="button" accessibilityLabel={mediaPaused ? "Play demonstration" : "Pause demonstration"} style={s.pause} onPress={() => setMediaPaused(!mediaPaused)}><MaterialCommunityIcons name={mediaPaused ? "play" : "pause"} size={23} color={c.green} /></Pressable></> : <Pressable onPress={() => setFailedMedia(null)}><Text style={s.link}>Retry demonstration</Text></Pressable>}</View>}
-            {!preview && !mediaUrl && <Text style={s.coachCaption}>No demonstration available yet.</Text>}
-            {steps.length ? steps.map((step, index) => <View key={index} style={s.step}><View style={s.stepMarker}><Text style={s.stepNumber}>{index + 1}</Text></View><Text style={[s.body, { flex: 1 }]}>{step}</Text></View>) : !catalog && <Text style={s.muted}>Instructions aren’t available for this exercise yet.</Text>}
           </>}
         </View>
 
@@ -455,9 +452,6 @@ const s = StyleSheet.create({
   coachCaption: { fontSize: 14, color: c.muted, lineHeight: 20 },
   muscleFocus: { gap: 5, borderTopWidth: 1, borderColor: c.line, paddingTop: 16 },
   focusValue: { color: c.forest, fontWeight: "700", fontSize: 18, marginBottom: 8 },
-  step: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  stepMarker: { width: 24, height: 24, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: c.pale, marginTop: 2 },
-  stepNumber: { fontSize: 12, fontWeight: "700", color: c.forest },
   media: { backgroundColor: c.paper, borderRadius: 12, overflow: "hidden" },
   demo: { width: "100%", height: 210 },
   pause: { position: "absolute", right: 10, top: 10, padding: 9, borderRadius: 20, backgroundColor: c.pale },
