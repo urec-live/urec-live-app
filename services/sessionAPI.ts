@@ -1,3 +1,4 @@
+import { assistantContextChanged } from "./assistantContextEvents";
 import api from './authAPI';
 
 export interface SetDetail {
@@ -81,6 +82,7 @@ export interface WeightProgression {
 export const sessionAPI = {
   postSession: async (session: CreateSessionRequest): Promise<SessionResponse> => {
     const response = await api.post('/sessions', session);
+    assistantContextChanged();
     return response.data;
   },
 

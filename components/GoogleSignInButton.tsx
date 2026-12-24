@@ -1,20 +1,35 @@
-import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import React, { useRef, useState } from "react";
+import { View, Text } from "react-native";
+import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
+import { nativeGoogleSignIn, nativeSignInError, signInWasCancelled } from "@/services/nativeSignIn";
 
 interface GoogleSignInButtonProps {
   disabled?: boolean;
-  onToken: (idToken: string) => void;
+  onToken: (idToken: string) => void | Promise<void>;
+  onBusyChange?: (busy: boolean) => void;
 }
 
-export function GoogleSignInButton(_: GoogleSignInButtonProps) {
-  return <Text style={styles.message}>Google sign-in is currently available on the web app.</Text>;
+export function GoogleSignInButton({ disabled = false, onToken, onBusyChange }: GoogleSignInButtonProps) {
+  const pending = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+  const start = async () => {
+    if (disabled || pending.current) return;
+    pending.current = true;
+    onBusyChange?.(true);
+    setError(null);
+    try {
+      const token = await nativeGoogleSignIn();
+      if (token) await onToken(token);
+    } catch (failure) {
+      if (!signInWasCancelled(failure)) setError(nativeSignInError(failure, "Google"));
+    } finally {
+      pending.current = false;
+      onBusyChange?.(false);
+    }
+  };
+  return <View style={{ width: "100%" }}>
+    <GoogleSigninButton accessibilityLabel="Continue with Google" size={GoogleSigninButton.Size.Wide}
+      color={GoogleSigninButton.Color.Light} disabled={disabled} onPress={start} style={{ width: "100%", height: 52 }} />
+    {error ? <Text accessibilityRole="alert" style={{ color: "#b42318", textAlign: "center" }}>{error}</Text> : null}
+  </View>;
 }
-
-const styles = StyleSheet.create({
-  message: {
-    color: '#666',
-    fontSize: 13,
-    textAlign: 'center',
-    width: '90%',
-  },
-});

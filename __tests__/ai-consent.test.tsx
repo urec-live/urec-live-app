@@ -29,7 +29,7 @@ it("keeps a declined message local and sends only after explicit permission", as
   await act(async () => {
     prompt.mock.lastCall?.[2]?.find(({ text }) => text === "Allow and send")?.onPress?.();
   });
-  expect(chatAPI.send).toHaveBeenCalledWith([{ role: "user", content: "What are the gym hours?" }]);
+  expect(chatAPI.send).toHaveBeenCalledWith([{ role: "user", content: "What are the gym hours?" }], undefined);
   expect(screen.getByText("Test reply")).toBeTruthy();
   prompt.mockRestore();
 });
@@ -37,3 +37,23 @@ it("keeps a declined message local and sends only after explicit permission", as
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
 jest.mock("@/services/guestAiAPI", () => ({ guestAiAPI: {}, guestAiError: () => "unavailable" }));
+
+jest.mock("@/contexts/WorkoutContext", () => ({ useWorkout: () => ({ currentSession: null }) }));
+
+it("discards a pending reply when the personal context changes", async () => {
+  const { assistantContextChanged } = require("@/services/assistantContextEvents");
+  const prompt = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  let resolveReply!: (value: import("@/services/chatAPI").ChatResponse) => void;
+  jest.mocked(chatAPI.send).mockImplementationOnce(() => new Promise(resolve => { resolveReply = resolve; }));
+  render(<AiTab />);
+  fireEvent.changeText(screen.getByLabelText("Message the assistant"), "What is my split?");
+  fireEvent.press(screen.getByRole("button", { name: "Send message" }));
+  await act(async () => prompt.mock.lastCall?.[2]?.find(({ text }) => text === "Allow and send")?.onPress?.());
+  await act(async () => {
+    assistantContextChanged();
+    resolveReply({ reply: "An outdated personal plan", sources: [], answerability: "full", mode: "generated" });
+  });
+  expect(screen.queryByText("An outdated personal plan")).toBeNull();
+  expect(screen.getByText("Couldn’t send that message. Please try again.")).toBeTruthy();
+  prompt.mockRestore();
+});

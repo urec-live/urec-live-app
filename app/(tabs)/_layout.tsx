@@ -113,6 +113,7 @@ export default function TabLayout() {
         })}
         options={({ route }) => ({
           title: "Profile",
+          popToTopOnBlur: true,
           ...(getFocusedRouteNameFromRoute(route) === "body-measurements" && { tabBarStyle: { display: "none" } }),
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons

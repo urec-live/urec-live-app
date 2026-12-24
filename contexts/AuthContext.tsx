@@ -1,7 +1,7 @@
 import { beginGuestBackup, discardGuestBackup } from "@/services/guestWorkouts";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
-import { authAPI, setAuthFailureHandler } from '../services/authAPI';
+import { authAPI, AppleSignInCredential, setAuthFailureHandler } from '../services/authAPI';
 import { clearUserCache, preloadCache } from '../services/resourceCache';
 import { disableNudgeNotifications } from '../services/workoutNudgeNotifications';
 
@@ -15,6 +15,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   signIn: (username: string, password: string) => Promise<void>;
+  signInWithApple: (credential: AppleSignInCredential) => Promise<void>;
   signInWithGoogle: (idToken: string) => Promise<void>;
   signUp: (username: string, email: string, password: string) => Promise<void>;
   signOut: (options?: { deletedAccount?: boolean }) => Promise<void>;
@@ -129,6 +130,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const signInWithApple = async (credential: AppleSignInCredential) => {
+    await persistAuthenticatedUser(await authAPI.loginWithApple(credential));
+  };
+
   const signUp = async (username: string, email: string, password: string) => {
     try {
       const response = await authAPI.register(username, email, password);
@@ -176,6 +181,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         loading,
         signIn,
         signInWithGoogle,
+        signInWithApple,
         signUp,
         signOut,
         restoreToken,
