@@ -84,6 +84,28 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+if (System.getenv('SENTRY_AUTH_TOKEN')) {
+    apply plugin: 'io.sentry.android.gradle'
+
+    sentry {
+        org = 'unc-charlotte-n5'
+        projectName = 'urec-live-mobile'
+        ignoredBuildTypes = ['debug']
+        uploadNativeSymbols = true
+        autoUploadProguardMapping = true
+        includeNativeSources = false
+        includeSourceContext = false
+        autoInstallation {
+            enabled = false
+        }
+        tracingInstrumentation {
+            enabled = false
+        }
+        telemetry = false
+    }
+    apply from: new File(["node", "--print", "require('path').dirname(require.resolve('@sentry/react-native/package.json'))"].execute().text.trim(), "sentry.gradle")
+}
+
 android {
 // @generated begin @rnmapbox/maps-libcpp - expo prebuild (DO NOT MODIFY) sync-e24830a5a3e854b398227dfe9630aabfaa1cadd1
 packagingOptions {
