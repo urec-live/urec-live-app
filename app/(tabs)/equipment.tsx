@@ -73,6 +73,9 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   const [floorId, setFloorId] = useState<number | null>(null),
     [indoorFloorId, setIndoorFloorId] = useState(LEVEL_1.id),
     [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // The Mapbox map's switches sit in the top panel, so floor changes don't touch them.
+  const [is3d, setIs3d] = useState(true),
+    [showMachines, setShowMachines] = useState(true);
   // The map fills the screen; the search panel starts open over its top, the results sheet
   // starts closed at its bottom.
   const [topOpen, setTopOpen] = useState(true),
@@ -285,6 +288,8 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             placed={placed}
             floorId={indoorFloorId}
             insets={{ top: topCover, bottom: peek }}
+            is3d={is3d}
+            showMachines={showMachines}
             matchingEquipmentIds={active ? matchingIds : undefined}
             highlightedEquipmentId={selected?.machine?.id}
             onSelectEquipment={selectMachine}
@@ -385,65 +390,96 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             />
           </EquipmentFilters>
         </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={s.floors}
-          contentContainerStyle={{ gap: 6 }}
-        >
-          {/* Mapbox mode: the venue's own floors, filtered by floor_id as Mapbox's indoor docs suggest. */}
-          {(indoorMapEnabled ? INDOOR_FLOORS : []).map((f) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: f.id === indoorFloorId }}
-              key={f.id}
-              onPress={() => {
-                setIndoorFloorId(f.id);
-                setSelectedKey(null);
-              }}
-              style={[s.floorTab, f.id === indoorFloorId && s.floorActive]}
-            >
-              <Text
-                style={[
-                  s.floorText,
-                  f.id === indoorFloorId && { color: "white" },
-                ]}
+        <View style={s.floorRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={s.floors}
+            contentContainerStyle={{ gap: 6 }}
+          >
+            {/* Mapbox mode: the venue's own floors, filtered by floor_id as Mapbox's indoor docs suggest. */}
+            {(indoorMapEnabled ? INDOOR_FLOORS : []).map((f) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: f.id === indoorFloorId }}
+                key={f.id}
+                onPress={() => {
+                  setIndoorFloorId(f.id);
+                  setSelectedKey(null);
+                }}
+                style={[s.floorTab, f.id === indoorFloorId && s.floorActive]}
               >
-                {f.name}{" "}
-                <Text style={{ opacity: 0.7 }}>
-                  {" "}
-                  {
-                    matches.filter(
-                      (r) => r.machine && floorOf.get(r.machine.id) === f.id,
-                    ).length
-                  }
+                <Text
+                  style={[
+                    s.floorText,
+                    f.id === indoorFloorId && { color: "white" },
+                  ]}
+                >
+                  {f.name}{" "}
+                  <Text style={{ opacity: 0.7 }}>
+                    {" "}
+                    {
+                      matches.filter(
+                        (r) => r.machine && floorOf.get(r.machine.id) === f.id,
+                      ).length
+                    }
+                  </Text>
                 </Text>
-              </Text>
-            </Pressable>
-          ))}
-          {floors.map((f) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: f.id === floor?.id }}
-              key={f.id}
-              onPress={() => {
-                setFloorId(f.id);
-                setSelectedKey(null);
-              }}
-              style={[s.floorTab, f.id === floor?.id && s.floorActive]}
-            >
-              <Text
-                style={[s.floorText, f.id === floor?.id && { color: "white" }]}
+              </Pressable>
+            ))}
+            {floors.map((f) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: f.id === floor?.id }}
+                key={f.id}
+                onPress={() => {
+                  setFloorId(f.id);
+                  setSelectedKey(null);
+                }}
+                style={[s.floorTab, f.id === floor?.id && s.floorActive]}
               >
-                {f.name}{" "}
-                <Text style={{ opacity: 0.7 }}>
-                  {" "}
-                  {matches.filter((r) => r.floor?.id === f.id).length}
+                <Text
+                  style={[s.floorText, f.id === floor?.id && { color: "white" }]}
+                >
+                  {f.name}{" "}
+                  <Text style={{ opacity: 0.7 }}>
+                    {" "}
+                    {matches.filter((r) => r.floor?.id === f.id).length}
+                  </Text>
                 </Text>
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {/* Outside the scroll, so they stay in view whichever floor is picked. */}
+          {indoorMapEnabled &&
+            (
+              [
+                ["3D view", is3d, setIs3d],
+                ["Show machines", showMachines, setShowMachines],
+              ] as const
+            ).map(([label, on, set]) => (
+              <Pressable
+                key={label}
+                accessibilityRole="switch"
+                accessibilityLabel={label}
+                accessibilityState={{ checked: on }}
+                onPress={() => set(!on)}
+                style={[s.mapToggle, on && s.floorActive]}
+              >
+                {label === "3D view" ? (
+                  <Text style={[s.mapToggleText, on && { color: "white" }]}>
+                    3D
+                  </Text>
+                ) : (
+                  <MaterialCommunityIcons
+                    name="dumbbell"
+                    size={20}
+                    color={on ? "white" : "#216C50"}
+                  />
+                )}
+              </Pressable>
+            ))}
+        </View>
         <View style={s.statusRow}>
           <Text style={s.sync}>
             {timestamp
@@ -606,7 +642,14 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     minWidth: 0,
   },
-  floors: { flexGrow: 0, marginTop: 10, marginBottom: 7 },
+  floorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 10,
+    marginBottom: 7,
+  },
+  floors: { flex: 1 },
   floorTab: {
     minHeight: 42,
     justifyContent: "center",
@@ -616,6 +659,19 @@ const s = StyleSheet.create({
   },
   floorActive: { backgroundColor: "#216C50" },
   floorText: { fontSize: 13, fontWeight: "600", color: "#516A5B" },
+  // Outlined, so they don't read as floor buttons.
+  mapToggle: {
+    minHeight: 42,
+    minWidth: 44,
+    paddingHorizontal: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "#216C50",
+    backgroundColor: "white",
+  },
+  mapToggleText: { fontSize: 13, fontWeight: "700", color: "#216C50" },
   statusRow: {
     flexDirection: "row",
     justifyContent: "space-between",
