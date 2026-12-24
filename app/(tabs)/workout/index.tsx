@@ -3,12 +3,13 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useIsFocused } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { MattAvatar } from "@/components/matt/MattAvatar";
 import WeeklyWorkoutGoal from "@/components/WeeklyWorkoutGoal";
 import { workoutColors as c } from "@/components/workout/palette";
+import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
 import { usePlan } from "@/contexts/PlanContext";
@@ -22,6 +23,7 @@ export default function WorkoutScreen() {
   const focused = useIsFocused();
   const { muscle, training } = useLocalSearchParams<{ muscle?: string; training?: string }>();
   const { user } = useAuth();
+  const [signInFeature, setSignInFeature] = useState<string>();
   const local = useGuestData(!user);
   const { gym } = useGym();
   const { todayPlan, loading, refreshTodayPlan } = usePlan();
@@ -40,6 +42,10 @@ export default function WorkoutScreen() {
   if (muscle || training) return <Redirect href={{ pathname: "/workout/library", params: { muscle, training } }} />;
 
   const targets = todayPlan?.items.map((item) => item.exerciseName || item.muscleGroup) ?? [];
+
+  function promptSignIn(feature: string) {
+    setSignInFeature(feature);
+  }
 
   const libraryCard = (
     <Pressable accessibilityRole="button" onPress={() => router.push("/workout/library")}
@@ -89,19 +95,59 @@ export default function WorkoutScreen() {
         </View>
       </View>
 
-      {user ? <WeeklyWorkoutGoal libraryCard={libraryCard} /> : libraryCard}
+      {user ? <WeeklyWorkoutGoal libraryCard={libraryCard} /> : (
+        <>
+          <Pressable accessibilityRole="button" accessibilityLabel="Set your weekly workout goal"
+            onPress={() => promptSignIn("set and track your weekly workout goal")}
+            style={({ pressed }) => [s.card, pressed && s.pressed]}>
+            <View style={s.cardBody}>
+              <Text style={s.cardTitle}>Your weekly goal</Text>
+              <Text style={s.subtitle}>Choose your pace and build a weekly streak.</Text>
+            </View>
+            <Text style={s.badgeText}>Set goal</Text>
+          </Pressable>
+          {libraryCard}
+          <Pressable accessibilityRole="button" accessibilityLabel="Better together, add a friend"
+            onPress={() => promptSignIn("add friends and follow each other’s weekly goals")}
+            style={({ pressed }) => [s.card, pressed && s.pressed]}>
+            <View style={s.cardBody}>
+              <Text style={s.cardTitle}>Better together</Text>
+              <Text style={s.subtitle}>Follow each other’s weekly goals.</Text>
+            </View>
+            <MaterialCommunityIcons name="plus" size={25} color={c.green} />
+          </Pressable>
+        </>
+      )}
 
       <Pressable accessibilityRole="button" accessibilityLabel="Open weekly workout plan"
         style={s.planLink} onPress={() => router.push("/settings/plan")}>
         <Text style={s.badgeText}>A good week starts with a plan.</Text>
         <MaterialCommunityIcons name="arrow-top-right" size={20} color={c.green} />
       </Pressable>
+      {!user && signInFeature && (
+        <WorkoutSheet title="Log in or sign up"
+          subtitle={`Log in or create an account to ${signInFeature}.`}
+          close={() => setSignInFeature(undefined)}>
+          <View style={s.signInActions}>
+            <WorkoutSheetButton label="Log in / Sign up" onPress={() => {
+              setSignInFeature(undefined);
+              router.push("/login");
+            }} />
+            <Pressable accessibilityRole="button" onPress={() => setSignInFeature(undefined)}
+              style={s.dismissSignIn}>
+              <Text style={s.badgeText}>Not now</Text>
+            </Pressable>
+          </View>
+        </WorkoutSheet>
+      )}
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: c.canvas },
+  signInActions: { gap: 8, marginTop: 24 },
+  dismissSignIn: { minHeight: 48, alignItems: "center", justifyContent: "center" },
   content: { padding: 20, paddingTop: 18, gap: 16 },
   withTracker: { paddingBottom: 440 },
   intro: { gap: 6, marginBottom: 5 },
