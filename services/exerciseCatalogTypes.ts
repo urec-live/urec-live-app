@@ -1,6 +1,7 @@
 export type FormCuePhase = "setup" | "startingPosition" | "concentric" | "bottom" | "eccentric" | "avoid";
 export type FormCues = Record<FormCuePhase, string[]>;
-export type FormCueTempo = Partial<Record<FormCuePhase, number>>;
+/** Numeric phase durations are seconds; text describes cadence or non-timed transitions. */
+export type FormCueTempo = Partial<Record<FormCuePhase, number | string>>;
 export interface CatalogMuscle {
   muscle: string;
   regionsOrHeads: string[];

@@ -5,7 +5,7 @@ import ExerciseDetail from "@/app/exercise/[id]";
 
 const mockPush = jest.fn();
 const mockExerciseName = jest.fn(() => "Close Grip Bench Press");
-const mockUseGym = jest.fn((): { gym: { id: number; name: string } | null } => ({ gym: { id: 1, name: "Test gym" } }));
+const mockUseGym = jest.fn((): { gym: { id: number; name: string } | null } => ({ gym: { id: 1, name: "UREC" } }));
 const mockVariations = jest.fn(() => [
   { id: 8, name: "Dumbbell Bench Press", gifUrl: "https://example.com/dumbbell.gif" },
   { id: 9, name: "Bench Press", gifUrl: "https://example.com/barbell.gif" },
@@ -32,7 +32,7 @@ jest.mock("@/hooks/useCachedResource", () => ({ useCachedResource: (key: string 
       { id: 42, name: "Flat Bench 1" },
       { id: 65, name: "Smith Machine" },
     ]
-    : key.endsWith(":plan-catalog") ? mockVariations()
+    : key.includes(":plan-catalog") ? mockVariations()
     : key.includes("exercise-history") ? mockHistory : { id: 7, catalog: mockCatalog(), name: mockExerciseName(), muscleGroup: "Chest", equipmentType: "BARBELL", trainingType: "STRENGTH", loggingMode: "WEIGHT_REPS", instructions: "Set your feet. Press with control.", secondaryMuscles: ["Triceps"] },
   loading: false, error: null, revalidate: jest.fn(),
 }) }));
@@ -88,7 +88,7 @@ it("shows a catalog equipment demo without a machine link when no gym is connect
 });
 
 it.each([true, false])("shows variation-specific GIFs for chest press with gym connected: %s", hasGym => {
-  mockUseGym.mockReturnValueOnce({ gym: hasGym ? { id: 1, name: "Test gym" } : null });
+  mockUseGym.mockReturnValueOnce({ gym: hasGym ? { id: 1, name: "UREC" } : null });
   mockExerciseName.mockReturnValueOnce("Machine Chest Press");
   render(<ExerciseDetail />);
 
@@ -193,4 +193,21 @@ it("keeps missing API guidance empty instead of rendering empty form tabs", () =
   expect(screen.queryByRole("button", { name: "About Latissimus dorsi" })).toBeNull();
   expect(screen.getByText("Latissimus dorsi")).toBeTruthy();
   mockCatalog.mockReturnValue(null);
+});
+
+it("renders API cadence guidance without appending a seconds unit", () => {
+  const catalog = apiCatalog();
+  catalog.tempo = { concentric: "Strong, smooth drive", eccentric: "Relaxed recovery; about twice the drive time" };
+  mockCatalog.mockReturnValue(catalog);
+  try {
+    render(<ExerciseDetail />);
+    fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
+    fireEvent.press(screen.getByRole("tab", { name: "Concentric" }));
+    expect(screen.getByText("Strong, smooth drive")).toBeTruthy();
+    expect(screen.queryByText("Strong, smooth drive seconds")).toBeNull();
+    fireEvent.press(screen.getByRole("tab", { name: "Eccentric" }));
+    expect(screen.getByText("Relaxed recovery; about twice the drive time")).toBeTruthy();
+  } finally {
+    mockCatalog.mockReturnValue(null);
+  }
 });

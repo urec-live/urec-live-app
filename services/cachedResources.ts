@@ -44,8 +44,8 @@ export const cacheKeys = {
   exerciseDetail: (username: string, id: number) => `${USER_PREFIX}${username}:exercise:${id}`,
   exerciseNote: (username: string, id: number) => `${USER_PREFIX}${username}:exercise-note:${id}`,
   exerciseHistory: (username: string) => `${USER_PREFIX}${username}:exercise-history`,
-  workoutLibraryCount: (username: string) => `${USER_PREFIX}${username}:workout-library-count`,
-  planCatalog: (username: string) => `${USER_PREFIX}${username}:plan-catalog`,
+  workoutLibraryCount: (username: string) => `${USER_PREFIX}${username}:workout-library-count:urec-v1`,
+  planCatalog: (username: string) => `${USER_PREFIX}${username}:plan-catalog:urec-v1`,
   exercisesFor: (muscleGroup: string) => `exercises:${muscleGroup.toLowerCase()}`,
   get machines() {
     return inGym("machines");

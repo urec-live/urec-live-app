@@ -49,7 +49,7 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
   const guest = useGuestData();
   const exerciseId = Number(id);
   const validId = Number.isSafeInteger(exerciseId) && exerciseId > 0;
-  const detail = useCachedResource(validId ? (user ? `${cacheKeys.exerciseDetail(user.username, exerciseId)}:catalog-v2:gym:${gym?.id ?? "public"}` : `public-exercise:catalog-v2:${exerciseId}`) : null, async () => {
+  const detail = useCachedResource(validId ? (user ? `${cacheKeys.exerciseDetail(user.username, exerciseId)}:catalog-v5:gym:${gym?.id ?? "public"}` : `public-exercise:catalog-v5:${exerciseId}`) : null, async () => {
     const exercise = await exerciseAPI.get(exerciseId);
     if (!user && exercise.custom) throw new Error("Exercise is private");
     return exercise;
@@ -110,7 +110,7 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
           exercise={exercise}
           username={preview ? undefined : user?.username}
           genericEquipmentName={exercise.equipmentType === "NONE" ? "No equipment" : pretty(exercise.equipmentType)}
-          hasGym={!preview && !!gym}
+          hasGym={!preview && gym?.name.trim().toLowerCase() === "urec"}
           aliases={catalog ? [catalog.name, ...(catalog.aliases ?? [])] : undefined}
           previewEquipment={catalogEquipment && preview?.equipment.map(({ equipmentKey }) => ({ name: catalogEquipment[equipmentKey].name, machineId: `urec-preview-${equipmentKey}` }))}
         />
@@ -230,7 +230,7 @@ const formCueSections: { phase: FormCuePhase; label: string }[] = [
 
 function CatalogFormCueTabs({ cues, tempo }: { cues: FormCues; tempo?: FormCueTempo }) {
   const [phase, setPhase] = useState<FormCuePhase>("setup");
-  const seconds = tempo?.[phase];
+  const phaseTempo = tempo?.[phase];
 
   return <View style={s.formCues}>
     <Text accessibilityRole="header" style={s.sectionTitle}>Form cues</Text>
@@ -256,10 +256,10 @@ function CatalogFormCueTabs({ cues, tempo }: { cues: FormCues; tempo?: FormCueTe
         </View>
       </ScrollView>
       <View style={s.formCueBullets}>
-        {seconds !== undefined && <View style={s.formCueTempo}>
+        {phaseTempo !== undefined && <View style={s.formCueTempo}>
           <MaterialCommunityIcons name="timer-outline" size={17} color={c.green} />
           <Text style={s.tempoLabel}>Tempo</Text>
-          <Text style={s.tempoValue}>{seconds} {seconds === 1 ? "second" : "seconds"}</Text>
+          <Text style={s.tempoValue}>{typeof phaseTempo === "number" ? `${phaseTempo} ${phaseTempo === 1 ? "second" : "seconds"}` : phaseTempo}</Text>
         </View>}
         {(cues[phase] ?? []).map(cue => (
           <View key={cue} style={s.formCueBullet}>
