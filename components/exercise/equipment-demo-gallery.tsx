@@ -6,8 +6,9 @@ import { useCallback, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { useCachedResource } from "@/hooks/useCachedResource";
-import { cacheKeys, fetchPlanCatalog, STALE_MS } from "@/services/cachedResources";
+import { cacheKeys, fetchFloorPlans, fetchPlanCatalog, STALE_MS } from "@/services/cachedResources";
 import { Exercise } from "@/services/exerciseAPI";
+import MapModal from "@/components/MapModal";
 import { machineAPI } from "@/services/machineAPI";
 import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
 import { isSelectableExercise } from "@/utils/exerciseCatalog";
@@ -153,6 +154,7 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
             }
           }}
           currentExerciseId={exercise.id}
+          locateExercise={hasGym && username ? exerciseName : undefined}
         />
         {catalog.loading && <ActivityIndicator accessibilityLabel="Loading variations" color={c.green} />}
         {!!catalog.error && (
@@ -185,6 +187,7 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
       {!!demos.length && (
         <DemoCarousel
           key={JSON.stringify(demos)}
+          locateExercise={hasGym && username ? exerciseName : undefined}
           demos={demos}
           openDemo={({ machineId }) => {
             if (machineId !== undefined) {
@@ -244,8 +247,9 @@ export function ExerciseReplacementSheet({ name, demos, close, replace }: {
   );
 }
 
-function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction }: {
+function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locateExercise }: {
   demos: Demo[];
+  locateExercise?: string;
   openDemo?: (demo: Demo) => void;
   renderAction?: (demo: Demo) => ReactNode;
   currentExerciseId?: number;
@@ -292,6 +296,7 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction }: {
                 <Text style={styles.gif}>GIF</Text>
                 <Text style={styles.placeholder}>GIF placeholder</Text>
               </View>}
+              {locateExercise && <LocateDemo demo={demo} exerciseName={locateExercise} />}
             </View>
           );
         })}
@@ -306,6 +311,24 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction }: {
       {renderAction?.(demos[activePage] ?? demos[0])}
     </View>
   );
+}
+
+function LocateDemo({ demo, exerciseName }: { demo: Demo; exerciseName: string }) {
+  const [open, setOpen] = useState(false);
+  const linked = useCachedResource(cacheKeys.machinesFor(demo.exercise?.name ?? exerciseName),
+    () => machineAPI.getByExercise(demo.exercise?.name ?? exerciseName), { live: true, staleTime: STALE_MS.live });
+  const floors = useCachedResource(open ? cacheKeys.floorPlans : null, fetchFloorPlans, { live: true, staleTime: STALE_MS.live });
+  const machines = linked.data ?? [];
+  const target = demo.machineId !== undefined
+    ? machines.find(machine => machine.id === demo.machineId)
+    : machines[0];
+  if (!target) return null;
+  return <>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Locate ${demo.name}`} onPress={() => setOpen(true)} style={styles.locate}>
+      <MaterialCommunityIcons name="crosshairs-gps" size={22} color={c.forest} />
+    </Pressable>
+    {open && <MapModal visible onClose={() => setOpen(false)} floors={floors.data ?? []} allMachines={machines} targetEquipment={target} />}
+  </>;
 }
 
 function VariationMedia({ exercise, bundled, active }: {
@@ -351,6 +374,7 @@ function VariationMedia({ exercise, bundled, active }: {
 }
 
 const styles = StyleSheet.create({
+  locate: { position: "absolute", bottom: 12, right: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: c.lime, alignItems: "center", justifyContent: "center" },
   section: { gap: 8 },
   variationName: { color: c.pale, fontSize: 13, marginTop: 4 },
   variationMedia: {

@@ -69,6 +69,8 @@ function equipmentTypeFor(item: Equipment): string {
 const catalogRows = previewCatalog?.exercises.map(exercise => {
   const types = [...new Set(exercise.equipment.map(link =>
     equipmentTypeFor(previewCatalog.equipment[link.equipmentKey])))];
+  // Keep entries without verified equipment links usable in the preview.
+  if (!types.length) types.push("OTHER");
   return {
     ...exercise,
     id: `urec-preview-${exercise.id}`,
