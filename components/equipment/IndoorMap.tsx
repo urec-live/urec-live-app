@@ -3,31 +3,35 @@ import Mapbox, {
   CameraGestureObserver,
   CircleLayer,
   CircleLayerStyle,
-  FillExtrusionLayer,
   FillLayer,
   FillLayerStyle,
+  Images,
   LineLayer,
   MapView,
+  MarkerView,
   ShapeSource,
   StyleImport,
   SymbolLayer,
+  SymbolLayerStyle,
 } from "@rnmapbox/maps";
 import React, { useMemo, useRef } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
-import { equipmentMapColor } from "@/constants/machineStatus";
+import MachineBubble, { TAIL } from "@/components/equipment/MachineBubble";
+import { isOutOfOrder, OUT_OF_ORDER_COLOR } from "@/constants/machineStatus";
 import {
+  centreShowing,
   INDOOR_FLOORS,
   INDOOR_GEOJSON,
   LEVEL_1,
   OPEN_CLASSES,
-  polygon,
   squareAround,
   toLngLat,
   zoomToFit,
 } from "@/constants/indoorVenue";
 import type { MachineDto } from "@/services/machineAPI";
+import { equipmentKind, kindColor } from "@/utils/equipmentKind";
 import { areaColors, ViewInsets } from "@/utils/equipmentMap";
-import { footprint, Placed } from "@/utils/indoorPlacement";
+import type { Placed } from "@/utils/indoorPlacement";
 
 const token = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
 /** Without a token the Equipment tab keeps the SVG floor map. */
@@ -39,13 +43,13 @@ if (token) {
 
 const EDGE = 16;
 const PITCH_3D = 50;
-const ALL_ZOOMS = { minZoomLevel: 0, maxZoomLevel: 24 }; // rnmapbox types make these required on FillExtrusionLayer
-const FOCUS_M = 12; // metres shown around a selected machine
+const FOCUS_ZOOM = 20.9; // about 14 m across a phone: a selected machine and its neighbours
+const NO_PADDING = { paddingTop: 0, paddingBottom: 0, paddingLeft: 0, paddingRight: 0 };
 // Members face west walking in, so the map starts turned 90° clockwise from north-up.
 // Set once: later fits keep whatever rotation the member gave it.
 const START = { heading: 270 };
-/** Where the member left a floor's view: its centre and zoom (rotation isn't kept per floor). */
-type Spot = { center: number[]; zoom: number };
+/** Where the member left a floor's view: its centre, zoom and tilt (rotation isn't kept per floor). */
+type Spot = { center: number[]; zoom: number; pitch: number };
 const ROOM_COLOR = [
   "match",
   ["get", "class"],
@@ -54,69 +58,113 @@ const ROOM_COLOR = [
   "#A9B5AE",
   areaColors.room,
 ] as unknown as FillLayerStyle["fillColor"];
-const DOT_RADIUS: CircleLayerStyle["circleRadius"] = [
-  "interpolate",
-  ["linear"],
-  ["zoom"],
-  17,
-  2,
-  19,
-  4.5,
-  21,
-  10,
-];
+// Round badges by kind of machine, drawn by scripts/render-equipment-icons.mjs. Prefixed, because the
+// map style brings icons of its own.
+const BADGES = {
+  "badge-bench": require("@/assets/equipment/bench.png"),
+  "badge-bike": require("@/assets/equipment/bike.png"),
+  "badge-cable": require("@/assets/equipment/cable.png"),
+  "badge-climber": require("@/assets/equipment/climber.png"),
+  "badge-core": require("@/assets/equipment/core.png"),
+  "badge-elliptical": require("@/assets/equipment/elliptical.png"),
+  "badge-functional": require("@/assets/equipment/functional.png"),
+  "badge-legs": require("@/assets/equipment/legs.png"),
+  "badge-machine": require("@/assets/equipment/machine.png"),
+  "badge-pullup": require("@/assets/equipment/pullup.png"),
+  "badge-rack": require("@/assets/equipment/rack.png"),
+  "badge-rower": require("@/assets/equipment/rower.png"),
+  "badge-storage": require("@/assets/equipment/storage.png"),
+  "badge-stretch": require("@/assets/equipment/stretch.png"),
+  "badge-treadmill": require("@/assets/equipment/treadmill.png"),
+  "badge-upper": require("@/assets/equipment/upper.png"),
+  "badge-weights": require("@/assets/equipment/weights.png"),
+  "badge-wrench": require("@/assets/equipment/wrench.png"),
+};
+const SELECTED_SIZE = 1.25;
+const SELECTED_RADIUS = 18 * SELECTED_SIZE; // a badge is 36 across at size 1
+const BUBBLE_GAP = SELECTED_RADIUS + TAIL; // from a bubble's card down to the middle of its machine
+const BUBBLE_ANCHOR = { x: 0.5, y: 1 };
+// Machines stand about 1 to 1.4 m apart, so markers grow with the floor: dots until a badge's icon can
+// be read, then badges that just about touch in the tightest rows, then names.
+const BADGE_ZOOM = 19.5;
+const NAME_ZOOM = 20.7;
+const DOT_RADIUS: CircleLayerStyle["circleRadius"] = ["interpolate", ["linear"], ["zoom"], 17, 2, 19, 4.5, BADGE_ZOOM, 6];
+const BADGE_SIZE: SymbolLayerStyle["iconSize"] = ["interpolate", ["linear"], ["zoom"], BADGE_ZOOM, 0.36, 20, 0.5, 21, 0.85, 22, 1.1];
+// In text sizes below the badge's middle. Any closer and the badge itself keeps its name from showing.
+const NAME_OFFSET: SymbolLayerStyle["textOffset"] = ["interpolate", ["linear"], ["zoom"], NAME_ZOOM, ["literal", [0, 1.7]], 22, ["literal", [0, 2.3]]];
+// How far a tap reaches around a marker, on top of the marker's own size. The library's 44 made most
+// taps between machines pick one of them instead of closing the bubble.
+const HITBOX = { width: 24, height: 24 };
+// Machines that don't match a search are faded.
+const OPACITY = ["case", ["==", ["get", "dim"], true], 0.25, 1] as const;
+const badge = {
+  iconImage: ["get", "badge"],
+  iconAllowOverlap: true,
+  iconPadding: 0, // the picture has a margin of its own; more would push names away
+  iconOpacity: OPACITY,
+} as const satisfies SymbolLayerStyle;
 
 interface Props {
   /** Every machine with its floor and spot, from `placeEquipment`. */
   placed: Placed[];
   floorId: string;
   insets: ViewInsets;
-  /** Tilted view with shaded rooms and machine boxes; off is the flat map with dots. */
+  /** The map's own height; 0 until it's measured. */
+  height: number;
+  /** The most the card of a selected machine's bubble may take of it. */
+  bubbleMaxHeight: number;
+  /** Tilted view with shaded rooms; off is the flat map. */
   is3d: boolean;
   /** Off hides every machine to show the bare floor. */
   showMachines: boolean;
   matchingEquipmentIds?: Set<number>;
   highlightedEquipmentId?: number | null;
   onSelectEquipment: (machine: MachineDto) => void;
+  /** The bubble's X, or a tap on the map away from any machine. */
+  onCloseSelection: () => void;
+  /** The bubble's View equipment. */
+  onViewEquipment: (machine: MachineDto) => void;
 }
 
 export default function IndoorMap(p: Props) {
-  const { is3d, showMachines } = p;
+  const { is3d, showMachines, bubbleMaxHeight } = p;
   const equipment = useMemo<GeoJSON.FeatureCollection>(
     () => ({
       type: "FeatureCollection",
-      // Each machine is a point (2D dot, 3D floor ring) and a footprint polygon (3D box).
-      features: p.placed.flatMap(({ machine, at, floorId }) => {
-        const properties = {
-          id: machine.id,
-          floor_id: floorId,
-          color: equipmentMapColor(machine.status),
-          dim:
-            !!p.matchingEquipmentIds && !p.matchingEquipmentIds.has(machine.id),
-          selected: machine.id === p.highlightedEquipmentId,
-        };
-        return [
-          {
-            type: "Feature",
-            geometry: { type: "Point", coordinates: toLngLat(at) },
-            properties,
+      features: p.placed.map(({ machine, at, floorId }) => {
+        const kind = equipmentKind(machine.name);
+        const broken = isOutOfOrder(machine.status);
+        return {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: toLngLat(at) },
+          properties: {
+            id: machine.id,
+            floor_id: floorId,
+            label: machine.name.replace(/ #\d+$/, ""),
+            badge: `badge-${broken ? "wrench" : kind}`,
+            color: broken ? OUT_OF_ORDER_COLOR : kindColor(kind),
+            dim:
+              !!p.matchingEquipmentIds &&
+              !p.matchingEquipmentIds.has(machine.id),
+            selected: machine.id === p.highlightedEquipmentId,
           },
-          { type: "Feature", geometry: polygon(footprint(at)), properties },
-        ] as const;
+        };
       }),
     }),
     [p.placed, p.matchingEquipmentIds, p.highlightedEquipmentId],
   );
   // Camera props are compared by identity, so keep them stable across live status updates.
   // Only a machine on the shown floor: a re-layout can move the selection to another floor.
-  const [sx, sy] = p.placed.find(
+  const selected = p.placed.find(
     (e) => e.machine.id === p.highlightedEquipmentId && e.floorId === p.floorId,
-  )?.at ?? [undefined, undefined];
+  );
+  const [sx, sy] = selected?.at ?? [undefined, undefined];
   const { view } = INDOOR_FLOORS.find((f) => f.id === p.floorId) ?? LEVEL_1;
   const { width, height } = useWindowDimensions();
   // A floor opens at the old north-up zoom (its longer side across the screen), and that's as far
   // out as members can zoom on it.
   const minZoom = zoomToFit(view.side, width - 2 * EDGE);
+  const mapHeight = p.height || height; // not measured yet
   // Mapbox keeps the whole screen inside maxBounds, measured as if the map were flat and north-up.
   // A square as tall as the screen at the opening zoom (plus a tenth) holds the opening view at any
   // rotation, and zooming all the way out always comes back to it, so members can't wander off.
@@ -124,45 +172,50 @@ export default function IndoorMap(p: Props) {
     () => squareAround(view.centre, (1.1 * Math.max(width, height) * view.side) / (width - 2 * EDGE)),
     [view, width, height],
   );
-  const focus = useMemo(
-    () =>
-      sx === undefined || sy === undefined
-        ? undefined
-        : {
-            sw: toLngLat([sx - FOCUS_M, sy + FOCUS_M]),
-            ne: toLngLat([sx + FOCUS_M, sy - FOCUS_M]),
-          },
-    [sx, sy],
-  );
   const { top, bottom } = p.insets;
-  const padding = useMemo(
-    () => ({
-      paddingTop: top + EDGE,
-      paddingBottom: bottom + EDGE,
-      paddingLeft: EDGE,
-      paddingRight: EDGE,
-    }),
-    [top, bottom],
-  );
   // Each floor's view as the member's own pans, pinches and double taps left it (fits and focus
-  // don't count), so coming back to a floor shows what they were looking at; a floor they never
-  // moved opens fitted. Saving doesn't re-render: the stop reads it when the floor, focus, 3D or
-  // the insets change.
+  // don't count until a bubble is closed), so coming back to a floor shows what they were looking at;
+  // a floor they never moved opens fitted. Saving doesn't re-render: the stop reads it when the floor,
+  // focus, 3D or the insets change.
   const left = useRef<Record<string, Spot>>({});
+  // The view right now, whoever moved it.
+  const now = useRef<Spot | null>(null);
+  // Only members turn the map, so this changes with their gestures alone.
+  const heading = useRef(START.heading);
   // The floor a gesture started on, until the map is at rest: a fling still gliding when a floor
   // button is tapped belongs to the floor it started on.
   const moving = useRef<string | null>(null);
-  // The restored stop has no padding: on Android a bounds fit keeps the map's current padding and
-  // adds its own, so a padded centre stop would double the insets on the next fit. The saved centre
-  // was measured with the map's own padding, so it lands where it was.
+  // Every stop is a centre and a zoom without padding. A bounds fit would leave its padding on the map
+  // (differently on Android and iOS), and the next stop would land somewhere else.
   const stop = useMemo(() => {
-    const pitch = is3d ? PITCH_3D : 0;
-    if (focus) return { bounds: focus, padding, pitch };
     const back = left.current[p.floorId];
-    return back
-      ? { centerCoordinate: back.center, zoomLevel: back.zoom, pitch }
-      : { bounds: view.bounds, padding, pitch };
-  }, [focus, padding, p.floorId, view.bounds, is3d]);
+    if (back && sx === undefined)
+      return {
+        centerCoordinate: back.center,
+        zoomLevel: back.zoom,
+        pitch: !is3d ? 0 : back.pitch > 1 ? back.pitch : PITCH_3D, // a view left in 2D is flat, or nearly
+        padding: NO_PADDING,
+      };
+    const pitch = is3d ? PITCH_3D : 0;
+    const show = (at: [number, number], y: number, zoom: number) => ({
+      centerCoordinate: toLngLat(
+        centreShowing(at, y, { height: mapHeight, zoom, pitch, heading: heading.current }),
+      ),
+      zoomLevel: zoom,
+      pitch,
+      padding: NO_PADDING,
+    });
+    // A machine goes where its bubble just fits under the top panel; a floor in the middle of what the
+    // panels leave free.
+    return sx === undefined || sy === undefined
+      ? show(view.centre, (top + mapHeight - bottom) / 2, minZoom)
+      : show([sx, sy], top + 8 + bubbleMaxHeight + BUBBLE_GAP, FOCUS_ZOOM);
+  }, [sx, sy, top, bottom, bubbleMaxHeight, mapHeight, minZoom, p.floorId, view, is3d]);
+  // Closing keeps the view where it is: it becomes this floor's own.
+  const close = () => {
+    if (selected && now.current) left.current[p.floorId] = now.current;
+    p.onCloseSelection();
+  };
   const onFloor = ["==", ["get", "floor_id"], p.floorId] as const;
   const rooms = ["all", ["==", ["get", "type"], "room"], onFloor] as const;
   const closedRooms = [
@@ -171,8 +224,7 @@ export default function IndoorMap(p: Props) {
     ["match", ["get", "class"], OPEN_CLASSES, false, true],
   ] as const;
   const floor = ["==", ["get", "id"], p.floorId] as const;
-  const points = ["all", onFloor, ["==", ["geometry-type"], "Point"]] as const;
-  const boxes = ["all", onFloor, ["==", ["geometry-type"], "Polygon"]] as const;
+  const others = ["all", onFloor, ["!=", ["get", "selected"], true]] as const;
   return (
     <MapView
       style={StyleSheet.absoluteFill}
@@ -181,6 +233,10 @@ export default function IndoorMap(p: Props) {
       scaleBarEnabled={false}
       logoPosition={{ bottom: bottom + 8, left: 8 }}
       attributionPosition={{ bottom: bottom + 8, right: 8 }}
+      // Not called for a tap that hits a machine or the bubble.
+      onPress={() => {
+        if (p.highlightedEquipmentId != null) close();
+      }}
       onMapIdle={() => {
         moving.current = null;
       }}
@@ -194,14 +250,18 @@ export default function IndoorMap(p: Props) {
           double-tap zoom isn't a gesture to MapView's own camera events). */}
       <CameraGestureObserver
         onCameraChanged={({ nativeEvent: { properties } }) => {
+          const { center, zoom, pitch } = properties;
+          now.current = { center, zoom, pitch };
           if (!properties.isUserInteraction) {
             moving.current = null;
             return;
           }
+          heading.current = properties.heading;
           moving.current ??= p.floorId;
-          left.current[moving.current] = { center: properties.center, zoom: properties.zoom };
+          left.current[moving.current] = now.current;
         }}
       />
+      <Images images={BADGES} />
       <Camera
         {...stop}
         defaultSettings={START}
@@ -250,85 +310,81 @@ export default function IndoorMap(p: Props) {
         <ShapeSource
           id="equipment"
           shape={equipment}
-          onPress={(e) => {
-            const id = e.features[0]?.properties?.id;
-            const machine = p.placed.find((e) => e.machine.id === id)?.machine;
-            if (machine) p.onSelectEquipment(machine);
+          hitbox={HITBOX}
+          onPress={({ features, coordinates: { longitude, latitude } }) => {
+            // A fingertip covers several machines in a tight row: take the one nearest its middle.
+            const ids = new Set(features.map((f) => f.properties?.id));
+            const shrink = Math.cos((latitude * Math.PI) / 180);
+            const distance = ({ at }: Placed) => {
+              const [lng, lat] = toLngLat(at);
+              return Math.hypot((lng - longitude) * shrink, lat - latitude);
+            };
+            const [nearest] = p.placed
+              .filter((e) => e.floorId === p.floorId && ids.has(e.machine.id))
+              .sort((a, b) => distance(a) - distance(b));
+            if (nearest) p.onSelectEquipment(nearest.machine);
           }}
         >
-          {is3d ? (
-            <>
-              {/* ShapeSource only hands its id to direct children, so layers in this fragment name it.
-                  fill-extrusion opacity can't vary per feature, so faded boxes need their own layer. */}
-              {([false, true] as const).map((dim) => (
-                <FillExtrusionLayer
-                  {...ALL_ZOOMS}
-                  key={String(dim)}
-                  id={dim ? "equipment-boxes-dim" : "equipment-boxes"}
-                  sourceID="equipment"
-                  filter={
-                    ["all", boxes, ["==", ["get", "dim"], dim]] as const
-                  }
-                  style={{
-                    fillExtrusionColor: ["get", "color"] as const,
-                    fillExtrusionHeight: [
-                      "case",
-                      ["==", ["get", "selected"], true],
-                      1.8,
-                      1,
-                    ] as const,
-                    fillExtrusionHeightTransition: {
-                      duration: 300,
-                      delay: 0,
-                    },
-                    fillExtrusionOpacity: dim ? 0.3 : 1,
-                  }}
-                />
-              ))}
-              <CircleLayer
-                id="equipment-selected"
-                sourceID="equipment"
-                filter={
-                  ["all", points, ["==", ["get", "selected"], true]] as const
-                }
-                style={{
-                  circlePitchAlignment: "map",
-                  circleColor: "transparent",
-                  circleRadius: DOT_RADIUS,
-                  circleStrokeColor: "#16382A",
-                  circleStrokeWidth: 3,
-                }}
-              />
-            </>
-          ) : (
-            <CircleLayer
-              id="equipment-dots"
-              filter={points}
-              style={{
-                circleColor: ["get", "color"] as const,
-                circleRadius: DOT_RADIUS,
-                circleOpacity: [
-                  "case",
-                  ["==", ["get", "dim"], true],
-                  0.25,
-                  1,
-                ] as const,
-                circleStrokeColor: [
-                  "case",
-                  ["==", ["get", "selected"], true],
-                  "#16382A",
-                  "#FFFFFF",
-                ] as const,
-                circleStrokeWidth: [
-                  "case",
-                  ["==", ["get", "selected"], true],
-                  3,
-                  1,
-                ] as const,
-              }}
-            />
-          )}
+          <CircleLayer
+            id="equipment-dots"
+            filter={others}
+            maxZoomLevel={BADGE_ZOOM}
+            style={{
+              circleColor: ["get", "color"] as const,
+              circleRadius: DOT_RADIUS,
+              circleOpacity: OPACITY,
+              circleStrokeColor: "#FFFFFF",
+              circleStrokeOpacity: OPACITY,
+              circleStrokeWidth: 1,
+            }}
+          />
+          {/* Under the badges, so names are placed after them and drop out where one is in the way. */}
+          <SymbolLayer
+            id="equipment-names"
+            filter={["all", others, ["==", ["get", "dim"], false]] as const}
+            minZoomLevel={NAME_ZOOM}
+            style={{
+              textField: ["get", "label"] as const,
+              textSize: 11,
+              textMaxWidth: 7,
+              textAnchor: "top",
+              textOffset: NAME_OFFSET,
+              textColor: "#1D3828",
+              textHaloColor: "#FFFFFF",
+              textHaloWidth: 1.5,
+            }}
+          />
+          <SymbolLayer
+            id="equipment-badges"
+            filter={others}
+            minZoomLevel={BADGE_ZOOM}
+            style={{ ...badge, iconSize: BADGE_SIZE }}
+          />
+          {/* The selected machine is a badge at any zoom, on top of the rest. */}
+          <SymbolLayer
+            id="equipment-selected"
+            filter={["all", onFloor, ["==", ["get", "selected"], true]] as const}
+            style={{ ...badge, iconSize: SELECTED_SIZE }}
+          />
         </ShapeSource>
+      )}
+      {selected && (
+        <MarkerView
+          key={selected.machine.id}
+          coordinate={toLngLat(selected.at)}
+          anchor={BUBBLE_ANCHOR}
+          allowOverlap
+          pointerEvents="box-none"
+        >
+          <MachineBubble
+            machine={selected.machine}
+            width={Math.min(width - 2 * EDGE, 360)}
+            maxHeight={bubbleMaxHeight}
+            badgeRadius={SELECTED_RADIUS}
+            onClose={close}
+            onView={() => p.onViewEquipment(selected.machine)}
+          />
+        </MarkerView>
       )}
     </MapView>
   );

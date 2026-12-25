@@ -84,6 +84,14 @@ jest.mock("@/components/equipment/IndoorMap", () => {
           {`${p.floorId}:${p.placed.length}:${p.highlightedEquipmentId}:${p.matchingEquipmentIds?.size ?? -1}`}
         </Text>
         <Text testID="indoor-map-layers">{`${p.is3d}:${p.showMachines}`}</Text>
+        <Text testID="indoor-map-bubble-height">{p.bubbleMaxHeight}</Text>
+        <Text testID="indoor-map-close" onPress={p.onCloseSelection} />
+        <Text
+          testID="indoor-map-view"
+          onPress={() =>
+            p.onViewEquipment(p.placed.find((e: any) => e.machine.id === p.highlightedEquipmentId).machine)
+          }
+        />
       </>
     ),
   };
@@ -463,11 +471,30 @@ describe("Mapbox indoor map (token set)", () => {
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:undefined:-1");
     fireEvent.press(screen.getByLabelText(/Treadmill #2, Level 1/));
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:-2002:-1");
-    fireEvent.press(screen.getByText("View equipment"));
+    fireEvent.press(screen.getByTestId("indoor-map-view"));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: "/machine/[id]",
       params: { id: "2" },
     });
+  });
+  it("leaves a mapped machine's details to its bubble, and closes it", async () => {
+    render(<Equipment />);
+    openList();
+    fireEvent.press(await screen.findByLabelText(/^Treadmill,/));
+    expect(screen.getByTestId("indoor-map").props.children).toContain(":2:");
+    expect(screen.queryByText("View equipment")).toBeNull(); // no second card in the sheet
+    fireEvent.press(screen.getByTestId("indoor-map-close"));
+    expect(screen.getByTestId("indoor-map").props.children).toContain(":undefined:");
+  });
+  it("gives the bubble half of the map between the open panels, also while they're hidden", async () => {
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Treadmill");
+    measure();
+    const half = (700 - 200 - 76) / 2;
+    expect(screen.getByTestId("indoor-map-bubble-height").props.children).toBe(half);
+    fireEvent.press(screen.getByLabelText("Hide search and floors"));
+    expect(screen.getByTestId("indoor-map-bubble-height").props.children).toBe(half);
   });
   it("counts matches per floor and jumps to the floor of a machine picked from the list", async () => {
     const racks: MachineDto[] = Array.from({ length: 60 }, (_, i) => ({

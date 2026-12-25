@@ -17,6 +17,8 @@ export interface MachineDto {
   /** Only on a copy the admin placed in the local map layout: the machine it copies, and its number. */
   typeId?: number;
   copy?: number;
+  /** Staff's picture of the machine, a path on the backend. Missing until they upload one. */
+  imageUrl?: string | null;
 }
 
 export type AreaKind =

@@ -71,5 +71,5 @@ Manual (`./runall.sh --map-demo`, admin signed in as `mapadmin` / `MapDemo2026!`
 9. On Level 4, click **Discard**, then **Discard changes** in the dialog. The copy goes; reload: nothing restored.
 10. Remove a saved copy with Delete and save: it's gone after a reload. Remove copy #2 of a machine and add a new copy of it: it takes #2 again. Remove every copy on a floor and save: the floor is empty.
 11. Undo back to the saved state: "Unsaved changes" goes away, and a reload restores nothing.
-12. App (`mapmember`), Equipment tab: one blue-grey marker per saved copy where you placed it, the copies by name ("#n") in the list, and no machine you didn't copy. Tap a copy, then **View equipment**: the page of the machine it copies. A workout's machine list shows the map button for a machine with copies, and the map opens on the floor of its first copy.
+12. App (`mapmember`), Equipment tab: one marker per saved copy where you placed it, the copies by name ("#n") in the list, and no machine you didn't copy. Tap a copy, then **View equipment**: the page of the machine it copies. A workout's machine list shows the map button for a machine with copies, and the map opens on the floor of its first copy.
 13. Restart the backend: the saved copies are still there.

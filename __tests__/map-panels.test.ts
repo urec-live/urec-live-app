@@ -1,4 +1,5 @@
 import {
+  bubbleMaxHeight,
   dragProgress,
   FLING_VELOCITY,
   followCamera,
@@ -7,6 +8,11 @@ import {
   FOLLOW_NONE,
   settlesOpen,
 } from "@/utils/mapPanels";
+
+it("gives a machine's bubble at most half of the map between the panels", () => {
+  expect(bubbleMaxHeight(780, 236, 77)).toBe(233); // rounded down
+  expect(bubbleMaxHeight(300, 236, 77)).toBe(0);
+});
 
 describe("dragProgress", () => {
   it("moves by the dragged share of the panel's travel", () => {

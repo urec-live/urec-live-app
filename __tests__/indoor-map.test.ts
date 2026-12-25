@@ -1,4 +1,5 @@
 import {
+  centreShowing,
   FITNESS_ZONES,
   INDOOR_FLOORS,
   INDOOR_GEOJSON,
@@ -8,7 +9,7 @@ import {
   zoomToFit,
 } from "@/constants/indoorVenue";
 import type { FloorPlanResponse, MachineDto } from "@/services/machineAPI";
-import { footprint, placeEquipment } from "@/utils/indoorPlacement";
+import { placeEquipment } from "@/utils/indoorPlacement";
 
 const props = INDOOR_GEOJSON.features.map((f) => f.properties!);
 const ring = (id: string) =>
@@ -91,8 +92,8 @@ describe("venue data (Mapbox indoor schema)", () => {
     const [x0, y0] = toLngLat([0, 0]);
     const [x1, y1] = toLngLat([1, 1]);
     const metres = (deg: number, perMetre: number) => Math.abs(deg / perMetre);
-    INDOOR_FLOORS.forEach(({ bounds: b, view: { side, centre, bounds: v } }) => {
-      expect(v).toEqual(squareAround(centre, side));
+    INDOOR_FLOORS.forEach(({ bounds: b, view: { side, centre } }) => {
+      const v = squareAround(centre, side);
       const [w, h] = [metres(b.ne[0] - b.sw[0], x1 - x0), metres(b.ne[1] - b.sw[1], y1 - y0)];
       expect(side).toBeCloseTo(Math.max(w, h), 6);
       expect(metres(v.ne[0] - v.sw[0], x1 - x0)).toBeCloseTo(side, 6);
@@ -191,17 +192,32 @@ describe("placeEquipment", () => {
   });
 });
 
-describe("footprint", () => {
-  it("is a box of the given size centred on the point", () => {
-    expect(footprint([10, 20])).toEqual([[9.5, 19.5], [10.5, 19.5], [10.5, 20.5], [9.5, 20.5]]);
-    expect(footprint([0, 0], 2)[2]).toEqual([1, 1]);
+describe("centreShowing", () => {
+  const map = { height: 860, zoom: 20.9, heading: 0 };
+  /** Where the camera puts a point on its middle line: a pinhole 1.5 heights from the screen's middle. */
+  const screenY = (at: number[], centre: number[], pitch: number, turn: number) => {
+    const [tilt, bearing] = [pitch, turn].map((degrees) => (degrees * Math.PI) / 180);
+    const [east, south] = [at[0] - centre[0], at[1] - centre[1]];
+    expect(east * Math.cos(bearing) + south * Math.sin(bearing)).toBeCloseTo(0, 6); // on the middle line
+    const down = (south * Math.cos(bearing) - east * Math.sin(bearing)) * 2 ** (map.zoom - zoomToFit(1, 1));
+    const camera = 1.5 * map.height;
+    return map.height / 2 + (down * Math.cos(tilt) * camera) / (camera - down * Math.sin(tilt));
+  };
+  it.each([
+    [0, 0],
+    [0, 270],
+    [50, 270],
+    [50, 215],
+    [31, 80],
+  ])("puts a point at the asked height with a tilt of %i, turned %i", (pitch, heading) => {
+    for (const y of [150, 430, 520, 700]) {
+      const centre = centreShowing([60, 10], y, { ...map, pitch, heading });
+      expect(screenY([60, 10], centre, pitch, heading)).toBeCloseTo(y, 6);
+    }
   });
-  it("never overlaps another machine's box on the same floor, even with 160 machines", () => {
-    const boxes = placeEquipment(machines(160)).map((p) => ({ floorId: p.floorId, b: footprint(p.at) }));
-    const overlaps = sameFloorPairs(boxes).filter(
-      ([{ b: a }, { b }]) =>
-        !(a[1][0] <= b[0][0] || b[1][0] <= a[0][0] || a[2][1] <= b[0][1] || b[2][1] <= a[0][1]),
-    );
-    expect(overlaps).toHaveLength(0);
+  it("matches a tilted map measured on a phone: 3.7 m behind the middle shows 77 points under it", () => {
+    const [x, y] = centreShowing([60, 10], 430 + 77, { ...map, zoom: 20.873, pitch: 50, heading: 270 });
+    expect(60 - x).toBeCloseTo(3.7, 1);
+    expect(y).toBeCloseTo(10, 6);
   });
 });

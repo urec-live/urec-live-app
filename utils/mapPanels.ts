@@ -71,3 +71,11 @@ export function followCamera(
     return { move: "fit", follow: FOLLOW_FIT, slide };
   return { move: "clamp", follow, slide };
 }
+
+/**
+ * How tall a machine's bubble may be: half of the map left between the open top panel and the closed
+ * results sheet. `topPanel` is that panel's height when open, even while it's hidden, so the bubble keeps
+ * its size as panels come and go.
+ */
+export const bubbleMaxHeight = (page: number, topPanel: number, sheetPeek: number) =>
+  Math.max(0, Math.floor((page - topPanel - sheetPeek) / 2));

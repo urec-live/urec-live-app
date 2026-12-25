@@ -189,17 +189,16 @@ const bounds = (ring: Pt[]) => {
 /** A square of `side` metres around `centre`, as camera bounds. */
 export const squareAround = ([cx, cy]: Pt, side: number) =>
   bounds(rect(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2));
-// What the map fits for a floor: a square around it, its side the floor's longer side. Across a portrait
+// What the map shows of a floor: a square around it, its side the floor's longer side. Across a portrait
 // screen that's the old north-up fit (the longer side spans the width), whichever way the map is turned.
 const view = (ring: Pt[]) => {
   const xs = ring.map((p) => p[0]);
   const ys = ring.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const side = Math.max(x1 - x0, y1 - y0);
   const centre: Pt = [(x0 + x1) / 2, (y0 + y1) / 2];
-  return { side, centre, bounds: squareAround(centre, side) };
+  return { side: Math.max(x1 - x0, y1 - y0), centre };
 };
-// Built once, so the camera's bounds keep their identity between renders.
+// Built once, so what the camera gets keeps its identity between renders.
 export const INDOOR_FLOORS = FLOORS.map(({ id, name, level, outline }) => ({
   id,
   name,
@@ -213,6 +212,25 @@ export const VENUE_BOUNDS = bounds(FULL);
 /** The zoom at which `metres` on the ground span `points` on screen (Mapbox: 512-point tiles at zoom 0). */
 export const zoomToFit = (metres: number, points: number) =>
   Math.log2(((40075016.686 / 512) * Math.cos((ORIGIN.lat * Math.PI) / 180) * points) / metres);
+
+/**
+ * The camera centre that shows `at` on the map's middle line, `y` points from the top of a map `height`
+ * points tall. Worked out here because the map library's own fits miss in the tilted view, and their
+ * margins stay on the map and add up. Mapbox's camera looks from 1.5 screen heights away, so a tilt
+ * squeezes the ground up the screen.
+ */
+export const centreShowing = (
+  [x, y0]: Pt,
+  y: number,
+  { height, zoom, pitch, heading }: { height: number; zoom: number; pitch: number; heading: number },
+): Pt => {
+  const [tilt, turn] = [pitch, heading].map((degrees) => (degrees * Math.PI) / 180);
+  const below = y - height / 2;
+  const camera = 1.5 * height;
+  const ground = (below * camera) / (camera * Math.cos(tilt) + below * Math.sin(tilt));
+  const metres = ground * 2 ** (zoomToFit(1, 1) - zoom);
+  return [x + metres * Math.sin(turn), y0 - metres * Math.cos(turn)];
+};
 
 export const polygon = (ring: Pt[]): GeoJSON.Polygon => ({
   type: "Polygon",

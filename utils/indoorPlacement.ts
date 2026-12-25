@@ -61,17 +61,3 @@ export function placeEquipment(
 }
 
 export type Placed = ReturnType<typeof placeEquipment>[number];
-
-/** A square ring of `size` metres centred on a placed point, drawn as a machine's box in 3D. */
-export const footprint = (
-  [x, y]: [number, number],
-  size = 1,
-): [number, number][] => {
-  const h = size / 2;
-  return [
-    [x - h, y - h],
-    [x + h, y - h],
-    [x + h, y + h],
-    [x - h, y + h],
-  ];
-};

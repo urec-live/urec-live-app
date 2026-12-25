@@ -11,6 +11,7 @@ import React, {
 import {
   ActivityIndicator,
   FlatList,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -36,6 +37,7 @@ import MapTopPanel from "@/components/equipment/MapTopPanel";
 import ResultsSheet from "@/components/equipment/ResultsSheet";
 import { equipmentMapColor, isOutOfOrder } from "@/constants/machineStatus";
 import { isPositioned, MapResult, searchEquipment } from "@/utils/equipmentMap";
+import { bubbleMaxHeight } from "@/utils/mapPanels";
 
 export default function Equipment() {
   const { user } = useAuth();
@@ -82,7 +84,15 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     [sheetOpen, setSheetOpen] = useState(false);
   const [pageHeight, setPageHeight] = useState(0),
     [topCover, setTopCover] = useState(0),
+    [topOpenHeight, setTopOpenHeight] = useState(0),
     [peek, setPeek] = useState(0);
+  const onTopCover = useCallback(
+    (px: number) => {
+      setTopCover(px);
+      if (topOpen) setTopOpenHeight(px);
+    },
+    [topOpen],
+  );
   const floorResource = useCachedResource(
     cacheKeys.floorPlans,
     fetchFloorPlans,
@@ -194,6 +204,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     if (indoorFloor) setIndoorFloorId(indoorFloor);
     setSelectedKey(r.key);
     setSheetOpen(false);
+    Keyboard.dismiss(); // it would cover the machine
   };
   const clear = () => {
     setQuery("");
@@ -215,7 +226,16 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
         )
       : `${r.floor?.name} · Place`;
   const onFloorCount = matches.filter((r) => r.floor?.id === floor?.id).length;
-  const selectionPanel = selected ? (
+  const viewEquipment = (machine: MachineDto) =>
+    router.push({
+      pathname: "/machine/[id]",
+      params: { id: String(machine.typeId ?? machine.id) },
+    });
+  // The Mapbox map shows a machine's details in a bubble on the machine. The sheet's card is for
+  // everything else: places, machines without a spot, and the SVG map.
+  const inBubble =
+    !!selected?.machine && floorOf.get(selected.machine.id) === indoorFloorId;
+  const selectionPanel = selected && !inBubble ? (
     <View style={s.detail}>
       <View style={{ flex: 1 }}>
         <Text style={s.detailTitle}>{selected.name}</Text>
@@ -252,14 +272,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
         {selected.machine && (
           <Pressable
             style={s.primary}
-            onPress={() =>
-              router.push({
-                pathname: "/machine/[id]",
-                params: {
-                  id: String(selected.machine!.typeId ?? selected.machine!.id),
-                },
-              })
-            }
+            onPress={() => viewEquipment(selected.machine!)}
           >
             <Text style={s.primaryText}>View equipment</Text>
           </Pressable>
@@ -288,11 +301,15 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             placed={placed}
             floorId={indoorFloorId}
             insets={{ top: topCover, bottom: peek }}
+            height={pageHeight}
+            bubbleMaxHeight={bubbleMaxHeight(pageHeight, topOpenHeight, peek)}
             is3d={is3d}
             showMachines={showMachines}
             matchingEquipmentIds={active ? matchingIds : undefined}
             highlightedEquipmentId={selected?.machine?.id}
             onSelectEquipment={selectMachine}
+            onCloseSelection={() => setSelectedKey(null)}
+            onViewEquipment={viewEquipment}
           />
         ) : (
           <FloorMap
@@ -323,7 +340,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
       <MapTopPanel
         open={topOpen}
         onOpenChange={setTopOpen}
-        onCoverChange={setTopCover}
+        onCoverChange={onTopCover}
         collapsedLabel={[floor?.name ?? (indoorMapEnabled ? floorName(indoorFloorId) : "Search"), query && `“${query}”`]
           .filter(Boolean)
           .join(" · ")}
