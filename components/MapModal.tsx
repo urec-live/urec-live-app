@@ -1,16 +1,11 @@
-import React, { useMemo } from "react";
-import {
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import React, { useMemo, useState } from "react";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FloorPlanResponse, MachineDto } from "@/services/machineAPI";
 import FloorMap from "./FloorMap";
 import { equipmentMapColor, isOutOfOrder } from "@/constants/machineStatus";
+import { workoutColors as c } from "./workout/palette";
 
 interface MapModalProps {
   visible: boolean;
@@ -20,184 +15,111 @@ interface MapModalProps {
   targetEquipment: MachineDto | null;
 }
 
-export default function MapModal({
-  visible,
-  onClose,
-  floors,
-  allMachines,
-  targetEquipment,
-}: MapModalProps) {
-  // The floor and marker of the machine's first copy (or of the machine itself, on the
-  // backend's no-floors "Gym Floor")
+export default function MapModal({ visible, onClose, floors, allMachines, targetEquipment }: MapModalProps) {
+  const insets = useSafeAreaInsets();
+  const [chosenFloorId, setChosenFloorId] = useState<number | null>(null);
+  // Use the same floor order as FloorMap when locating the first physical copy.
+  const orderedFloors = useMemo(() => floors.filter(f => f.id !== 0).sort((a, b) => a.floorNumber - b.floorNumber), [floors]);
   const { initialFloorIdx, markerId } = useMemo(() => {
-    const isTarget = (eq: MachineDto) =>
-      (eq.typeId ?? eq.id) === targetEquipment?.id;
-    const idx = floors.findIndex((floor) => floor.equipment.some(isTarget));
+    const isTarget = (eq: MachineDto) => (eq.typeId ?? eq.id) === targetEquipment?.id;
+    const idx = orderedFloors.findIndex(floor => floor.equipment.some(isTarget));
     return {
       initialFloorIdx: Math.max(idx, 0),
-      markerId: floors[idx]?.equipment.find(isTarget)?.id ?? targetEquipment?.id,
+      markerId: orderedFloors[idx]?.equipment.find(isTarget)?.id ?? targetEquipment?.id,
     };
-  }, [targetEquipment, floors]);
-
-  const floorName = useMemo(() => {
-    if (floors[initialFloorIdx]) return floors[initialFloorIdx].name;
-    return "Floor Map";
-  }, [floors, initialFloorIdx]);
+  }, [targetEquipment, orderedFloors]);
+  const targetFloor = orderedFloors[initialFloorIdx];
+  const selectedFloor = orderedFloors.find(f => f.id === chosenFloorId) ?? targetFloor;
+  const close = () => { setChosenFloorId(null); onClose(); };
 
   if (!targetEquipment) return null;
-
-  const currentTarget =
-    allMachines.find((m) => m.id === targetEquipment.id) ?? targetEquipment;
+  const currentTarget = allMachines.find(m => m.id === targetEquipment.id) ?? targetEquipment;
   const status = currentTarget.status;
-
   const isWeb = Platform.OS === "web";
 
   const modalContent = (
-    <View style={[styles.container, isWeb && styles.webContainer]}>
-      {/* Header */}
+    <View accessibilityViewIsModal onAccessibilityEscape={close} style={[styles.container, isWeb && styles.webContainer]}>
+      <View style={styles.handle} />
       <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <MaterialCommunityIcons
-            name="map-marker-radius"
-            size={24}
-            color="#4CAF50"
-          />
-          <Text style={styles.headerTitle}>Locate Equipment</Text>
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={styles.headerTitle}>Locate equipment</Text>
+          <Text style={styles.subtitle}>Find your equipment on the floor map.</Text>
         </View>
-        <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={12}>
-          <MaterialCommunityIcons name="close" size={24} color="#666" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close equipment map" onPress={close} style={styles.closeBtn}>
+          <MaterialCommunityIcons name="close" size={22} color={c.muted} />
         </Pressable>
       </View>
 
-      {/* Equipment info card */}
       <View style={styles.infoCard}>
-        <View
-          style={[styles.infoDot, { backgroundColor: equipmentMapColor(status) }]}
-        />
+        <View style={styles.locationIcon}>
+          <MaterialCommunityIcons name="map-marker-outline" size={24} color={c.green} />
+        </View>
         <View style={styles.infoContent}>
           <Text style={styles.infoName}>{targetEquipment.name}</Text>
-          <Text style={styles.infoMeta}>
-            {floorName}{isOutOfOrder(status) ? " · Out of order" : ""}
-          </Text>
+          <Text style={styles.infoMeta}>{targetFloor?.name ?? "Floor map"}</Text>
         </View>
+        <View accessible accessibilityLabel={isOutOfOrder(status) ? "Out of order" : "Equipment marker"}
+          style={[styles.infoDot, { backgroundColor: equipmentMapColor(status) }]} />
       </View>
+      {isOutOfOrder(status) && <Text style={styles.status}>This equipment is out of order.</Text>}
 
-      {/* Floor Map */}
+      {!!orderedFloors.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.floorPicker}
+        contentContainerStyle={styles.floorTabs}>
+        <View accessibilityRole="tablist" style={styles.floorTabList}>
+          {orderedFloors.map(floor => {
+            const selected = floor.id === selectedFloor?.id;
+            return <Pressable key={floor.id} accessibilityRole="tab" accessibilityState={{ selected }}
+              onPress={() => setChosenFloorId(floor.id)} style={[styles.floorTab, selected && styles.selectedFloorTab]}>
+              <Text style={[styles.floorLabel, selected && styles.selectedFloorLabel]}>{floor.name}</Text>
+            </Pressable>;
+          })}
+        </View>
+      </ScrollView>}
+
       <View style={styles.mapWrapper}>
-        <FloorMap
-          floors={floors}
-          allMachines={allMachines}
-          highlightedEquipmentId={markerId}
-          initialFloorIdx={initialFloorIdx}
-        />
+        <FloorMap floors={floors} allMachines={allMachines} highlightedEquipmentId={markerId}
+          initialFloorIdx={initialFloorIdx} selectedFloorId={selectedFloor?.id} hideFloorPicker fullScreen />
+      </View>
+      <View style={[styles.footer, { paddingBottom: Math.max(20, insets.bottom) }]}>
+        <MaterialCommunityIcons name="gesture-pinch" size={18} color={c.muted} />
+        <Text style={styles.hint}>Pinch to zoom · Drag to explore</Text>
       </View>
     </View>
   );
 
-  return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle={isWeb ? undefined : "pageSheet"}
-      transparent={isWeb}
-      onRequestClose={onClose}
-    >
-      {isWeb ? (
-        <View style={styles.webOverlay}>{modalContent}</View>
-      ) : (
-        modalContent
-      )}
-    </Modal>
-  );
+  return <Modal visible={visible} animationType="slide" presentationStyle={isWeb ? undefined : "pageSheet"}
+    transparent={isWeb} onRequestClose={close} onDismiss={() => setChosenFloorId(null)}>
+    {isWeb ? <View style={styles.webOverlay}>{modalContent}</View> : modalContent}
+  </Modal>;
 }
 
 const styles = StyleSheet.create({
-  webOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  webContainer: {
-    maxWidth: 560,
-    maxHeight: "90%",
-    borderRadius: 16,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 10,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: "#f5f5f5",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 12,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#e8e8e8",
-  },
-  headerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: "#1a1a1a",
-  },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#f0f0f0",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  infoCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fff",
-    marginHorizontal: 20,
-    marginTop: 16,
-    padding: 14,
-    borderRadius: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
-    gap: 12,
-  },
-  infoDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-  },
-  infoContent: {
-    flex: 1,
-  },
-  infoName: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#1a1a1a",
-  },
-  infoMeta: {
-    fontSize: 13,
-    color: "#888",
-    marginTop: 2,
-  },
-  mapWrapper: {
-    flex: 1,
-    padding: 20,
-    paddingTop: 12,
-  },
+  webOverlay: { flex: 1, backgroundColor: "rgba(19,43,32,0.34)", alignItems: "center", justifyContent: "center" },
+  webContainer: { maxWidth: 560, maxHeight: "90%", borderRadius: 28, overflow: "hidden" },
+  container: { flex: 1, backgroundColor: c.canvas },
+  handle: { alignSelf: "center", marginTop: 10, width: 39, height: 4, borderRadius: 2, backgroundColor: "#C4D0C4" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20 },
+  heading: { flex: 1, gap: 6 },
+  headerTitle: { fontSize: 25, fontWeight: "800", color: c.forest, letterSpacing: -0.5 },
+  subtitle: { fontSize: 14, lineHeight: 20, color: c.muted },
+  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.pale, alignItems: "center", justifyContent: "center" },
+  infoCard: { flexDirection: "row", alignItems: "center", backgroundColor: c.paper, marginHorizontal: 20, padding: 16,
+    borderWidth: 1, borderColor: c.line, borderRadius: 20, gap: 12 },
+  locationIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: c.pale, alignItems: "center", justifyContent: "center" },
+  infoContent: { flex: 1, gap: 4 },
+  infoName: { fontSize: 17, lineHeight: 22, fontWeight: "700", color: c.forest },
+  infoMeta: { fontSize: 13, color: c.muted },
+  infoDot: { width: 12, height: 12, borderRadius: 6 },
+  status: { marginHorizontal: 24, marginTop: 10, color: c.muted, fontSize: 14 },
+  floorPicker: { flexGrow: 0, flexShrink: 0, marginTop: 18, marginBottom: 14 },
+  floorTabs: { paddingHorizontal: 20 },
+  floorTabList: { flexDirection: "row", gap: 8 },
+  floorTab: { minHeight: 44, justifyContent: "center", paddingHorizontal: 17, paddingVertical: 10, borderRadius: 14,
+    backgroundColor: c.paper, borderWidth: 1, borderColor: c.line },
+  selectedFloorTab: { backgroundColor: c.green, borderColor: c.green },
+  floorLabel: { fontSize: 14, fontWeight: "600", color: c.muted },
+  selectedFloorLabel: { color: c.paper },
+  mapWrapper: { flex: 1, marginHorizontal: 20, borderWidth: 1, borderColor: c.line, borderRadius: 22, overflow: "hidden" },
+  footer: { paddingTop: 14, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  hint: { fontSize: 12, lineHeight: 18, color: c.muted },
 });

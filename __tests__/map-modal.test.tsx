@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 
 import MapModal from "@/components/MapModal";
@@ -13,6 +13,7 @@ jest.mock("@/components/FloorMap", () => {
     ),
   };
 });
+jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
 
 const press: MachineDto = {
@@ -50,8 +51,18 @@ describe("Locate equipment", () => {
   it("opens the floor of the machine's first copy and highlights that copy", () => {
     open([floor(1, "Level 1", []), floor(2, "Level 2", [copy(1), copy(2)])]);
     expect(screen.getByTestId("map").props.children).toBe("1:-5001");
-    expect(screen.getByText("Level 2")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Level 2", selected: true })).toBeTruthy();
     expect(screen.queryByText(/Available/)).toBeNull();
+  });
+
+  it("switches floors and exposes an accessible close action", () => {
+    const close = jest.fn();
+    render(<MapModal visible onClose={close} floors={[floor(2, "Level 2", [copy(1)]), floor(1, "Level 1", [])]} allMachines={[press]} targetEquipment={press} />);
+    expect(screen.getByTestId("map").props.children).toBe("1:-5001");
+    fireEvent.press(screen.getByRole("tab", { name: "Level 1" }));
+    expect(screen.getByRole("tab", { name: "Level 1", selected: true })).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Close equipment map" }));
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   it("highlights the machine itself on the backend's no-floors Gym Floor", () => {
