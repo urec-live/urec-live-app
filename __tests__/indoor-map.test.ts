@@ -111,6 +111,49 @@ describe("venue data (Mapbox indoor schema)", () => {
     expect(zoomToFit(67, 416) - zoomToFit(134, 416)).toBeCloseTo(1);
   });
 
+  // Where Level 4's machines beside the running track and its two openings really stand (metres, photo survey of
+  // December 2026).
+  const BESIDE_TRACK: [number, number][] = [
+    [84.65, 31.9], [93.75, 38.8], [100.05, 10.15], [100.95, 32.8], [101.4, 11], [102.45, 32.4], [102.8, 39.85],
+    [103.95, 33.25], [106.95, 35.5], [108.05, 35.7], [108.1, 31.85], [109.55, 11.9], [110.4, 41.15], [110.95, 33.7],
+    [112.05, 20.4], [112.05, 33.7], [113.05, 21], [113.3, 29.1], [113.9, 40.1], [114.55, 13.65], [114.85, 15.25],
+    [116.1, 8.1], [119.25, 29.9],
+  ];
+  const l4 = rooms.filter((r) => r.floor === "l4");
+  const track = l4.filter((r) => r.cls === "track");
+  const l4Room = (id: string) => l4.find((r) => r.id === id)!;
+
+  it("runs Level 4's track clear of the machines that stand beside it", () => {
+    expect(track).toHaveLength(4);
+    BESIDE_TRACK.forEach((at) => {
+      // The whole 1 m box, not just its centre.
+      [at, ...footprint(at)].forEach((p) =>
+        expect(track.filter((t) => inside(toLngLat(p), t.ring)).map((t) => [t.id, at])).toEqual([]),
+      );
+      ["l4-void-2", "l4-void-3"].forEach((id) => expect(inside(toLngLat(at), l4Room(id).ring)).toBe(false));
+    });
+  });
+
+  it("runs Level 4's track between the two openings, clear of the rooms beside it, and joins the courts' track", () => {
+    ["l4-void-2", "l4-void-3", "l4-stairs-2", "l4-stairs-3", "l4-elevator", "l4-restroom", "l4-terrace"].forEach((id) => {
+      const beside = l4Room(id).ring;
+      beside.forEach((p) => track.forEach((t) => expect(inside(p, t.ring)).toBe(false)));
+      track.forEach((t) => t.ring.forEach((p) => expect(inside(p, beside)).toBe(false)));
+    });
+    // Every corner of the wing's track is inside the building, and its two ends are the ends of the straight bands.
+    const wing = l4Room("l4-track-3").ring;
+    wing.forEach((p) => expect(inside(p, ring("l4"))).toBe(true));
+    const ends = [[82.1, 7.9], [82.1, 11.3], [81.3, 36], [81.3, 39.3]].map((p) => toLngLat(p as [number, number]));
+    expect(wing).toEqual(expect.arrayContaining(ends));
+    expect(l4Room("l4-running-track").ring).toEqual(expect.arrayContaining(ends.slice(0, 2)));
+    expect(l4Room("l4-track-1").ring).toEqual(expect.arrayContaining(ends.slice(2)));
+  });
+
+  it("keeps Level 5's dumbbell rack out of the restroom behind its wall", () => {
+    const restroom = rooms.find((r) => r.id === "l5-restroom")!.ring;
+    expect(inside(toLngLat([99.6, 16.4]), restroom)).toBe(false);
+  });
+
   it("keeps the fitness zones on open Fitness floor on Levels 1, 2, 4 and 5", () => {
     expect([...new Set(FITNESS_ZONES.map((z) => z.floorId))]).toEqual(["l1", "l2", "l4", "l5"]);
     FITNESS_ZONES.forEach((z) => {
