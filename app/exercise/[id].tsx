@@ -210,7 +210,6 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
             <PinnedExerciseNote key={exercise.id} exerciseId={exercise.id} embedded />
           </View>}
         </View>
-        {user && gym && !preview && <Link href={{ pathname: "/workout/equipment/[exercise]", params: { exercise: exercise.name, exerciseId: exercise.id, loggingMode: exercise.loggingMode, muscle: exercise.muscleGroup } }} style={s.secondary}>Find equipment at {gym.name}</Link>}
         {exercise.custom && <Link href={{ pathname: "/exercise/custom", params: { id: exercise.id } }} style={s.secondary}>Edit or archive exercise</Link>}
 
       </>}
