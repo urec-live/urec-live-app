@@ -17,6 +17,8 @@ export interface PinProps {
   label: string;
   color: string;
   selected: boolean;
+  /** Compact ringed dots without visual labels in the equipment locator. */
+  compactHighlight?: boolean;
   matched?: boolean;
   dimmed: boolean;
   onPress: () => void;

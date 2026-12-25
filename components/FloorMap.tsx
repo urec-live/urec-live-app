@@ -31,6 +31,8 @@ interface FloorMapProps {
   selectedMuscleGroup?: string | null;
   muscleGroupsByEquipment?: Record<number, string[]>;
   highlightedEquipmentId?: number | null;
+  /** Copies that share the selected equipment highlight; the single ID remains the camera focus. */
+  highlightedEquipmentIds?: Set<number>;
   initialFloorIdx?: number;
   selectedFloorId?: number | null;
   onFloorChange?: (id: number) => void;
@@ -273,9 +275,10 @@ export default function FloorMap(p: FloorMapProps) {
               y={eq.floorY!}
               label={`${eq.floorLabel || eq.name}${isOutOfOrder(eq.status) ? " · Out of order" : ""}`}
               color={equipmentMapColor(eq.status)}
-              selected={eq.id === p.highlightedEquipmentId}
+              selected={eq.id === p.highlightedEquipmentId || !!p.highlightedEquipmentIds?.has(eq.id)}
+              compactHighlight={!!p.highlightedEquipmentIds}
               matched={p.matchingEquipmentIds?.has(eq.id)}
-            dimmed={dimmed}
+              dimmed={dimmed}
               onPress={() =>
                 p.onSelectEquipment
                   ? p.onSelectEquipment(eq)

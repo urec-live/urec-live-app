@@ -20,16 +20,15 @@ export default function MapModal({ visible, onClose, floors, allMachines, target
   const [chosenFloorId, setChosenFloorId] = useState<number | null>(null);
   // Use the same floor order as FloorMap when locating the first physical copy.
   const orderedFloors = useMemo(() => floors.filter(f => f.id !== 0).sort((a, b) => a.floorNumber - b.floorNumber), [floors]);
-  const { initialFloorIdx, markerId } = useMemo(() => {
-    const isTarget = (eq: MachineDto) => (eq.typeId ?? eq.id) === targetEquipment?.id;
-    const idx = orderedFloors.findIndex(floor => floor.equipment.some(isTarget));
-    return {
-      initialFloorIdx: Math.max(idx, 0),
-      markerId: orderedFloors[idx]?.equipment.find(isTarget)?.id ?? targetEquipment?.id,
-    };
-  }, [targetEquipment, orderedFloors]);
-  const targetFloor = orderedFloors[initialFloorIdx];
-  const selectedFloor = orderedFloors.find(f => f.id === chosenFloorId) ?? targetFloor;
+  const matchesByFloor = useMemo(() => new Map(orderedFloors.map(floor => [floor.id,
+    floor.equipment.filter(eq => (eq.typeId ?? eq.id) === (targetEquipment?.typeId ?? targetEquipment?.id)),
+  ])), [orderedFloors, targetEquipment]);
+  const matchingFloors = orderedFloors.filter(floor => matchesByFloor.get(floor.id)?.length);
+  const initialFloorIdx = Math.max(0, orderedFloors.findIndex(floor => floor.id === matchingFloors[0]?.id));
+  const selectedFloor = orderedFloors.find(f => f.id === chosenFloorId) ?? orderedFloors[initialFloorIdx];
+  const floorMatches = matchesByFloor.get(selectedFloor?.id ?? -1) ?? [];
+  const markerId = floorMatches[0]?.id;
+  const matchingEquipmentIds = new Set(floorMatches.map(eq => eq.id));
   const close = () => { setChosenFloorId(null); onClose(); };
 
   if (!targetEquipment) return null;
@@ -56,10 +55,12 @@ export default function MapModal({ visible, onClose, floors, allMachines, target
         </View>
         <View style={styles.infoContent}>
           <Text style={styles.infoName}>{targetEquipment.name}</Text>
-          <Text style={styles.infoMeta}>{targetFloor?.name ?? "Floor map"}</Text>
+          <Text style={styles.infoMeta}>{matchingFloors.length ? matchingFloors.map(floor => floor.name).join(", ") : "No mapped location"}</Text>
         </View>
         <View accessible accessibilityLabel={isOutOfOrder(status) ? "Out of order" : "Equipment marker"}
-          style={[styles.infoDot, { backgroundColor: equipmentMapColor(status) }]} />
+          style={[styles.infoDot, { borderColor: equipmentMapColor(status) }]} >
+          <View style={[styles.infoDotCenter, { backgroundColor: equipmentMapColor(status) }]} />
+        </View>
       </View>
       {isOutOfOrder(status) && <Text style={styles.status}>This equipment is out of order.</Text>}
 
@@ -68,17 +69,21 @@ export default function MapModal({ visible, onClose, floors, allMachines, target
         <View accessibilityRole="tablist" style={styles.floorTabList}>
           {orderedFloors.map(floor => {
             const selected = floor.id === selectedFloor?.id;
+            const hasEquipment = !!matchesByFloor.get(floor.id)?.length;
             return <Pressable key={floor.id} accessibilityRole="tab" accessibilityState={{ selected }}
+              accessibilityLabel={`${floor.name}${hasEquipment ? ", equipment on this floor" : ""}`}
               onPress={() => setChosenFloorId(floor.id)} style={[styles.floorTab, selected && styles.selectedFloorTab]}>
+              {hasEquipment && <MaterialCommunityIcons name="map-marker" size={15} color={selected ? c.paper : c.green} />}
               <Text style={[styles.floorLabel, selected && styles.selectedFloorLabel]}>{floor.name}</Text>
             </Pressable>;
           })}
         </View>
       </ScrollView>}
 
+      {!!matchingFloors.length && !floorMatches.length && <Text style={styles.floorNotice}>This equipment isn’t on {selectedFloor?.name}. Choose a floor with a location pin.</Text>}
       <View style={styles.mapWrapper}>
-        <FloorMap floors={floors} allMachines={allMachines} highlightedEquipmentId={markerId}
-          initialFloorIdx={initialFloorIdx} selectedFloorId={selectedFloor?.id} hideFloorPicker fullScreen />
+        <FloorMap floors={floors} allMachines={allMachines} highlightedEquipmentId={markerId} highlightedEquipmentIds={matchingEquipmentIds}
+          initialFloorIdx={initialFloorIdx} selectedFloorId={selectedFloor?.id} matchingEquipmentIds={matchingEquipmentIds} hideFloorPicker fullScreen />
       </View>
       <View style={[styles.footer, { paddingBottom: Math.max(20, insets.bottom) }]}>
         <MaterialCommunityIcons name="gesture-pinch" size={18} color={c.muted} />
@@ -109,12 +114,14 @@ const styles = StyleSheet.create({
   infoContent: { flex: 1, gap: 4 },
   infoName: { fontSize: 17, lineHeight: 22, fontWeight: "700", color: c.forest },
   infoMeta: { fontSize: 13, color: c.muted },
-  infoDot: { width: 12, height: 12, borderRadius: 6 },
+  infoDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, backgroundColor: c.paper, alignItems: "center", justifyContent: "center" },
+  infoDotCenter: { width: 8, height: 8, borderRadius: 4 },
   status: { marginHorizontal: 24, marginTop: 10, color: c.muted, fontSize: 14 },
   floorPicker: { flexGrow: 0, flexShrink: 0, marginTop: 18, marginBottom: 14 },
   floorTabs: { paddingHorizontal: 20 },
   floorTabList: { flexDirection: "row", gap: 8 },
-  floorTab: { minHeight: 44, justifyContent: "center", paddingHorizontal: 17, paddingVertical: 10, borderRadius: 14,
+  floorNotice: { marginHorizontal: 24, marginBottom: 12, color: c.muted, fontSize: 14, lineHeight: 20 },
+  floorTab: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 44, justifyContent: "center", paddingHorizontal: 17, paddingVertical: 10, borderRadius: 14,
     backgroundColor: c.paper, borderWidth: 1, borderColor: c.line },
   selectedFloorTab: { backgroundColor: c.green, borderColor: c.green },
   floorLabel: { fontSize: 14, fontWeight: "600", color: c.muted },
