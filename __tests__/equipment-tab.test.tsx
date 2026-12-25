@@ -203,6 +203,16 @@ it("preserves Ground during search, then switches and opens a cross-floor result
     params: { id: "2" },
   });
 });
+it("shows a floor's number of matches on its button, and only the name when it has none", async () => {
+  render(<Equipment />);
+  openList();
+  await screen.findByText("Treadmill");
+  expect(screen.getByRole("button", { name: /^Ground\s+\d+$/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Level 2\s+1$/ })).toBeTruthy();
+  fireEvent.changeText(screen.getByLabelText(SEARCH), "running"); // the treadmill on Level 2
+  expect(screen.getByRole("button", { name: /^Ground$/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Level 2\s+1$/ })).toBeTruthy();
+});
 it("keeps search results when a machine changes occupancy", async () => {
   render(<Equipment />);
   openList();
@@ -364,9 +374,9 @@ describe("Mapbox indoor map (token set)", () => {
   beforeEach(() => {
     mockIndoor = true;
   });
-  // Floor pills read "Level N" plus that floor's machine count (list rows say just "Level N").
-  const pill = (name: string, count = "\\d+") =>
-    screen.queryByText(new RegExp(`^${name}\\s+${count}$`));
+  // Floor pills read "Level N" plus that floor's machine count, or just "Level N" when it has none.
+  const pill = (name: string, count: number) =>
+    screen.queryByRole("button", { name: new RegExp(`^${name}${count ? `\\s+${count}` : ""}$`) });
   it("shows Level 1 with every machine instead of the backend floors", async () => {
     render(<Equipment />);
     openList();
@@ -405,11 +415,12 @@ describe("Mapbox indoor map (token set)", () => {
     render(<Equipment />);
     openList();
     await screen.findByText("Treadmill");
-    for (const name of ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5"]) expect(pill(name)).toBeTruthy();
+    expect(pill("Level 1", 2)).toBeTruthy();
+    for (const name of ["Level 2", "Level 3", "Level 4", "Level 5"]) expect(pill(name, 0)).toBeTruthy();
     fireEvent.press(screen.getByLabelText(/Treadmill, Level 1/));
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:2:2:-1");
     // Another floor clears the selection, as the backend floor tabs do.
-    fireEvent.press(pill("Level 4")!);
+    fireEvent.press(pill("Level 4", 0)!);
     expect(screen.getByTestId("indoor-map").props.children).toBe("l4:2:undefined:-1");
   });
   it("has the 3D and Machines switches in the top panel, and floor changes keep them", async () => {
@@ -429,7 +440,7 @@ describe("Mapbox indoor map (token set)", () => {
     expect(layers()).toBe("false:false");
     expect(threeD().props.accessibilityState.checked).toBe(false);
 
-    fireEvent.press(pill("Level 4")!);
+    fireEvent.press(pill("Level 4", 0)!);
     expect(screen.getByTestId("indoor-map").props.children).toMatch(/^l4:/);
     expect(layers()).toBe("false:false");
     expect(machines().props.accessibilityState.checked).toBe(false);
@@ -489,11 +500,11 @@ describe("Mapbox indoor map (token set)", () => {
     for (const [name, id] of [["Level 1", "l1"], ["Level 2", "l2"], ["Level 3", "l3"], ["Level 4", "l4"], ["Level 5", "l5"]]) {
       const n = placed.filter((p) => p.floorId === id).length;
       expect(n > 0).toBe(id !== "l3"); // no Fitness on Level 3
-      expect(pill(name, String(n))).toBeTruthy();
+      expect(pill(name, n)).toBeTruthy();
     }
     fireEvent.changeText(screen.getByLabelText(SEARCH), "Rack 59");
-    for (const [name, n] of [["Level 1", "0"], ["Level 2", "0"], ["Level 3", "0"], ["Level 4", "0"], ["Level 5", "1"]])
-      expect(pill(name, n)).toBeTruthy();
+    for (const name of ["Level 1", "Level 2", "Level 3", "Level 4"]) expect(pill(name, 0)).toBeTruthy();
+    expect(pill("Level 5", 1)).toBeTruthy();
     fireEvent.press(screen.getByLabelText(/Rack 59, Level 5/));
     expect(screen.getByTestId("indoor-map").props.children).toBe(`l5:60:${last.machine.id}:1`);
   });

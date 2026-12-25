@@ -42,6 +42,16 @@ export default function Equipment() {
   return user ? <EquipmentContent /> : <GuestSignIn title="Equipment" cardTitle="Connect to your gym" description="Sign in to connect to your gym and view its equipment and floor map." />;
 }
 
+/** A floor button's text: the floor's name and its number of matching machines, if it has any. */
+function FloorLabel({ name, count, selected }: { name: string; count: number; selected: boolean }) {
+  return (
+    <Text style={[s.floorText, selected && { color: "white" }]}>
+      {name}
+      {count > 0 && <Text style={{ opacity: 0.7 }}>{`  ${count}`}</Text>}
+    </Text>
+  );
+}
+
 function EquipmentContent() {
   const { gym, loading } = useGym(),
     router = useRouter();
@@ -409,22 +419,11 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
                 }}
                 style={[s.floorTab, f.id === indoorFloorId && s.floorActive]}
               >
-                <Text
-                  style={[
-                    s.floorText,
-                    f.id === indoorFloorId && { color: "white" },
-                  ]}
-                >
-                  {f.name}{" "}
-                  <Text style={{ opacity: 0.7 }}>
-                    {" "}
-                    {
-                      matches.filter(
-                        (r) => r.machine && floorOf.get(r.machine.id) === f.id,
-                      ).length
-                    }
-                  </Text>
-                </Text>
+                <FloorLabel
+                  name={f.name}
+                  count={matches.filter((r) => r.machine && floorOf.get(r.machine.id) === f.id).length}
+                  selected={f.id === indoorFloorId}
+                />
               </Pressable>
             ))}
             {floors.map((f) => (
@@ -438,15 +437,11 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
                 }}
                 style={[s.floorTab, f.id === floor?.id && s.floorActive]}
               >
-                <Text
-                  style={[s.floorText, f.id === floor?.id && { color: "white" }]}
-                >
-                  {f.name}{" "}
-                  <Text style={{ opacity: 0.7 }}>
-                    {" "}
-                    {matches.filter((r) => r.floor?.id === f.id).length}
-                  </Text>
-                </Text>
+                <FloorLabel
+                  name={f.name}
+                  count={matches.filter((r) => r.floor?.id === f.id).length}
+                  selected={f.id === floor?.id}
+                />
               </Pressable>
             ))}
           </ScrollView>
