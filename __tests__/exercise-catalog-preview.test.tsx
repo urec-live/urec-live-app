@@ -109,23 +109,23 @@ it("finds the same catalog exercise by name and alias and displays linked detail
     benchPress.unmount();
     mockParams.mockReturnValue({ id: "urec-preview-absolo-crunch" });
     const abSolo = render(<ExerciseDetail />);
-    expect(screen.getByRole("tab", { name: "Setup", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "1. Setup", selected: true })).toBeTruthy();
     expect(screen.getByText(/Choose a light soft medicine ball/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("tab", { name: "Eccentric", selected: false }));
+    fireEvent.press(screen.getByRole("tab", { name: "5. Eccentric", selected: false }));
     expect(screen.getByText(/Slowly uncurl/)).toBeTruthy();
     expect(screen.queryByText(/Choose a light soft medicine ball/)).toBeNull();
     expect(screen.getByText(/Bring the ball back toward your chest/)).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Eccentric", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "5. Eccentric", selected: true })).toBeTruthy();
 
     abSolo.unmount();
     mockParams.mockReturnValue({ id: "urec-preview-lat-pulldown" });
     render(<ExerciseDetail />);
     expect(screen.queryByText("Tempo")).toBeNull();
-    fireEvent.press(screen.getByRole("tab", { name: "Concentric" }));
+    fireEvent.press(screen.getByRole("tab", { name: "3. Concentric" }));
     expect(screen.getByText("Tempo")).toBeTruthy();
     expect(screen.getByText("2 seconds")).toBeTruthy();
     expect(screen.queryByText("Take 2 seconds to pull the bar down.")).toBeNull();
-    fireEvent.press(screen.getByRole("tab", { name: "Begin" }));
+    fireEvent.press(screen.getByRole("tab", { name: "2. Begin" }));
     expect(screen.getByText("1 second")).toBeTruthy();
   } finally {
     if (previous === undefined) delete process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW;
@@ -134,10 +134,10 @@ it("finds the same catalog exercise by name and alias and displays linked detail
 });
 
 it.each([
-  ["barbell-bench-press", "Press upward until your arms are extended while keeping your shoulders supported.", "Concentric", "2 seconds"],
-  ["rowing", "Drive with your legs, open your hips, then draw the handle toward your lower ribs.", "Concentric", "Strong, smooth drive"],
-  ["supported-calf-stretch", "Hold a mild stretch in the calf of the back leg while breathing steadily; a static stretch has no concentric repetition.", "Hold", "30 seconds"],
-  ["box-jump", "Swing your arms and extend your hips and knees to jump onto the box.", "Concentric", "Explosive with control"],
+  ["barbell-bench-press", "Press upward until your arms are extended while keeping your shoulders supported.", "3. Concentric", "2 seconds"],
+  ["rowing", "Drive with your legs, open your hips, then draw the handle toward your lower ribs.", "3. Concentric", "Strong, smooth drive"],
+  ["supported-calf-stretch", "Hold a mild stretch in the calf of the back leg while breathing steadily; a static stretch has no concentric repetition.", "4. Hold", "30 seconds"],
+  ["box-jump", "Swing your arms and extend your hips and knees to jump onto the box.", "3. Concentric", "Explosive with control"],
 ])("shows form cues and tempo in the %s Movement guide", (id, cue, phase, tempo) => {
   const previous = process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW;
   process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW = "1";
@@ -145,7 +145,7 @@ it.each([
     mockParams.mockReturnValue({ id: `urec-preview-${id}` });
     const { default: ExerciseDetail } = jest.requireActual<{ default: typeof ExerciseDetailType }>("@/app/exercise/[id]");
     render(<ExerciseDetail />);
-    expect(screen.getByRole("tab", { name: "Setup", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "1. Setup", selected: true })).toBeTruthy();
     fireEvent.press(screen.getByRole("tab", { name: phase }));
     expect(screen.getByText(cue)).toBeTruthy();
     expect(screen.getByText("Tempo")).toBeTruthy();

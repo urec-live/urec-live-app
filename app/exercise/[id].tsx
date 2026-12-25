@@ -219,11 +219,11 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
 type PreviewExercise = NonNullable<ReturnType<typeof getPreviewExercise>>;
 
 const formCueSections: { phase: FormCuePhase; label: string }[] = [
-  { phase: "setup", label: "Setup" },
-  { phase: "startingPosition", label: "Begin" },
-  { phase: "concentric", label: "Concentric" },
-  { phase: "bottom", label: "Hold" },
-  { phase: "eccentric", label: "Eccentric" },
+  { phase: "setup", label: "1. Setup" },
+  { phase: "startingPosition", label: "2. Begin" },
+  { phase: "concentric", label: "3. Concentric" },
+  { phase: "bottom", label: "4. Hold" },
+  { phase: "eccentric", label: "5. Eccentric" },
   { phase: "avoid", label: "Avoid" },
 ];
 
@@ -279,7 +279,7 @@ const muscleSections = [
 ] as const;
 
 function CatalogMuscleDetails({ exercise }: { exercise: ExerciseCatalogMetadata }) {
-  const [selectedMuscle, setSelectedMuscle] = useState<{ name: string; description: string; useCase: string } | null>(null);
+  const [selectedMuscle, setSelectedMuscle] = useState<{ name: string; description: string } | null>(null);
   const closeMuscleInfo = () => setSelectedMuscle(null);
   const muscleDefinitions = exercise.muscleDefinitions ?? {};
   return <View style={s.muscleFocus}>
@@ -289,19 +289,19 @@ function CatalogMuscleDetails({ exercise }: { exercise: ExerciseCatalogMetadata 
       return <View key={role}>
         <Text style={s.coachCaption}>{label}</Text>
         {ids.map(id => {
-          const { muscle = id, regionsOrHeads = [], description = "", useCase = "" } = muscleDefinitions[id] ?? {};
+          const { muscle = id, regionsOrHeads = [], description = "" } = muscleDefinitions[id] ?? {};
           const name = regionsOrHeads.length ? `${muscle} (${regionsOrHeads.join(", ")})` : muscle;
           return <Pressable
             key={id}
             accessibilityRole="button"
-            accessibilityLabel={description || useCase ? `About ${name}` : name}
-            disabled={!description && !useCase}
-            onPress={() => setSelectedMuscle({ name, description, useCase })}
+            accessibilityLabel={description ? `About ${name}` : name}
+            disabled={!description}
+            onPress={() => setSelectedMuscle({ name, description })}
             style={s.muscleRow}
           >
             <Text style={s.body}>
               {name}{"\u00a0\u00a0"}
-              {!!(description || useCase) && <MaterialCommunityIcons name="information-outline" size={18} color={c.green} />}
+              {!!description && <MaterialCommunityIcons name="information-outline" size={18} color={c.green} />}
             </Text>
           </Pressable>;
         })}
@@ -333,10 +333,6 @@ function CatalogMuscleDetails({ exercise }: { exercise: ExerciseCatalogMetadata 
           </View>
           <ScrollView bounces={false}>
             {!!selectedMuscle.description && <Text style={s.body}>{selectedMuscle.description}</Text>}
-            {!!selectedMuscle.useCase && <View>
-              <Text style={s.coachCaption}>Everyday use</Text>
-              <Text style={s.body}>{selectedMuscle.useCase}</Text>
-            </View>}
           </ScrollView>
         </View>
       </View>

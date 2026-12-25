@@ -168,12 +168,13 @@ it("renders API catalog cues, tempo and muscle information with local preview di
   render(<ExerciseDetail />);
   fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
   expect(screen.getByText("Secure your thighs under the pads.")).toBeTruthy();
-  fireEvent.press(screen.getByRole("tab", { name: "Concentric" }));
+  fireEvent.press(screen.getByRole("tab", { name: "3. Concentric" }));
   expect(screen.getByText("Drive your elbows down.")).toBeTruthy();
   expect(screen.getByText("2 seconds")).toBeTruthy();
   fireEvent.press(screen.getByRole("button", { name: "About Latissimus dorsi" }));
   expect(screen.getByText("Draws the upper arm toward the body.")).toBeTruthy();
-  expect(screen.getByText("Pulling a heavy door closed.")).toBeTruthy();
+  expect(screen.queryByText("Everyday use")).toBeNull();
+  expect(screen.queryByText("Pulling a heavy door closed.")).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: "Close muscle info" }));
   expect(screen.queryByText("Pulling a heavy door closed.")).toBeNull();
   mockCatalog.mockReturnValue(null);
@@ -202,10 +203,10 @@ it("renders API cadence guidance without appending a seconds unit", () => {
   try {
     render(<ExerciseDetail />);
     fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
-    fireEvent.press(screen.getByRole("tab", { name: "Concentric" }));
+    fireEvent.press(screen.getByRole("tab", { name: "3. Concentric" }));
     expect(screen.getByText("Strong, smooth drive")).toBeTruthy();
     expect(screen.queryByText("Strong, smooth drive seconds")).toBeNull();
-    fireEvent.press(screen.getByRole("tab", { name: "Eccentric" }));
+    fireEvent.press(screen.getByRole("tab", { name: "5. Eccentric" }));
     expect(screen.getByText("Relaxed recovery; about twice the drive time")).toBeTruthy();
   } finally {
     mockCatalog.mockReturnValue(null);
