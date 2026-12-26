@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 
-import ReportIssueScreen from "@/app/report-issue";
+import ReportIssueScreen from "@/app/(tabs)/(equipment)/report-issue";
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: { id?: string; code?: string } = {};
@@ -167,7 +167,7 @@ describe("Report a problem screen", () => {
     });
 
     fireEvent.press(screen.getByText("View my reports"));
-    expect(mockRouter.replace).toHaveBeenCalledWith("/my-reports");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/(equipment)/my-reports");
   });
 
   it("tells the member where to withdraw the report if they sent it by mistake", async () => {
@@ -179,7 +179,7 @@ describe("Report a problem screen", () => {
 
     expect(await screen.findByText(/Reported it by mistake\? You can withdraw it there\./)).toBeTruthy();
     fireEvent.press(screen.getByText("View my reports"));
-    expect(mockRouter.replace).toHaveBeenCalledWith("/my-reports");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/(equipment)/my-reports");
   });
 
   it("goes back when the member taps Done after reporting", async () => {
@@ -202,7 +202,7 @@ describe("Report a problem screen", () => {
 
     expect(await screen.findByText("You already have an open report for this machine.")).toBeTruthy();
     fireEvent.press(screen.getByText("View my reports"));
-    expect(mockRouter.replace).toHaveBeenCalledWith("/my-reports");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/(equipment)/my-reports");
   });
 
   it("keeps the form filled in so the member can retry after a network error", async () => {

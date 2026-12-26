@@ -1,3 +1,4 @@
+import EquipmentActionSheet from "@/components/equipment/EquipmentActionSheet";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -7,7 +8,6 @@ import { closedMessage, HELP_STATUS_DISPLAY } from "@/constants/helpRequests";
 import { useHelpRequest } from "@/contexts/HelpRequestContext";
 import { HelpRequest, isOpenHelpRequest } from "@/services/helpRequestAPI";
 import { confirmAsync } from "@/utils/confirm";
-import { demoPlayerHref } from "@/utils/demoPlayer";
 import { toHelpRequestError } from "@/utils/helpRequestErrors";
 
 /** Request received → On the way / Too busy → Helped */
@@ -39,7 +39,7 @@ function Steps({ request }: { request: HelpRequest }) {
   );
 }
 
-export default function HelpRequestScreen() {
+function HelpRequestContent() {
   const router = useRouter();
   const { activeRequest, lastClosed, confirmReceived, cancel, dismissClosed } = useHelpRequest();
   // A request this member just closed here, so the screen can say thanks before they leave
@@ -104,11 +104,9 @@ export default function HelpRequestScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <Pressable accessibilityRole="button" onPress={goBack} style={styles.backButton}>
-        <Text style={styles.backText}>← Back</Text>
-      </Pressable>
 
-      <Text style={styles.title}>{open ? "Help is on its way" : "Help request"}</Text>
+
+      <Text accessibilityRole="header" style={styles.title}>{open ? "Help is on its way" : "Help request"}</Text>
       <Text style={styles.subtitle}>
         {request.equipmentName}
         {request.equipmentCode ? ` · ${request.equipmentCode}` : ""}
@@ -127,41 +125,6 @@ export default function HelpRequestScreen() {
           <Text style={styles.statusMessage}>{open ? display.message : closedMessage(request)}</Text>
         </View>
       </View>
-
-      {request.demos.length > 0 && (
-        <View style={styles.demos}>
-          <Text style={styles.sectionTitle}>{open ? "While you wait, watch how it's done" : "Watch how it's done"}</Text>
-          {request.demos.map((demo) => (
-            <View key={demo.exerciseName} style={styles.demoRow}>
-              {demo.videoUrl && (
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={`Watch a how-to video for ${demo.exerciseName}`}
-                  style={styles.demoLink}
-                  onPress={() => router.push(demoPlayerHref(demo, "video"))}
-                >
-                  <MaterialCommunityIcons name="play-circle-outline" size={22} color="#D32F2F" />
-                  <Text style={styles.demoText}>{demo.exerciseName}: how-to video</Text>
-                </Pressable>
-              )}
-              {demo.gifUrl && (
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={`Open the GIF demo for ${demo.exerciseName}`}
-                  style={styles.demoLink}
-                  onPress={() => router.push(demoPlayerHref(demo, "gif"))}
-                >
-                  <MaterialCommunityIcons name="file-gif-box" size={22} color="#1976D2" />
-                  <Text style={styles.demoText}>{demo.exerciseName}: GIF demo</Text>
-                </Pressable>
-              )}
-            </View>
-          ))}
-          {request.demos.some((demo) => demo.videoPlaceholder || demo.gifPlaceholder) && (
-            <Text style={styles.demoNote}>These are placeholder clips for now. Real demos are coming soon.</Text>
-          )}
-        </View>
-      )}
 
       {error && (
         <View style={styles.errorBox} accessibilityRole="alert">
@@ -210,12 +173,10 @@ export default function HelpRequestScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#f5f5f5" },
-  container: { flexGrow: 1, backgroundColor: "#f5f5f5", padding: 25, paddingBottom: 40 },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-  backButton: { marginBottom: 20 },
-  backText: { color: "#4CAF50", fontWeight: "700", fontSize: 16 },
-  title: { color: "#1a1a1a", fontSize: 26, fontWeight: "900", textAlign: "center" },
+  screen: { flexGrow: 0, flexShrink: 1, backgroundColor: "#FAFBFC" },
+  container: { backgroundColor: "#FAFBFC", padding: 20, paddingTop: 4, paddingBottom: 40 },
+  centered: { justifyContent: "center", alignItems: "center" },
+  title: { color: "#203449", fontSize: 26, fontWeight: "800", textAlign: "center" },
   subtitle: { color: "#666", fontSize: 15, textAlign: "center", marginTop: 4, marginBottom: 20 },
   steps: { flexDirection: "row", justifyContent: "space-between", marginBottom: 20 },
   step: { flex: 1, alignItems: "center", gap: 6 },
@@ -226,27 +187,14 @@ const styles = StyleSheet.create({
     gap: 12,
     alignItems: "flex-start",
     backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 2,
+    borderRadius: 16,
+    borderWidth: 1,
     padding: 16,
     marginBottom: 20,
   },
   statusTextWrap: { flex: 1 },
-  statusLabel: { fontSize: 18, fontWeight: "900", marginBottom: 4 },
+  statusLabel: { fontSize: 18, fontWeight: "800", marginBottom: 4 },
   statusMessage: { fontSize: 14, color: "#333", lineHeight: 20 },
-  demos: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-  },
-  sectionTitle: { fontSize: 12, fontWeight: "700", color: "#666", textTransform: "uppercase", marginBottom: 8 },
-  demoRow: { gap: 4 },
-  demoLink: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
-  demoText: { fontSize: 15, color: "#1a1a1a", fontWeight: "600", textDecorationLine: "underline" },
-  demoNote: { fontSize: 13, color: "#666", marginTop: 4 },
   errorBox: {
     backgroundColor: "#FDECEA",
     borderColor: "#F5C2C0",
@@ -258,26 +206,31 @@ const styles = StyleSheet.create({
   errorText: { color: "#B71C1C", fontSize: 14 },
   actions: { alignItems: "center", gap: 12 },
   primaryButton: {
-    backgroundColor: "#4CAF50",
-    borderRadius: 30,
+    backgroundColor: "#1976D2",
+    borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 30,
-    minWidth: "70%",
+    width: "100%",
     alignItems: "center",
   },
   primaryButtonText: { color: "#fff", fontWeight: "800", fontSize: 16 },
   secondaryButton: {
     backgroundColor: "#fff",
-    borderRadius: 30,
+    borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 30,
-    minWidth: "70%",
+    width: "100%",
     alignItems: "center",
     borderWidth: 1.5,
     borderColor: "#F5C2C0",
   },
   secondaryButtonText: { color: "#D32F2F", fontWeight: "700", fontSize: 15 },
   disabled: { opacity: 0.5 },
-  emptyTitle: { fontSize: 20, fontWeight: "800", color: "#1a1a1a", marginTop: 12 },
+  emptyTitle: { fontSize: 20, fontWeight: "800", color: "#203449", marginTop: 12 },
   emptyText: { fontSize: 14, color: "#666", textAlign: "center", marginVertical: 12 },
 });
+
+export default function HelpRequestScreen() {
+  const { dismissClosed } = useHelpRequest();
+  return <EquipmentActionSheet label="help request" onClose={dismissClosed}><HelpRequestContent /></EquipmentActionSheet>;
+}

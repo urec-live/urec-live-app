@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import WorkoutLibrary from "@/app/(tabs)/workout/library";
+import WorkoutLibrary from "@/app/(tabs)/(workout)/workout/library";
 
 const mockList = jest.fn();
 let mockGuestCatalog: unknown[];

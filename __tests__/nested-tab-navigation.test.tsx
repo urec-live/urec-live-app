@@ -1,0 +1,155 @@
+import React from "react";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { Pressable, Text, View } from "react-native";
+import { router, Stack, usePathname } from "expo-router";
+import { fireEvent, renderRouter, screen, waitFor, type MockContextConfig } from "expo-router/testing-library";
+import TabIndex from "@/app/(tabs)/index";
+import * as TabLayout from "@/app/(tabs)/_layout";
+import * as EquipmentLayout from "@/app/(tabs)/(equipment)/_layout";
+import * as WorkoutLayout from "@/app/(tabs)/(workout)/_layout";
+import * as WorkoutPagesLayout from "@/app/(tabs)/(workout)/workout/_layout";
+import * as HistoryLayout from "@/app/(tabs)/(history)/_layout";
+import * as LeagueLayout from "@/app/(tabs)/(league)/_layout";
+import * as AiLayout from "@/app/(tabs)/(ai)/_layout";
+import * as ProfileLayout from "@/app/(tabs)/(profile)/_layout";
+import * as ProfilePagesLayout from "@/app/(tabs)/(profile)/profile/_layout";
+import * as AuthLayout from "@/app/(tabs)/(profile)/(auth)/_layout";
+import EquipmentActionSheet from "@/components/equipment/EquipmentActionSheet";
+
+let mockUser: { username: string } | null = { username: "sam" };
+let mockGym: { id: number; name: string } | null = { id: 7, name: "UREC" };
+jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ loading: false, user: mockUser }) }));
+jest.mock("@/contexts/GymContext", () => ({ useGym: () => ({ gym: mockGym, loading: false }) }));
+jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
+jest.mock("@/components/matt/MattAvatar", () => ({ MattAvatar: () => null }));
+jest.mock("expo-blur", () => ({ BlurView: () => null }));
+jest.mock("@/utils/exerciseCatalogPreview", () => ({ exerciseCatalogPreviewEnabled: false }));
+
+function Root() {
+  return <Stack screenOptions={{ headerShown: false }}><Stack.Screen name="(tabs)" /></Stack>;
+}
+function FixtureScreen() {
+  const pathname = usePathname();
+  const content = <View>
+    <Text>{`Screen ${pathname}`}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open machine" onPress={() => router.push({ pathname: "/machine/[id]", params: { id: 12 } })}><Text>Machine</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open equipment exercise" onPress={() => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 3 } })}><Text>Exercise</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open workout exercise" onPress={() => router.push({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 3 } })}><Text>Workout exercise</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Call staff" onPress={() => router.push("/help-request")}><Text>Help</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Report problem" onPress={() => router.push("/report-issue")}><Text>Report</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open profile settings" onPress={() => router.push("/profile/settings")}><Text>Settings</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()}><Text>Back</Text></Pressable>
+  </View>;
+  return pathname === "/help-request" || pathname === "/report-issue"
+    ? <EquipmentActionSheet label={pathname === "/help-request" ? "help request" : "report a problem"}>{content}</EquipmentActionSheet>
+    : content;
+}
+// Use the actual route inventory and layout modules. Only leaf data/UI is stubbed.
+const routes: Record<string, unknown> = {};
+function addRoutes(directory: string, prefix = "") {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const key = prefix + entry.name;
+    if (entry.isDirectory()) addRoutes(join(directory, entry.name), key + "/");
+    else if (entry.name.endsWith(".tsx")) routes[key.slice(0, -4)] = FixtureScreen;
+  }
+}
+addRoutes(join(process.cwd(), "app"));
+Object.assign(routes, {
+  _layout: Root,
+  "(tabs)/_layout": TabLayout,
+  "(tabs)/index": TabIndex,
+  "(tabs)/(equipment)/_layout": EquipmentLayout,
+  "(tabs)/(workout)/_layout": WorkoutLayout,
+  "(tabs)/(workout)/workout/_layout": WorkoutPagesLayout,
+  "(tabs)/(history)/_layout": HistoryLayout,
+  "(tabs)/(league)/_layout": LeagueLayout,
+  "(tabs)/(ai)/_layout": AiLayout,
+  "(tabs)/(profile)/_layout": ProfileLayout,
+  "(tabs)/(profile)/profile/_layout": ProfilePagesLayout,
+  "(tabs)/(profile)/(auth)/_layout": AuthLayout,
+});
+const start = (initialUrl: string) => renderRouter(routes as MockContextConfig, { initialUrl });
+function activeTab(state: ReturnType<ReturnType<typeof start>["getRouterState"]>): string | undefined {
+  if (!state) return undefined;
+  const route = state.routes[state.index ?? 0];
+  return state.type === "tab" ? route.name : activeTab(route.state);
+}
+async function expectTab(result: ReturnType<typeof start>, tab: string) {
+  // Assert the native navigator's selected route. UIKit mounts lazy destination
+  // screens on-device; Jest does not perform that native attachment.
+  await waitFor(() => expect(activeTab(result.getRouterState())).toBe(`(${tab})`));
+  expect(screen.getByText("Workout")).toBeTruthy();
+  expect(screen.getByText("Profile")).toBeTruthy();
+}
+async function expectPath(result: ReturnType<typeof start>, pathname: string, tab: string) {
+  await waitFor(() => expect(result.getPathname()).toBe(pathname));
+  expect(result.getSegments().slice(0, 2)).toEqual(["(tabs)", `(${tab})`]);
+  expect(screen.getByText("Workout")).toBeTruthy();
+  expect(screen.getByText("Profile")).toBeTruthy();
+}
+const press = (name: string) => fireEvent.press(screen.getByRole("button", { name }));
+beforeEach(() => { mockUser = { username: "sam" }; mockGym = { id: 7, name: "UREC" }; });
+
+it("switches all six native tabs with no separate navigation bar", async () => {
+  const result = start("/workout");
+  for (const tab of ["Equipment", "History", "League", "AI", "Profile", "Workout"]) {
+    fireEvent.press(screen.getByText(tab));
+    await expectTab(result, tab.toLowerCase());
+  }
+});
+
+it("keeps machine and exercise details in Equipment and returns to the machine", async () => {
+  const result = start("/equipment");
+  press("Open machine");
+  await expectPath(result, "/machine/12", "equipment");
+  press("Open equipment exercise");
+  await expectPath(result, "/exercise/3", "equipment");
+  press("Go back");
+  await expectPath(result, "/machine/12", "equipment");
+  fireEvent.press(screen.getByText("History"));
+  await expectTab(result, "history");
+  fireEvent.press(screen.getByText("Equipment"));
+  await expectPath(result, "/machine/12", "equipment");
+});
+
+it.each([["Call staff", "/help-request", "help request"], ["Report problem", "/report-issue", "report a problem"]])("keeps tabs visible during %s and closes back to the machine", async (button, path, label) => {
+  const result = start("/equipment");
+  press("Open machine");
+  press(button);
+  await expectPath(result, path, "equipment");
+  press(`Close ${label}`);
+  await expectPath(result, "/machine/12", "equipment");
+});
+
+it("keeps Workout exercise details in Workout", async () => {
+  const result = start("/workout/library");
+  press("Open workout exercise");
+  await expectPath(result, "/exercise/3", "workout");
+  press("Go back");
+  await expectPath(result, "/workout/library", "workout");
+});
+
+it("resets Profile's nested stack when its tab is pressed", async () => {
+  const result = start("/profile/settings");
+  fireEvent.press(screen.getByText("Workout"));
+  await expectTab(result, "workout");
+  fireEvent.press(screen.getByText("Profile"));
+  await expectPath(result, "/profile", "profile");
+});
+
+it("keeps tabs reachable when a gym prerequisite is missing", async () => {
+  mockGym = null;
+  const result = start("/machine/12");
+  expect(screen.getByText("Connect to a gym to use equipment and maps.")).toBeTruthy();
+  fireEvent.press(screen.getByText("Workout"));
+  await expectTab(result, "workout");
+});
+
+it("keeps guest sign-in inside Profile's stack with tabs available", async () => {
+  mockUser = null;
+  const result = start("/login");
+  await expectPath(result, "/login", "profile");
+  fireEvent.press(screen.getByText("Workout"));
+  await expectTab(result, "workout");
+});

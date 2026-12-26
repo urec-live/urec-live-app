@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import React from "react";
 import { DeviceEventEmitter, Platform, StyleSheet } from "react-native";
 
-import CommunityChatScreen from "@/app/chat/community";
-import DMConversationScreen from "@/app/chat/dm/[username]";
+import CommunityChatScreen from "@/app/(tabs)/(league)/chat/community";
+import DMConversationScreen from "@/app/(tabs)/(league)/chat/dm/[username]";
 import type { ChatMessageResponse } from "@/services/messagingAPI";
 
 const mockPush = jest.fn();

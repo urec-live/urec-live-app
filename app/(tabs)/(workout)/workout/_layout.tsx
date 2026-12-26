@@ -1,4 +1,4 @@
-// urec-live-app/app/(tabs)/workout/_layout.tsx
+// urec-live-app/app/(tabs)/(workout)/workout/_layout.tsx
 
 import { Stack } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';

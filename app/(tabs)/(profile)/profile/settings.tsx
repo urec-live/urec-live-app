@@ -136,7 +136,7 @@ export default function ProfileSettings() {
         <ProfileRow icon="lifebuoy" title="Help & support" description="Contact UREC Live or report a chat message"
           onPress={() => router.push("/support")} />
         <ProfileRow icon="clipboard-check-outline" title="My equipment reports" description="Track repairs on reported machines"
-          onPress={() => router.push("/my-reports")} />
+          onPress={() => router.push("/(tabs)/(profile)/my-reports")} />
       </ProfileGroup>
       <ProfileGroup title="Account">
         <ProfileRow icon="account-remove-outline" title="Delete account" description="Permanently delete your account and data"

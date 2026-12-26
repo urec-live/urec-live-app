@@ -3,7 +3,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 import { Alert, Platform } from "react-native";
 
-import LoginScreen from "@/app/(auth)/login";
+import LoginScreen from "@/app/(tabs)/(profile)/(auth)/login";
 
 jest.mock("expo-router", () => ({ useRouter: () => ({ replace: jest.fn() }) }));
 jest.mock("react-native-safe-area-context", () => ({

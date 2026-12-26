@@ -40,7 +40,7 @@ export default function CustomExercise() {
       const e = id
         ? await exerciseAPI.update(Number(id), form)
         : await exerciseAPI.create(form);
-      router.replace({ pathname: "/exercise/[id]", params: { id: e.id } });
+      router.replace({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: e.id } });
     } catch {
       setError(
         "Could not save. Check your connection, required fields and whether you already use this name.",

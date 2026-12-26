@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCachedResource } from "@/hooks/useCachedResource";
 import { cacheKeys, fetchHistory, STALE_MS } from "@/services/cachedResources";
 import type { SessionResponse } from "@/services/sessionAPI";
-import { DailyWorkout, useWorkout } from "../../contexts/WorkoutContext";
+import { DailyWorkout, useWorkout } from "@/contexts/WorkoutContext";
 import { useBodyMeasurements } from "@/hooks/useBodyMeasurements";
 import { workoutColors as c } from "@/components/workout/palette";
 import WorkoutHistoryCalendar from "@/components/WorkoutHistoryCalendar";

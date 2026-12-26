@@ -1,10 +1,9 @@
+import EquipmentActionSheet from "@/components/equipment/EquipmentActionSheet";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -29,7 +28,7 @@ interface ReportTarget {
 }
 
 // Errors and success are shown inline rather than with Alert, whose buttons don't work on web
-export default function ReportIssueScreen() {
+function ReportIssueContent() {
   // Opened with the machine's numeric id (machine page) or its QR code (scanner, workout tracker)
   const { id, code } = useLocalSearchParams<{ id?: string; code?: string }>();
   const router = useRouter();
@@ -101,7 +100,7 @@ export default function ReportIssueScreen() {
         <Text style={styles.successText}>
           {"We'll update the status in My Reports as the repair moves along. Reported it by mistake? You can withdraw it there."}
         </Text>
-        <Pressable style={styles.primaryButton} onPress={() => router.replace("/my-reports")}>
+        <Pressable style={styles.primaryButton} onPress={() => router.replace("/(tabs)/(equipment)/my-reports")}>
           <Text style={styles.primaryButtonText}>View my reports</Text>
         </Pressable>
         <Pressable style={styles.secondaryButton} onPress={goBack}>
@@ -122,23 +121,18 @@ export default function ReportIssueScreen() {
             </Pressable>
           </>
         ) : (
-          <ActivityIndicator size="large" color="#4CAF50" accessibilityLabel="Loading machine" />
+          <ActivityIndicator size="large" color="#1976D2" accessibilityLabel="Loading machine" />
         )}
       </View>
     );
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={goBack} style={styles.backButton}>
-          <Text style={styles.backText}>← Back</Text>
-        </Pressable>
+    <View style={styles.screen}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 
-        <Text style={styles.title}>Report a problem</Text>
+
+        <Text accessibilityRole="header" style={styles.title}>Report a problem</Text>
         <View style={styles.machineRow}>
           <MaterialCommunityIcons name="dumbbell" size={18} color="#666" />
           <Text style={styles.machineName}>{machine.name}</Text>
@@ -201,7 +195,7 @@ export default function ReportIssueScreen() {
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{submitError.message}</Text>
             {submitError.alreadyReported && (
-              <Pressable onPress={() => router.replace("/my-reports")}>
+              <Pressable onPress={() => router.replace("/(tabs)/(equipment)/my-reports")}>
                 <Text style={styles.errorLink}>View my reports</Text>
               </Pressable>
             )}
@@ -225,49 +219,49 @@ export default function ReportIssueScreen() {
           Staff will review your report. You can follow its status in My Reports.
         </Text>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
-    backgroundColor: "#f5f5f5",
+    flexShrink: 1,
+    backgroundColor: "#FAFBFC",
   },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   content: {
-    padding: 25,
+    paddingHorizontal: 20,
+    paddingTop: 0,
     paddingBottom: 40,
   },
   centered: {
-    flex: 1,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: "#FAFBFC",
     justifyContent: "center",
     alignItems: "center",
-    padding: 25,
-  },
-  backButton: {
-    marginBottom: 20,
-  },
-  backText: {
-    color: "#4CAF50",
-    fontWeight: "700",
-    fontSize: 16,
+    padding: 20,
   },
   title: {
-    color: "#1a1a1a",
-    fontSize: 28,
-    fontWeight: "900",
+    color: "#203449",
+    fontSize: 25,
+    fontWeight: "800",
+    textAlign: "center",
     marginBottom: 6,
   },
   machineRow: {
+    alignSelf: "center",
+    maxWidth: "100%",
+    justifyContent: "center",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   machineName: {
-    fontSize: 16,
-    fontWeight: "700",
+    flexShrink: 1,
+    textAlign: "center",
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "600",
     color: "#666",
   },
   sectionLabel: {
@@ -283,8 +277,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 2,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: "#e0e0e0",
     padding: 14,
     marginBottom: 12,
@@ -301,8 +295,8 @@ const styles = StyleSheet.create({
   },
   severityLabel: {
     fontSize: 16,
-    fontWeight: "800",
-    color: "#1a1a1a",
+    fontWeight: "700",
+    color: "#203449",
     marginBottom: 2,
   },
   severityHint: {
@@ -312,13 +306,13 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: "#fff",
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: "#e0e0e0",
     padding: 14,
     minHeight: 120,
     fontSize: 15,
-    color: "#1a1a1a",
+    color: "#203449",
     marginTop: 12,
   },
   inputFooter: {
@@ -350,8 +344,8 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   primaryButton: {
-    backgroundColor: "#4CAF50",
-    borderRadius: 30,
+    backgroundColor: "#1976D2",
+    borderRadius: 14,
     paddingVertical: 15,
     paddingHorizontal: 30,
     alignItems: "center",
@@ -377,7 +371,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   secondaryButtonText: {
-    color: "#4CAF50",
+    color: "#1976D2",
     fontWeight: "800",
     fontSize: 16,
   },
@@ -391,15 +385,15 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "#4CAF50",
+    backgroundColor: "#1976D2",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
   },
   successTitle: {
     fontSize: 22,
-    fontWeight: "900",
-    color: "#1a1a1a",
+    fontWeight: "700",
+    color: "#203449",
     textAlign: "center",
     marginBottom: 8,
   },
@@ -408,7 +402,7 @@ const styles = StyleSheet.create({
     color: "#666",
     textAlign: "center",
     lineHeight: 21,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   loadErrorText: {
     color: "#FF3B30",
@@ -417,3 +411,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 });
+
+export default function ReportIssueScreen() {
+  return <EquipmentActionSheet label="report a problem"><ReportIssueContent /></EquipmentActionSheet>;
+}

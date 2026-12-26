@@ -1,14 +1,12 @@
 import { GuestBackupWorker } from "@/components/profile/GuestBackup";
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack, usePathname, Link } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Stack, usePathname } from 'expo-router';
 import { GymProvider, useGym } from '@/contexts/GymContext';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { exerciseCatalogPreviewEnabled } from "@/utils/exerciseCatalogPreview";
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLiveMachineUpdates } from '@/hooks/useLiveMachineUpdates';
 import { setCacheGymScope } from '@/services/cachedResources';
@@ -28,10 +26,7 @@ export const unstable_settings = {
 
 function RootLayoutNav() {
   const { loading, user } = useAuth();
-  const { gym, loading: gymLoading } = useGym();
-  const pathname = usePathname();
-  const previewMachineRoute = exerciseCatalogPreviewEnabled && pathname.startsWith("/machine/urec-preview-");
-  const gymRoute = !previewMachineRoute && ['/equipment','/machine/','/report-issue','/workout/equipment/'].some(prefix => pathname.startsWith(prefix));
+  const { gym } = useGym();
   // Machine statuses stay live on every screen, not just the Equipment tab (before the early return: it's a hook)
   useLiveMachineUpdates(!!user);
   // Saved machine lists and floor plans are per gym. Set before the screens below build their keys;
@@ -42,13 +37,6 @@ function RootLayoutNav() {
     return null;
   }
 
-  if (user && gymRoute && (gymLoading || !gym)) return <>
-    <BackendUnreachableNotice />
-    <View style={{ padding: 28, gap: 16 }}>
-      <Text>{gymLoading ? 'Loading your gym…' : 'Connect to a gym to use equipment and maps.'}</Text>
-      <Link href="/settings/gym">Connect to a gym in Settings</Link><Link href="/workout/library">Browse all exercises</Link>
-    </View>
-  </>;
   return (
     <>
       {/* Signed in or not: the sign-in screen needs it too */}
@@ -59,33 +47,6 @@ function RootLayoutNav() {
       {user && <GuestBackupWorker />}
       <Stack key={gym?.id ?? "independent"} screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="workout-session" />
-        <Stack.Screen name="settings/plan" />
-        <Stack.Screen name="exercise/[id]" options={{ headerShown: false }} />
-        <Stack.Protected guard={!user}>
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!!user || exerciseCatalogPreviewEnabled}>
-          <Stack.Screen name="machine/[id]" options={{ headerShown: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!!user}>
-          <Stack.Screen name="chat/community" options={{ headerShown: false }} />
-          <Stack.Screen name="chat/dm/index" options={{ headerShown: false }} />
-          <Stack.Screen name="chat/dm/[username]" options={{ headerShown: false }} />
-          <Stack.Screen name="demo-player" options={{ headerShown: false }} />
-          <Stack.Screen name="help-request" options={{ headerShown: false }} />
-          <Stack.Screen name="my-reports" options={{ headerShown: false }} />
-          <Stack.Screen name="progress/[exercise]" options={{ headerShown: false }} />
-          <Stack.Screen name="report-issue" options={{ headerShown: false }} />
-          <Stack.Screen name="settings/gym" options={{ headerShown: false }} />
-          <Stack.Screen name="exercise/custom" options={{ headerShown: false }} />
-          <Stack.Screen name="matt" options={{ headerShown: false }} />
-          <Stack.Screen name="summary" options={{ headerShown: false }} />
-          <Stack.Screen name="users/[username]" options={{ headerShown: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-        </Stack.Protected>
-        <Stack.Screen name="privacy-policy" />
-        <Stack.Screen name="support" />
       </Stack>
       {user ? <ActiveExerciseTracker /> : null}
     </>

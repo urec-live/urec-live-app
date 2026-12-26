@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import React from "react";
 import { Alert, AlertButton } from "react-native";
 
-import MachinePicker from "@/app/(tabs)/workout/equipment/[exercise]";
+import MachinePicker from "@/app/(tabs)/(workout)/workout/equipment/[exercise]";
 import { cacheKeys } from "@/services/cachedResources";
 import type { MachineDto } from "@/services/machineAPI";
 import { clearCache, patchCachedMachine, peekCached, setLiveSinceSource, writeCached } from "@/services/resourceCache";

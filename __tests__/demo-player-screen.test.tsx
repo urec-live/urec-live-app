@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import React from "react";
 import { Linking, Platform } from "react-native";
 
-import DemoPlayerScreen from "@/app/demo-player";
+import DemoPlayerScreen from "@/screens/demo-player";
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: Record<string, string> = {};

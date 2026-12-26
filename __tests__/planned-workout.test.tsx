@@ -1,7 +1,7 @@
 import "react-native-gesture-handler/jestSetup";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Alert } from "react-native";
-import WorkoutSessionScreen from "@/app/workout-session";
+import WorkoutSessionScreen from "@/app/(tabs)/(workout)/workout-session";
 
 import type { DayPlanResponse } from "@/services/planAPI";
 
@@ -124,7 +124,7 @@ it("offers workout and equipment details for a card", () => {
   fireEvent.press(screen.getByRole("button", { name: "Open Workout" }));
   fireEvent.press(screen.getByLabelText("About Pulldown"));
   fireEvent.press(screen.getByRole("button", { name: "Open Equipment" }));
-  expect(mockPush).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: 11 } });
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 11 } });
   expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/workout/equipment/[exercise]" }));
 });
 
