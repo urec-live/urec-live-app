@@ -208,6 +208,8 @@ export const INDOOR_FLOORS = FLOORS.map(({ id, name, level, outline }) => ({
   view: view(outline),
 }));
 export const LEVEL_1 = INDOOR_FLOORS[0];
+/** Full-building bounds for the all-levels equipment overview. */
+export const INDOOR_OVERVIEW = view(FULL);
 export const VENUE_BOUNDS = bounds(FULL);
 
 /** The zoom at which `metres` on the ground span `points` on screen (Mapbox: 512-point tiles at zoom 0). */

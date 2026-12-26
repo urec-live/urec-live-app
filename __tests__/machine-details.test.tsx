@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 
-import MachineDetails from "@/app/machine/[id]";
+import MachineDetails from "@/app/(tabs)/(equipment)/machine/[id]";
 import { cacheKeys } from "@/services/cachedResources";
 import { clearCache, patchCachedMachine, writeCached } from "@/services/resourceCache";
 
@@ -156,11 +156,16 @@ describe("Machine details screen", () => {
     ]);
     render(<MachineDetails />);
     fireEvent.press(await screen.findByRole("link", { name: "View Bench Press" }));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: 7 } });
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 7 } });
     expect(screen.getByLabelText("Bench Press demonstration")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Linked exercises" })).toBeTruthy();
+    expect(screen.getByText("Muscle groups")).toBeTruthy();
+    expect(screen.getByText("Chest")).toBeTruthy();
+    expect(screen.getByText("1 / 2")).toBeTruthy();
+    expect(screen.getByText("2 / 2")).toBeTruthy();
     expect(screen.getByText("No demonstration available yet.")).toBeTruthy();
     fireEvent.press(screen.getByRole("link", { name: "View Incline Press" }));
-    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/exercise/[id]", params: { id: 18 } });
+    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 18 } });
   });
 
   it("opens the report form for this machine", async () => {

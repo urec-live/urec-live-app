@@ -10,7 +10,7 @@ export default function PrivacyPolicy() {
   const { user } = useAuth();
   return (
     <ProfilePage title="Privacy policy" back
-      onBack={() => router.canGoBack() ? router.back() : router.replace(user ? "/profile" : "/(auth)/login")}>
+      onBack={() => router.canGoBack() ? router.back() : router.replace(user ? "/profile" : "/(tabs)/(profile)/(auth)/login")}>
       <View style={{ paddingHorizontal: 16, gap: 10 }}>
         {policy.blocks.map(({ kind, text }, index) => (
           <Text

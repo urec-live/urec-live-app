@@ -27,7 +27,7 @@ export function MattToggle() {
     try {
       await AsyncStorage.setItem(enabledKey(user.username), String(next));
       setEnabled(next);
-      if (next) router.navigate("/matt");
+      if (next) router.navigate("/(tabs)/(ai)/matt");
     } catch {
       Alert.alert("Could not save your Matt preference");
     }
@@ -52,7 +52,7 @@ export function MattToggle() {
         <Text style={{ color: "#405F52" }}>Your voice workout trainer</Text>
         {enabled && (
           <Pressable
-            onPress={() => router.navigate("/matt")}
+            onPress={() => router.navigate("/(tabs)/(ai)/matt")}
             accessibilityRole="button"
             hitSlop={6}
           >

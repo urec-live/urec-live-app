@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react-native";
 import React from "react";
 import { Dimensions } from "react-native";
 import IndoorMap from "@/components/equipment/IndoorMap";
-import { INDOOR_FLOORS, OPEN_CLASSES, squareAround, zoomToFit } from "@/constants/indoorVenue";
+import { INDOOR_FLOORS, INDOOR_OVERVIEW, OPEN_CLASSES, squareAround, zoomToFit } from "@/constants/indoorVenue";
 
 // The real package is native ESM that Jest can't load; plain Views keep the props we check.
 jest.mock("@rnmapbox/maps", () => {
@@ -230,4 +230,53 @@ it("focuses a selected machine only on its own floor", () => {
   expect(camera().minZoomLevel).toBe(zoomToFit(floor("l1").view.side, Dimensions.get("window").width - 32));
   screen.rerender(<IndoorMap {...base} floorId="l5" highlightedEquipmentId={1} />);
   expectFloorView("l5");
+});
+
+
+it("shows equipment from every level in a grey overview and restores level styling", () => {
+  const allPlaced = [...placed, { machine: { ...bench, id: 2 }, floorId: "l5", at: [105, 20] as [number, number] }];
+  render(<IndoorMap {...base} placed={allPlaced} showAllFloors />);
+  const boxes = () => screen.getByTestId("layer:equipment-boxes").props;
+  const colors = () => screen.getByTestId("source:equipment").props.shape.features.map((f: { properties: { color: string } }) => f.properties.color);
+  expect(camera().bounds).toBe(INDOOR_OVERVIEW.bounds);
+  expect(JSON.stringify(boxes().filter)).toContain('["has","floor_id"]');
+  expect(JSON.stringify(boxes().filter)).not.toContain('"l1"');
+  expect(new Set(colors())).toEqual(new Set(["#929D97"]));
+  expect(boxes().style.fillExtrusionOpacity).toBe(0.55);
+  expect(screen.getByTestId("layer:indoor-labels").props.style.textOpacity).toBe(0);
+  expect(screen.getByTestId("layer:indoor-rooms").props.style.fillColor).toBe("#C8D0CB");
+
+  screen.rerender(<IndoorMap {...base} placed={allPlaced} />);
+  expectFloorView("l1");
+  expect(JSON.stringify(boxes().filter)).toContain('"l1"');
+  expect(new Set(colors())).toEqual(new Set(["#57718B"]));
+  expect(boxes().style.fillExtrusionOpacity).toBe(1);
+  expect(screen.getByTestId("layer:indoor-labels").props.style.textOpacity).toBe(1);
+});
+
+it("keeps the overview grey in 2D and can select equipment on another level", () => {
+  const other = { machine: { ...bench, id: 2 }, floorId: "l5", at: [105, 20] as [number, number] };
+  const onSelectEquipment = jest.fn();
+  render(<IndoorMap {...base} placed={[...placed, other]} showAllFloors is3d={false} onSelectEquipment={onSelectEquipment} />);
+  const points = screen.getByTestId("layer:equipment-dots").props;
+  expect(JSON.stringify(points.filter)).toContain('["has","floor_id"]');
+  expect(points.style.circleOpacity).toEqual(["case", ["==", ["get", "dim"], true], 0.15, 0.55]);
+  screen.getByTestId("source:equipment").props.onPress({ features: [{ properties: { id: 2 } }] });
+  expect(onSelectEquipment).toHaveBeenCalledWith(other.machine);
+  screen.rerender(<IndoorMap {...base} placed={[...placed, other]} showAllFloors highlightedEquipmentId={2} />);
+  expect(camera().bounds).not.toBe(INDOOR_OVERVIEW.bounds);
+});
+
+it("remembers overview camera movement separately from each level", () => {
+  render(<IndoorMap {...base} />);
+  pinch([-80.735, 35.308], 19.4);
+  rest();
+  screen.rerender(<IndoorMap {...base} showAllFloors />);
+  expect(camera().bounds).toBe(INDOOR_OVERVIEW.bounds);
+  pinch([-80.734, 35.309], 19.1);
+  rest();
+  screen.rerender(<IndoorMap {...base} />);
+  expectBackAt([-80.735, 35.308], 19.4);
+  screen.rerender(<IndoorMap {...base} showAllFloors />);
+  expectBackAt([-80.734, 35.309], 19.1);
 });

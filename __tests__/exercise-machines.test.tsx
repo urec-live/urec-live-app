@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 
-import ExerciseMachines from "@/app/(tabs)/workout/equipment/[exercise]";
+import ExerciseMachines from "@/app/(tabs)/(workout)/workout/equipment/[exercise]";
 import { clearCache, patchCachedMachine } from "@/services/resourceCache";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn() };

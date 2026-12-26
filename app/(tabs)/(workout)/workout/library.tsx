@@ -568,7 +568,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                     accessibilityLabel={`${exerciseDisplayName(item)}, ${item.muscleGroup}, ${metricLabels[item.loggingMode]}`}
                     onPress={() =>
                       router.push({
-                        pathname: "/exercise/[id]",
+                        pathname: "/(tabs)/(workout)/exercise/[id]",
                         params: { id: item.id },
                       })
                     }

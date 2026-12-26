@@ -1,3 +1,4 @@
+import { useExerciseDetailPathname } from "@/components/navigation/exercise-navigation-context";
 import { Image } from "expo-image";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { workoutColors as c } from "@/components/workout/palette";
@@ -103,6 +104,7 @@ interface Props {
 
 export default function EquipmentDemoGallery({ exercise, username, genericEquipmentName, hasGym, aliases, previewEquipment }: Props) {
   const router = useRouter();
+  const exerciseDetailPathname = useExerciseDetailPathname();
   const { name: exerciseName, custom: isCustomExercise } = exercise;
   const names = [exerciseName, ...(aliases ?? [])].map(name => name.trim().toLowerCase());
   const setupName = isCustomExercise ? undefined : names.find(name => variationSetups(name));
@@ -150,7 +152,7 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
           demos={demos}
           openDemo={demo => {
             if (demo.exercise && demo.exercise.id !== exercise.id) {
-              router.push({ pathname: "/exercise/[id]", params: { id: demo.exercise.id } });
+              router.push({ pathname: exerciseDetailPathname, params: { id: demo.exercise.id } });
             }
           }}
           currentExerciseId={exercise.id}
@@ -280,7 +282,7 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
             <Text style={[styles.name, paged && styles.pagedName]}>{name}</Text>
           );
           return (
-            <View key={machineId ?? name} style={[styles.slide, { width: pageWidth }]}>
+            <View key={machineId ?? name} style={[styles.slide, (exercise || bundled) && styles.variationSlide, { width: pageWidth }]}>
               {!openDemo || !canOpen ? title : (
                 <Pressable
                   accessibilityRole="link"
@@ -296,18 +298,16 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
                 <Text style={styles.gif}>GIF</Text>
                 <Text style={styles.placeholder}>GIF placeholder</Text>
               </View>}
+              {paged && (
+                <View pointerEvents="none" style={styles.indicators} accessible accessibilityLabel={`Demo ${index + 1} of ${demos.length}`}>
+                  <Text style={styles.position}>{index + 1} / {demos.length}</Text>
+                </View>
+              )}
               {locateExercise && <LocateDemo demo={demo} exerciseName={locateExercise} />}
             </View>
           );
         })}
       </ScrollView>
-      {paged && (
-        <View pointerEvents="none" style={styles.indicators} accessible accessibilityLabel={`Demo ${activePage + 1} of ${demos.length}`}>
-          {demos.map(({ name, machineId }, index) => (
-            <View key={machineId ?? name} style={[styles.dot, index === activePage && styles.activeDot]} />
-          ))}
-        </View>
-      )}
       {renderAction?.(demos[activePage] ?? demos[0])}
     </View>
   );
@@ -376,11 +376,13 @@ function VariationMedia({ exercise, bundled, active }: {
 const styles = StyleSheet.create({
   locate: { position: "absolute", bottom: 12, right: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: c.lime, alignItems: "center", justifyContent: "center" },
   section: { gap: 8 },
-  variationName: { color: c.pale, fontSize: 13, marginTop: 4 },
+  variationName: { position: "absolute", top: 48, left: 16, right: 16, color: c.pale, fontSize: 13 },
   variationMedia: {
-    width: "100%",
-    aspectRatio: 1.7,
-    marginTop: 12,
+    position: "absolute",
+    top: 72,
+    bottom: 72,
+    left: 16,
+    right: 16,
     borderRadius: 12,
     overflow: "hidden",
     backgroundColor: "#24493C",
@@ -388,16 +390,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   carousel: { backgroundColor: c.forest, borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
-  slide: { minHeight: 220, padding: 18 },
-  equipmentLink: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: 32 },
+  slide: { minHeight: 200, aspectRatio: 1.7, padding: 16 },
+  variationSlide: { aspectRatio: 1.1, minHeight: 280 },
+  equipmentLink: { zIndex: 1, flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: 32 },
   name: { color: c.paper, fontSize: 16, fontWeight: "700", flexShrink: 1, paddingVertical: 2 },
   pagedName: { maxWidth: "73%" },
-  preview: { flex: 1, minHeight: 144, alignItems: "center", justifyContent: "center", gap: 8, paddingTop: 16 },
+  preview: { position: "absolute", top: 56, bottom: 56, left: 16, right: 16, alignItems: "center", justifyContent: "center", gap: 6 },
   gif: { color: c.lime, fontSize: 28, fontWeight: "800", letterSpacing: 3 },
   placeholder: { color: c.pale, fontSize: 12 },
-  indicators: { position: "absolute", top: 25, right: 18, flexDirection: "row", alignItems: "center", gap: 4 },
-  dot: { width: 4, height: 5, borderRadius: 3, backgroundColor: c.line, opacity: 0.5 },
-  activeDot: { width: 15, backgroundColor: c.lime, opacity: 1 },
+  indicators: { position: "absolute", top: 18, right: 18, flexDirection: "row", alignItems: "center", gap: 4 },
+  position: { backgroundColor: c.lime, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4, color: c.forest, fontSize: 12, fontWeight: "700" },
   errorRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   status: { color: c.muted, fontSize: 13 },
   retry: { color: c.green, fontSize: 13, fontWeight: "700", padding: 10 },

@@ -1,8 +1,8 @@
 import React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
-import type WorkoutLibraryType from "@/app/(tabs)/workout/library";
-import type MachineDetailsType from "@/app/machine/[id]";
-import type ExerciseDetailType from "@/app/exercise/[id]";
+import type WorkoutLibraryType from "@/app/(tabs)/(workout)/workout/library";
+import type MachineDetailsType from "@/app/(tabs)/(equipment)/machine/[id]";
+import type ExerciseDetailType from "@/screens/exercise-detail";
 
 const mockList = jest.fn();
 const mockPush = jest.fn();
@@ -44,8 +44,8 @@ it("finds the same catalog exercise by name and alias and displays linked detail
   const previous = process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW;
   process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW = "1";
   try {
-    const { default: WorkoutLibrary } = jest.requireActual<{ default: typeof WorkoutLibraryType }>("@/app/(tabs)/workout/library");
-    const { default: ExerciseDetail } = jest.requireActual<{ default: typeof ExerciseDetailType }>("@/app/exercise/[id]");
+    const { default: WorkoutLibrary } = jest.requireActual<{ default: typeof WorkoutLibraryType }>("@/app/(tabs)/(workout)/workout/library");
+    const { default: ExerciseDetail } = jest.requireActual<{ default: typeof ExerciseDetailType }>("@/screens/exercise-detail");
     const library = render(<WorkoutLibrary />);
     expect(screen.getByText("Local catalog preview · 381 exercises")).toBeTruthy();
 
@@ -55,7 +55,7 @@ it("finds the same catalog exercise by name and alias and displays linked detail
     fireEvent.changeText(search, "cable pressdown");
     fireEvent.press(screen.getByText("Cable Triceps Pushdown"));
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: "/exercise/[id]",
+      pathname: "/(tabs)/(workout)/exercise/[id]",
       params: { id: "urec-preview-cable-triceps-pushdown" },
     });
     expect(mockList).not.toHaveBeenCalled();
@@ -91,13 +91,13 @@ it("finds the same catalog exercise by name and alias and displays linked detail
 
     detail.unmount();
     mockParams.mockReturnValue({ id: "urec-preview-F1-44" });
-    const { default: MachineDetails } = jest.requireActual<{ default: typeof MachineDetailsType }>("@/app/machine/[id]");
+    const { default: MachineDetails } = jest.requireActual<{ default: typeof MachineDetailsType }>("@/app/(tabs)/(equipment)/machine/[id]");
     const machine = render(<MachineDetails />);
     expect(screen.getByRole("header", { name: "Hammer Strength Leg Extension" })).toBeTruthy();
     expect(screen.getByText(/^Floor 1/)).toBeTruthy();
     fireEvent.press(screen.getByRole("link", { name: "View Leg Extension" }));
     expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/exercise/[id]", params: { id: "urec-preview-leg-extension" },
+      pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: "urec-preview-leg-extension" },
     });
 
     machine.unmount();
@@ -143,7 +143,7 @@ it.each([
   process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW = "1";
   try {
     mockParams.mockReturnValue({ id: `urec-preview-${id}` });
-    const { default: ExerciseDetail } = jest.requireActual<{ default: typeof ExerciseDetailType }>("@/app/exercise/[id]");
+    const { default: ExerciseDetail } = jest.requireActual<{ default: typeof ExerciseDetailType }>("@/screens/exercise-detail");
     render(<ExerciseDetail />);
     expect(screen.getByRole("tab", { name: "1. Setup", selected: true })).toBeTruthy();
     fireEvent.press(screen.getByRole("tab", { name: phase }));

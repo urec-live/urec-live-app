@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import React from "react";
 
-import DMInboxScreen from "@/app/chat/dm/index";
-import CommunityChatScreen from "@/app/chat/community";
+import DMInboxScreen from "@/app/(tabs)/(league)/chat/dm/index";
+import CommunityChatScreen from "@/app/(tabs)/(league)/chat/community";
 import MessageBubble from "@/components/chat/MessageBubble";
 import PhotoPreviewModal from "@/components/chat/PhotoPreviewModal";
 import PhotoSourceSheet from "@/components/chat/PhotoSourceSheet";

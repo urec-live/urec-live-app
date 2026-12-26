@@ -70,6 +70,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
   const [query, setQuery] = useState(""),
     [muscle, setMuscle] = useState(""),
     [area, setArea] = useState("");
+  const [allFloors, setAllFloors] = useState(false);
   const [floorId, setFloorId] = useState<number | null>(null),
     [indoorFloorId, setIndoorFloorId] = useState(LEVEL_1.id),
     [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -145,11 +146,11 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     () => ({ query, muscle, status: "", area }),
     [query, muscle, area],
   );
-  // A new search starts at the top of the list, not wherever the last one was scrolled to.
+  // A new search or level starts at the top of the list.
   const list = useRef<FlatList<MapResult>>(null);
   useEffect(() => {
     list.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [filters]);
+  }, [filters, allFloors, indoorFloorId, floor?.id]);
   const allResults = useMemo(
     () =>
       searchEquipment(machines, floors, {
@@ -164,14 +165,17 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     () => searchEquipment(machines, floors, filters),
     [machines, floors, filters],
   );
+  // All shows the full list and the grey map overview. Keep the last selected
+  // level for returning from the overview; unmapped equipment stays in All.
+  const showAllFloors = allFloors || (!indoorMapEnabled && !floor);
+  const selectedLevelName = indoorMapEnabled ? floorName(indoorFloorId) : floor?.name;
   const results = useMemo(
-    () =>
-      [...matches].sort(
-        (a, b) =>
-          Number(b.floor?.id === floor?.id) -
-            Number(a.floor?.id === floor?.id) || a.name.localeCompare(b.name),
-      ),
-    [matches, floor?.id],
+    () => matches
+      .filter(r => showAllFloors || (indoorMapEnabled
+        ? !!r.machine && floorOf.get(r.machine.id) === indoorFloorId
+        : r.floor?.id === floor?.id))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    [matches, showAllFloors, indoorFloorId, floorOf, floor?.id],
   );
   const selected = allResults.find((r) => r.key === selectedKey);
   const active = !!(query || muscle || area);
@@ -214,7 +218,6 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
           "",
         )
       : `${r.floor?.name} · Place`;
-  const onFloorCount = matches.filter((r) => r.floor?.id === floor?.id).length;
   const selectionPanel = selected ? (
     <View style={s.detail}>
       <View style={{ flex: 1 }}>
@@ -287,6 +290,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
           <IndoorMap
             placed={placed}
             floorId={indoorFloorId}
+            showAllFloors={showAllFloors}
             insets={{ top: topCover, bottom: peek }}
             is3d={is3d}
             showMachines={showMachines}
@@ -324,7 +328,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
         open={topOpen}
         onOpenChange={setTopOpen}
         onCoverChange={setTopCover}
-        collapsedLabel={[floor?.name ?? (indoorMapEnabled ? floorName(indoorFloorId) : "Search"), query && `“${query}”`]
+        collapsedLabel={[showAllFloors ? "All levels" : selectedLevelName ?? "Search", query && `“${query}”`]
           .filter(Boolean)
           .join(" · ")}
       >
@@ -397,22 +401,38 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             style={s.floors}
             contentContainerStyle={{ gap: 6 }}
           >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="All levels"
+              accessibilityState={{ selected: showAllFloors }}
+              onPress={() => {
+                setAllFloors(true);
+                setSelectedKey(null);
+              }}
+              style={[s.floorTab, showAllFloors && s.floorActive]}
+            >
+              <Text style={[s.floorText, showAllFloors && { color: "white" }]}>
+                All <Text style={{ opacity: 0.7 }}>{matches.length}</Text>
+              </Text>
+            </Pressable>
             {/* Mapbox mode: the venue's own floors, filtered by floor_id as Mapbox's indoor docs suggest. */}
             {(indoorMapEnabled ? INDOOR_FLOORS : []).map((f) => (
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ selected: f.id === indoorFloorId }}
+                accessibilityLabel={f.name}
+                accessibilityState={{ selected: !showAllFloors && f.id === indoorFloorId }}
                 key={f.id}
                 onPress={() => {
+                  setAllFloors(false);
                   setIndoorFloorId(f.id);
                   setSelectedKey(null);
                 }}
-                style={[s.floorTab, f.id === indoorFloorId && s.floorActive]}
+                style={[s.floorTab, !showAllFloors && f.id === indoorFloorId && s.floorActive]}
               >
                 <Text
                   style={[
                     s.floorText,
-                    f.id === indoorFloorId && { color: "white" },
+                    !showAllFloors && f.id === indoorFloorId && { color: "white" },
                   ]}
                 >
                   {f.name}{" "}
@@ -430,16 +450,18 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             {floors.map((f) => (
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ selected: f.id === floor?.id }}
+                accessibilityLabel={f.name}
+                accessibilityState={{ selected: !showAllFloors && f.id === floor?.id }}
                 key={f.id}
                 onPress={() => {
+                  setAllFloors(false);
                   setFloorId(f.id);
                   setSelectedKey(null);
                 }}
-                style={[s.floorTab, f.id === floor?.id && s.floorActive]}
+                style={[s.floorTab, !showAllFloors && f.id === floor?.id && s.floorActive]}
               >
                 <Text
-                  style={[s.floorText, f.id === floor?.id && { color: "white" }]}
+                  style={[s.floorText, !showAllFloors && f.id === floor?.id && { color: "white" }]}
                 >
                   {f.name}{" "}
                   <Text style={{ opacity: 0.7 }}>
@@ -511,12 +533,8 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
         maxHeight={pageHeight - topCover - 8}
         onPeekChange={setPeek}
         title={active ? "Search results" : "Equipment & places"}
-        count={matches.length}
-        subtitle={
-          floor
-            ? `${onFloorCount} on ${floor.name} · ${matches.length - onFloorCount} elsewhere`
-            : "Equipment in your gym"
-        }
+        count={results.length}
+        subtitle={showAllFloors ? "All levels" : selectedLevelName ?? ""}
         peek={selectionPanel}
       >
         {floorResource.loading ? (
@@ -535,12 +553,12 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             ListEmptyComponent={
               <View style={{ padding: 24 }}>
                 <Text style={s.detailTitle}>
-                  {active ? "No matches" : "No equipment yet"}
+                  {active ? "No matches" : showAllFloors ? "No equipment yet" : "No equipment on this level"}
                 </Text>
                 <Text style={s.muted}>
                   {active
-                    ? "Try another exercise or clear your filters."
-                    : "Equipment will appear when your gym adds it."}
+                    ? "Try All, another level, or clear your filters."
+                    : showAllFloors ? "Equipment will appear when your gym adds it." : "Choose All to see equipment on other levels."}
                 </Text>
                 {active && (
                   <Pressable onPress={clear} style={{ paddingTop: 14 }}>

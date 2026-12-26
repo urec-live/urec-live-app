@@ -25,7 +25,7 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
-import MapModal from "../../../../components/MapModal";
+import MapModal from "@/components/MapModal";
 import { LIVE_AVAILABILITY_ENABLED, isOutOfOrder, OUT_OF_ORDER_COLOR, OUT_OF_ORDER_ICON } from "@/constants/machineStatus";
 
 export default function EquipmentAvailability() {

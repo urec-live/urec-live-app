@@ -18,6 +18,7 @@ import { equipmentMapColor } from "@/constants/machineStatus";
 import {
   INDOOR_FLOORS,
   INDOOR_GEOJSON,
+  INDOOR_OVERVIEW,
   LEVEL_1,
   OPEN_CLASSES,
   polygon,
@@ -70,6 +71,8 @@ interface Props {
   /** Every machine with its floor and spot, from `placeEquipment`. */
   placed: Placed[];
   floorId: string;
+  /** Grey overview of mapped equipment across every level. */
+  showAllFloors?: boolean;
   insets: ViewInsets;
   /** Tilted view with shaded rooms and machine boxes; off is the flat map with dots. */
   is3d: boolean;
@@ -81,7 +84,8 @@ interface Props {
 }
 
 export default function IndoorMap(p: Props) {
-  const { is3d, showMachines } = p;
+  const { is3d, showMachines, showAllFloors = false } = p;
+  const viewKey = showAllFloors ? "all" : p.floorId;
   const equipment = useMemo<GeoJSON.FeatureCollection>(
     () => ({
       type: "FeatureCollection",
@@ -90,7 +94,7 @@ export default function IndoorMap(p: Props) {
         const properties = {
           id: machine.id,
           floor_id: floorId,
-          color: equipmentMapColor(machine.status),
+          color: showAllFloors ? "#929D97" : equipmentMapColor(machine.status),
           dim:
             !!p.matchingEquipmentIds && !p.matchingEquipmentIds.has(machine.id),
           selected: machine.id === p.highlightedEquipmentId,
@@ -105,14 +109,14 @@ export default function IndoorMap(p: Props) {
         ] as const;
       }),
     }),
-    [p.placed, p.matchingEquipmentIds, p.highlightedEquipmentId],
+    [p.placed, p.matchingEquipmentIds, p.highlightedEquipmentId, showAllFloors],
   );
   // Camera props are compared by identity, so keep them stable across live status updates.
-  // Only a machine on the shown floor: a re-layout can move the selection to another floor.
+  // Overview can focus any level; a single-level view only focuses its own equipment.
   const [sx, sy] = p.placed.find(
-    (e) => e.machine.id === p.highlightedEquipmentId && e.floorId === p.floorId,
+    (e) => e.machine.id === p.highlightedEquipmentId && (showAllFloors || e.floorId === p.floorId),
   )?.at ?? [undefined, undefined];
-  const { view } = INDOOR_FLOORS.find((f) => f.id === p.floorId) ?? LEVEL_1;
+  const view = showAllFloors ? INDOOR_OVERVIEW : (INDOOR_FLOORS.find((f) => f.id === p.floorId) ?? LEVEL_1).view;
   const { width, height } = useWindowDimensions();
   // A floor opens at the old north-up zoom (its longer side across the screen), and that's as far
   // out as members can zoom on it.
@@ -158,19 +162,23 @@ export default function IndoorMap(p: Props) {
   const stop = useMemo(() => {
     const pitch = is3d ? PITCH_3D : 0;
     if (focus) return { bounds: focus, padding, pitch };
-    const back = left.current[p.floorId];
+    const back = left.current[viewKey];
     return back
       ? { centerCoordinate: back.center, zoomLevel: back.zoom, pitch }
       : { bounds: view.bounds, padding, pitch };
-  }, [focus, padding, p.floorId, view.bounds, is3d]);
-  const onFloor = ["==", ["get", "floor_id"], p.floorId] as const;
+  }, [focus, padding, viewKey, view.bounds, is3d]);
+  const onFloor = showAllFloors
+    ? ["has", "floor_id"] as const
+    : ["==", ["get", "floor_id"], p.floorId] as const;
   const rooms = ["all", ["==", ["get", "type"], "room"], onFloor] as const;
   const closedRooms = [
     "all",
     rooms,
     ["match", ["get", "class"], OPEN_CLASSES, false, true],
   ] as const;
-  const floor = ["==", ["get", "id"], p.floorId] as const;
+  const floor = showAllFloors
+    ? ["==", ["get", "type"], "floor"] as const
+    : ["==", ["get", "id"], p.floorId] as const;
   const points = ["all", onFloor, ["==", ["geometry-type"], "Point"]] as const;
   const boxes = ["all", onFloor, ["==", ["geometry-type"], "Polygon"]] as const;
   return (
@@ -198,7 +206,7 @@ export default function IndoorMap(p: Props) {
             moving.current = null;
             return;
           }
-          moving.current ??= p.floorId;
+          moving.current ??= viewKey;
           left.current[moving.current] = { center: properties.center, zoom: properties.zoom };
         }}
       />
@@ -214,24 +222,24 @@ export default function IndoorMap(p: Props) {
         <FillLayer
           id="indoor-floor"
           filter={floor}
-          style={{ fillColor: "#F7F8F7" }}
+          style={{ fillColor: showAllFloors ? "#DDE2DF" : "#F7F8F7", fillOpacity: showAllFloors ? 0.3 : 1 }}
         />
         <FillLayer
           id="indoor-rooms"
           filter={rooms}
-          style={{ fillColor: ROOM_COLOR }}
+          style={{ fillColor: showAllFloors ? "#C8D0CB" : ROOM_COLOR, fillOpacity: showAllFloors ? 0.16 : 1 }}
         />
         {/* Closed rooms are shaded in 3D instead of walled in: walls cluttered the tilted view.
             Opacity, not unmounting, so the layer keeps its place under the outlines. */}
         <FillLayer
           id="indoor-shade"
           filter={closedRooms}
-          style={{ fillColor: "#16382A", fillOpacity: is3d ? 0.12 : 0 }}
+          style={{ fillColor: "#16382A", fillOpacity: is3d && !showAllFloors ? 0.12 : 0 }}
         />
         <LineLayer
           id="indoor-outlines"
           filter={["any", floor, rooms] as const}
-          style={{ lineColor: "#B8C4BD", lineWidth: 1 }}
+          style={{ lineColor: "#B8C4BD", lineWidth: 1, lineOpacity: showAllFloors ? 0.35 : 1 }}
         />
         <SymbolLayer
           id="indoor-labels"
@@ -240,6 +248,7 @@ export default function IndoorMap(p: Props) {
           style={{
             textField: ["get", "name"] as const,
             textSize: 12,
+            textOpacity: showAllFloors ? 0 : 1,
             textColor: "#4F6158",
             textHaloColor: "#FFFFFF",
             textHaloWidth: 1,
@@ -281,7 +290,7 @@ export default function IndoorMap(p: Props) {
                       duration: 300,
                       delay: 0,
                     },
-                    fillExtrusionOpacity: dim ? 0.3 : 1,
+                    fillExtrusionOpacity: showAllFloors ? (dim ? 0.15 : 0.55) : (dim ? 0.3 : 1),
                   }}
                 />
               ))}
@@ -310,8 +319,8 @@ export default function IndoorMap(p: Props) {
                 circleOpacity: [
                   "case",
                   ["==", ["get", "dim"], true],
-                  0.25,
-                  1,
+                  showAllFloors ? 0.15 : 0.25,
+                  showAllFloors ? 0.55 : 1,
                 ] as const,
                 circleStrokeColor: [
                   "case",

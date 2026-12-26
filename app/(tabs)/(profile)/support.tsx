@@ -10,7 +10,7 @@ export default function Support() {
   const { user } = useAuth();
   return (
     <ProfilePage title="Help & support" back
-      onBack={() => router.canGoBack() ? router.back() : router.replace(user ? "/profile/settings" : "/(auth)/login")}>
+      onBack={() => router.canGoBack() ? router.back() : router.replace(user ? "/profile/settings" : "/(tabs)/(profile)/(auth)/login")}>
       <ProfileGroup title="Contact UREC Live">
         <Text selectable style={{ color: c.forest, padding: 16, fontSize: 17 }}>
           {SUPPORT_EMAIL}

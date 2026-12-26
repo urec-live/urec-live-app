@@ -222,7 +222,7 @@ export default function MyReportsScreen() {
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
-    else router.replace("/(tabs)/profile");
+    else router.replace("/(tabs)/(profile)/profile");
   };
 
   return (

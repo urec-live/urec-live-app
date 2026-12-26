@@ -1,5 +1,4 @@
 import { render } from "@testing-library/react-native";
-import { CommonActions, StackActions, StackRouter, TabRouter } from "@react-navigation/routers";
 import React from "react";
 import { Platform, StyleSheet, type ViewStyle } from "react-native";
 
@@ -65,7 +64,7 @@ describe("tab bar", () => {
   it("always shows Workout, History, League and Profile; AI for every member and Equipment only with a gym", () => {
     asPlatform("android");
     render(<TabLayout />);
-    const shown = () => mockTabs.screens.filter((s) => s.options?.href !== null).map((s) => s.name);
+    const shown = () => mockTabs.screens.filter((s) => s.options?.href !== null).map((s) => s.name.replace(/[()]/g, ""));
 
     expect(shown()).toEqual(["workout", "history", "league", "ai", "profile"]);
 
@@ -74,51 +73,22 @@ describe("tab bar", () => {
     expect(shown()).toEqual(["workout", "equipment", "history", "league", "ai", "profile"]);
   });
 
-  it.each(["index", "settings"] as const)(
-    "returns from Workout to Profile home with Settings open and %s as the Profile stack root",
-    (initialRouteName) => {
-      render(<TabLayout />);
-      const profile = mockTabs.screens.find(({ name }) => name === "profile")!;
-      const profileRouter = StackRouter({ initialRouteName });
-      const profileOptions = { routeNames: ["index", "settings"], routeParamList: {}, routeGetIdList: {} };
-      const profileRoot = profileRouter.getInitialState(profileOptions);
-      const settingsStack = initialRouteName === "settings" ? profileRoot
-        : profileRouter.getRehydratedState(
-          profileRouter.getStateForAction(profileRoot, StackActions.push("settings"), profileOptions)!,
-          profileOptions,
-        );
+  it("resets both Profile stacks when its native tab is pressed", () => {
+    render(<TabLayout />);
+    const profile = mockTabs.screens.find(({ name }) => name === "(profile)")!;
+    const dispatch = jest.fn();
+    const preventDefault = jest.fn();
+    profile.listeners!({ navigation: { dispatch, getState: () => ({ key: "tabs" }) } }).tabPress({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+      target: "tabs",
+      payload: expect.objectContaining({
+        name: "(profile)",
+        params: { state: { routes: [{ name: "profile", state: { routes: [{ name: "index" }] } }] } },
+      }),
+    }));
+  });
 
-      const tabRouter = TabRouter({ initialRouteName: "profile" });
-      const tabOptions = { routeNames: ["workout", "profile"], routeParamList: {}, routeGetIdList: {} };
-      const tabs = tabRouter.getInitialState(tabOptions);
-      const profileRoute = { ...tabs.routes[1], state: settingsStack };
-      const workout = tabRouter.getStateForAction(
-        { ...tabs, routes: [tabs.routes[0], profileRoute] },
-        CommonActions.navigate("workout"),
-        tabOptions,
-      )!;
-      if (workout.stale !== false) throw new Error("Expected the Workout tab to be active");
-      expect(workout.routes[workout.index].name).toBe("workout");
-      expect(profileRoute.state.routes[profileRoute.state.index].name).toBe("settings");
-
-      const dispatch = jest.fn();
-      const preventDefault = jest.fn();
-      profile.listeners!({ navigation: { dispatch, getState: () => workout } }).tabPress({ preventDefault });
-      expect(preventDefault).toHaveBeenCalledTimes(1);
-      expect(dispatch).toHaveBeenCalledTimes(1);
-      const action = dispatch.mock.calls[0][0];
-      expect(action.target).toBe(workout.key);
-      const returned = tabRouter.getStateForAction(workout, action, tabOptions)!;
-      if (returned.stale !== false) throw new Error("Expected the Profile tab to be active");
-      const active = returned.routes[returned.index];
-      expect(active.name).toBe("profile");
-      const params = active.params as { state: { routes: { name: string }[] } };
-      const profileHome = profileRouter.getStateForAction(
-        settingsStack, CommonActions.reset(params.state), profileOptions,
-      );
-      expect(profileHome?.routes.map(({ name }) => name)).toEqual(["index"]);
-    },
-  );
 });
 
 jest.mock("@/contexts/AuthContext", () => ({

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Alert } from "react-native";
-import AiTab from "@/app/(tabs)/ai";
+import AiTab from "@/app/(tabs)/(ai)/ai";
 import { chatAPI } from "@/services/chatAPI";
 
 jest.mock("@react-navigation/native", () => ({ useIsFocused: () => false }));

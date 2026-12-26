@@ -550,7 +550,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
   function openWorkout(block: ExerciseBlock) {
     closeExerciseMenu();
     if (block.exerciseId == null) router.push({ pathname: "/workout/library", params: { muscle: block.muscle } });
-    else router.push({ pathname: "/exercise/[id]", params: { id: block.exerciseId } });
+    else router.push({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: block.exerciseId } });
   }
 
   function openEquipment(block: ExerciseBlock) {

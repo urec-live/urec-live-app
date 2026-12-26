@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 
-import MachineDetails from "@/app/machine/[id]";
+import MachineDetails from "@/app/(tabs)/(equipment)/machine/[id]";
 import CallStaffCard from "@/components/CallStaffCard";
 import type { HelpRequest } from "@/services/helpRequestAPI";
 import { cacheKeys } from "@/services/cachedResources";

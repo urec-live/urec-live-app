@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import CallStaffCard from "@/components/CallStaffCard";
 import MachineIssueBanner from "@/components/MachineIssueBanner";
@@ -54,11 +54,10 @@ function PreviewMachineDetails({ id }: { id: string }) {
       {machine && <>
         <Text style={styles.muscleGroups}>{[`Floor ${machine.floor}`, machine.category, machine.model].filter(Boolean).join(" · ")}</Text>
         <View style={styles.exerciseSection}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>Exercises</Text>
-          <Text style={styles.muscleGroups}>{machine.exercises.length} supported exercises</Text>
+          <LinkedExercisesHeading count={machine.exercises.length} />
           <ExerciseDemos
             exercises={machine.exercises.map(exercise => ({ id: exercise.id, name: exercise.name, gifUrl: null }))}
-            openExercise={id => router.push({ pathname: "/exercise/[id]", params: { id } })}
+            openExercise={id => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id } })}
           />
         </View>
       </>}
@@ -185,16 +184,24 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
       )}
 
       <View style={styles.exerciseSection}>
-        <Text accessibilityRole="header" style={styles.sectionTitle}>Exercises</Text>
         {muscleGroups.length > 0 && (
-          <Text style={styles.muscleGroups}>{muscleGroups.join(" · ")}</Text>
+          <View style={styles.muscleSection}>
+            <Text style={styles.muscleLabel}>Muscle groups</Text>
+            <View style={styles.muscleTags}>
+              {muscleGroups.map(muscle => (
+                <View key={muscle} style={styles.muscleTag}>
+                  <Text style={styles.muscleTagText}>{muscle}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
         )}
-        {exercises.length > 1 && <Text style={styles.muscleGroups}>Swipe to browse exercises</Text>}
+        <LinkedExercisesHeading count={exercises.length} />
         {!!exercises.length && (
           <ExerciseDemos
             key={machine.id}
             exercises={exercises}
-            openExercise={(id) => router.push({ pathname: "/exercise/[id]", params: { id } })}
+            openExercise={(id) => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id } })}
           />
         )}
         {exercisesLoading && !exercises.length && (
@@ -249,6 +256,20 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
   );
 }
 
+function LinkedExercisesHeading({ count }: { count: number }) {
+  return (
+    <View style={styles.exercisesHeading}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>Linked exercises</Text>
+      {count > 1 && (
+        <View style={styles.swipeHint}>
+          <MaterialCommunityIcons name="gesture-swipe-horizontal" size={16} color="#526A5C" />
+          <Text style={styles.swipeHintText}>Swipe to explore</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: {
   exercises: ({ id: Id; name: string; gifUrl: string | null })[];
   openExercise: (id: Id) => void;
@@ -257,25 +278,27 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const pageWidth = measuredWidth || Math.max(1, windowWidth - 36);
 
+
   return (
-    <View onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}>
-      <FlatList
+    <View style={styles.demoCarousel} onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}>
+      <ScrollView
         horizontal
         pagingEnabled
-        data={exercises}
-        keyExtractor={(exercise) => String(exercise.id)}
         showsHorizontalScrollIndicator={false}
         accessibilityLabel="Exercise demonstrations"
-        renderItem={({ item, index }) => (
-          <View style={{ width: pageWidth }}>
+
+      >
+        {exercises.map((exercise, index) => (
+          <View key={exercise.id} style={{ width: pageWidth }}>
             <ExerciseDemo
-              exercise={item}
+              exercise={exercise}
               position={exercises.length > 1 ? `${index + 1} / ${exercises.length}` : undefined}
-              onPress={() => openExercise(item.id)}
+              onPress={() => openExercise(exercise.id)}
             />
           </View>
-        )}
-      />
+        ))}
+      </ScrollView>
+
     </View>
   );
 }
@@ -289,7 +312,23 @@ function ExerciseDemo({ exercise, position, onPress }: {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   return (
-    <View style={styles.demoCard}>
+    <TouchableOpacity
+      accessibilityRole="link"
+      accessibilityLabel={`View ${exercise.name}`}
+      accessibilityHint="Opens exercise instructions and details"
+      activeOpacity={0.9}
+      style={styles.demoCard}
+      onPress={onPress}
+    >
+      <View style={[styles.demoHeader, !!position && styles.pagedDemoHeader]}>
+        <Text style={styles.exerciseName}>{exercise.name}</Text>
+        <MaterialCommunityIcons name="chevron-right" size={18} color="#D3EF9E" />
+      </View>
+      {position && (
+        <View pointerEvents="none" style={styles.demoPosition} accessible accessibilityLabel={`Demo ${position.replace(" / ", " of ")}`}>
+          <Text style={styles.position}>{position}</Text>
+        </View>
+      )}
       <View style={styles.demoMedia}>
         {mediaUrl && failedUrl !== mediaUrl ? (
           <Image
@@ -300,24 +339,20 @@ function ExerciseDemo({ exercise, position, onPress }: {
             onError={() => setFailedUrl(mediaUrl)}
           />
         ) : mediaUrl ? (
-          <TouchableOpacity accessibilityRole="button" onPress={() => setFailedUrl(null)}>
-            <Text style={styles.retryText}>Retry demonstration</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={(event) => {
+            event.stopPropagation();
+            setFailedUrl(null);
+          }}>
+            <Text style={styles.demoNote}>Retry demonstration</Text>
           </TouchableOpacity>
         ) : (
-          <Text style={styles.muscleGroups}>No demonstration available yet.</Text>
+          <View style={styles.placeholder}>
+            <Text style={styles.gifLabel}>GIF</Text>
+            <Text style={styles.demoNote}>No demonstration available yet.</Text>
+          </View>
         )}
-        {position && <Text style={styles.position}>{position}</Text>}
       </View>
-      <TouchableOpacity
-        accessibilityRole="link"
-        accessibilityLabel={`View ${exercise.name}`}
-        style={styles.exerciseLink}
-        onPress={onPress}
-      >
-        <Text style={styles.exerciseName}>{exercise.name}</Text>
-        <MaterialCommunityIcons name="chevron-right" size={22} color="#216C50" />
-      </TouchableOpacity>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -384,43 +419,49 @@ const styles = StyleSheet.create({
   buttonDisabled: {
     opacity: 0.5,
   },
-  exerciseSection: { gap: 10 },
+  exerciseSection: { gap: 14 },
+  muscleSection: { gap: 10, paddingBottom: 18, marginBottom: 2, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#DCE6DF" },
+  muscleLabel: { color: "#526A5C", fontSize: 13, fontWeight: "600" },
+  muscleTags: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  muscleTag: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: "#EAF1E9" },
+  muscleTagText: { color: "#28523D", fontSize: 13, fontWeight: "600" },
+  exercisesHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
+  swipeHint: { flexDirection: "row", alignItems: "center", gap: 5 },
+  swipeHintText: { fontSize: 12, color: "#526A5C" },
   sectionTitle: { fontSize: 20, fontWeight: "800", color: "#1D3828" },
   muscleGroups: { fontSize: 14, color: "#526A5C" },
+  demoCarousel: { backgroundColor: "#073D32", borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
+  demoPosition: { position: "absolute", top: 18, right: 18 },
+  pagedDemoHeader: { maxWidth: "73%" },
   demoCard: {
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#D4E2D8",
-    overflow: "hidden",
+    padding: 16,
+    aspectRatio: 1.7,
+    minHeight: 200,
   },
+  demoHeader: { flexDirection: "row", alignItems: "center", gap: 6, zIndex: 1 },
   demoMedia: {
-    aspectRatio: 1.35,
-    backgroundColor: "#F0F5EF",
+    position: "absolute",
+    top: 56,
+    bottom: 56,
+    left: 16,
+    right: 16,
     alignItems: "center",
     justifyContent: "center",
-    padding: 16,
   },
+  placeholder: { alignItems: "center", gap: 6 },
+  gifLabel: { fontSize: 26, fontWeight: "800", letterSpacing: 2, color: "#D3EF9E" },
+  demoNote: { fontSize: 12, color: "#C4D9D1" },
   position: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    backgroundColor: "#FFF",
+    marginLeft: "auto",
+    backgroundColor: "#D3EF9E",
     borderRadius: 12,
     paddingHorizontal: 9,
     paddingVertical: 4,
-    color: "#216C50",
+    color: "#073D32",
     fontSize: 12,
     fontWeight: "700",
   },
-  exerciseLink: {
-    minHeight: 52,
-    padding: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  exerciseName: { flex: 1, color: "#1D3828", fontSize: 16, fontWeight: "700" },
+  exerciseName: { flexShrink: 1, color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
   retryText: { color: "#216C50", fontSize: 14, fontWeight: "600", paddingVertical: 8 },
   outOfOrderNotice: {
     flexDirection: "row",

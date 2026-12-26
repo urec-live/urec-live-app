@@ -1,7 +1,7 @@
 import type { ExerciseCatalogMetadata } from "@/services/exerciseCatalogTypes";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import ExerciseDetail from "@/app/exercise/[id]";
+import ExerciseDetail from "@/screens/exercise-detail";
 
 const mockPush = jest.fn();
 const mockExerciseName = jest.fn(() => "Close Grip Bench Press");
@@ -101,7 +101,7 @@ it.each([true, false])("shows variation-specific GIFs for chest press with gym c
   expect(screen.getByLabelText("Machine Chest Press demonstration").props.autoplay).toBe(true);
   expect(screen.getByLabelText("Standing Cable Chest Press demonstration")).toBeTruthy();
   fireEvent.press(screen.getByRole("link", { name: "Cable station" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/exercise/[id]", params: { id: 10 } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 10 } });
 });
 
 it("plays the bundled demo on the active chest press slide without catalog media", () => {
@@ -141,7 +141,7 @@ it.each([
   expect(screen.getByLabelText("Demo 8 of 8")).toBeTruthy();
   expect(screen.getByLabelText("Incline Band Press demonstration").props.autoplay).toBe(true);
   fireEvent.press(screen.getByRole("link", { name: "Resistance band" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/exercise/[id]", params: { id: 12 } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 12 } });
 });
 
 it("opens the plan editor with the selected exercise", () => {

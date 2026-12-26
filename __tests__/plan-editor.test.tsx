@@ -2,7 +2,7 @@ import "react-native-gesture-handler/jestSetup";
 import React from "react";
 import { Modal } from "react-native";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import PlanEditor from "@/app/settings/plan";
+import PlanEditor from "@/app/(tabs)/(workout)/settings/plan";
 
 const mockBack = jest.fn();
 const mockCreate = jest.fn();
