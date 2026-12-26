@@ -1,3 +1,4 @@
+import { useMachineExercisePathname } from "@/components/navigation/exercise-navigation-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -36,6 +37,7 @@ function ProtectedLiveMachineDetails({ machineId }: { machineId: number }) {
 
 function PreviewMachineDetails({ id }: { id: string }) {
   const router = useRouter();
+  const exercisePathname = useMachineExercisePathname();
   const machine = getPreviewEquipment(id);
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
@@ -57,7 +59,7 @@ function PreviewMachineDetails({ id }: { id: string }) {
           <LinkedExercisesHeading count={machine.exercises.length} />
           <ExerciseDemos
             exercises={machine.exercises.map(exercise => ({ id: exercise.id, name: exercise.name, gifUrl: null }))}
-            openExercise={id => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id } })}
+            openExercise={id => router.push({ pathname: exercisePathname, params: { id } })}
           />
         </View>
       </>}
@@ -67,6 +69,7 @@ function PreviewMachineDetails({ id }: { id: string }) {
 
 function LiveMachineDetails({ machineId }: { machineId: number }) {
   const router = useRouter();
+  const exercisePathname = useMachineExercisePathname();
   const [updating, setUpdating] = useState(false);
   const [issue, setIssue] = useState<MachineIssueStatus | null>(null);
 
@@ -201,7 +204,7 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
           <ExerciseDemos
             key={machine.id}
             exercises={exercises}
-            openExercise={(id) => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id } })}
+            openExercise={(id) => router.push({ pathname: exercisePathname, params: { id } })}
           />
         )}
         {exercisesLoading && !exercises.length && (
