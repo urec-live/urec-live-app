@@ -5,10 +5,12 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import CallStaffCard from "@/components/CallStaffCard";
+import MapModal from "@/components/MapModal";
+import { workoutColors } from "@/components/workout/palette";
 import MachineIssueBanner from "@/components/MachineIssueBanner";
 import { isOutOfOrder, OUT_OF_ORDER_COLOR, OUT_OF_ORDER_ICON } from "@/constants/machineStatus";
 import { useCachedResource } from "@/hooks/useCachedResource";
-import { cacheKeys, STALE_MS } from "@/services/cachedResources";
+import { cacheKeys, fetchFloorPlans, STALE_MS } from "@/services/cachedResources";
 import { issueAPI, MachineIssueStatus } from "@/services/issueAPI";
 import { machineAPI, Exercise, MachineDto } from "@/services/machineAPI";
 import { patchCachedMachine, peekCached } from "@/services/resourceCache";
@@ -172,6 +174,7 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
           <MaterialCommunityIcons name="chevron-left" size={26} color="#216C50" />
         </TouchableOpacity>
         <Text accessibilityRole="header" style={styles.title}>{machine.name}</Text>
+        <LocateMachine machine={machine} />
       </View>
 
       {issue && <MachineIssueBanner issue={issue} />}
@@ -256,6 +259,26 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
   );
 }
 
+function LocateMachine({ machine }: { machine: MachineDto }) {
+  const [open, setOpen] = useState(false);
+  const floors = useCachedResource(open ? cacheKeys.floorPlans : null, fetchFloorPlans, {
+    live: true,
+    staleTime: STALE_MS.live,
+  });
+
+  return <>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Locate ${machine.name}`}
+      onPress={() => setOpen(true)}
+      style={styles.locateButton}
+    >
+      <MaterialCommunityIcons name="map-marker-outline" size={22} color={workoutColors.green} />
+    </TouchableOpacity>
+    {open && <MapModal visible onClose={() => setOpen(false)} floors={floors.data ?? []} allMachines={[machine]} targetEquipment={machine} />}
+  </>;
+}
+
 function LinkedExercisesHeading({ count }: { count: number }) {
   return (
     <View style={styles.exercisesHeading}>
@@ -320,7 +343,8 @@ function ExerciseDemo({ exercise, position, onPress }: {
       style={styles.demoCard}
       onPress={onPress}
     >
-      <View style={[styles.demoHeader, !!position && styles.pagedDemoHeader]}>
+      <View style={styles.demoHeadingRow}>
+      <View style={styles.demoHeader}>
         <Text style={styles.exerciseName}>{exercise.name}</Text>
         <MaterialCommunityIcons name="chevron-right" size={18} color="#D3EF9E" />
       </View>
@@ -329,6 +353,7 @@ function ExerciseDemo({ exercise, position, onPress }: {
           <Text style={styles.position}>{position}</Text>
         </View>
       )}
+      </View>
       <View style={styles.demoMedia}>
         {mediaUrl && failedUrl !== mediaUrl ? (
           <Image
@@ -376,6 +401,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  locateButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: workoutColors.lime,
+    alignItems: "center",
+    justifyContent: "center",
   },
   backButton: {
     minHeight: 44,
@@ -431,20 +464,19 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 20, fontWeight: "800", color: "#1D3828" },
   muscleGroups: { fontSize: 14, color: "#526A5C" },
   demoCarousel: { backgroundColor: "#073D32", borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
-  demoPosition: { position: "absolute", top: 18, right: 18 },
-  pagedDemoHeader: { maxWidth: "73%" },
+  demoHeadingRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  demoPosition: { height: 32, borderRadius: 16, paddingHorizontal: 9, backgroundColor: "#D3EF9E", alignItems: "center", justifyContent: "center" },
   demoCard: {
     padding: 16,
-    aspectRatio: 1.7,
-    minHeight: 200,
+    gap: 12,
   },
-  demoHeader: { flexDirection: "row", alignItems: "center", gap: 6, zIndex: 1 },
+  demoHeader: { flex: 1, minHeight: 32, flexDirection: "row", alignItems: "center", gap: 6, zIndex: 1 },
   demoMedia: {
-    position: "absolute",
-    top: 56,
-    bottom: 56,
-    left: 16,
-    right: 16,
+    width: "100%",
+    aspectRatio: 16 / 9,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: "#24493C",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -452,11 +484,6 @@ const styles = StyleSheet.create({
   gifLabel: { fontSize: 26, fontWeight: "800", letterSpacing: 2, color: "#D3EF9E" },
   demoNote: { fontSize: 12, color: "#C4D9D1" },
   position: {
-    marginLeft: "auto",
-    backgroundColor: "#D3EF9E",
-    borderRadius: 12,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
     color: "#073D32",
     fontSize: 12,
     fontWeight: "700",

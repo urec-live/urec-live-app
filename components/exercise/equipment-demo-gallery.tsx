@@ -279,10 +279,12 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
           const { name, machineId, exercise, bundled } = demo;
           const canOpen = machineId !== undefined || (exercise && exercise.id !== currentExerciseId);
           const title = (
-            <Text style={[styles.name, paged && styles.pagedName]}>{name}</Text>
+            <Text style={styles.name}>{name}</Text>
           );
           return (
             <View key={machineId ?? name} style={[styles.slide, (exercise || bundled) && styles.variationSlide, { width: pageWidth }]}>
+              <View style={styles.slideHeader}>
+              <View style={styles.titleCopy}>
               {!openDemo || !canOpen ? title : (
                 <Pressable
                   accessibilityRole="link"
@@ -294,16 +296,21 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
                   <MaterialCommunityIcons name="chevron-right" size={16} color={c.lime} />
                 </Pressable>
               )}
+              </View>
+              <View style={styles.headerActions}>
+                {locateExercise && <LocateDemo demo={demo} exerciseName={locateExercise} />}
+                {paged && (
+                  <View style={styles.positionBadge} accessible accessibilityLabel={`Demo ${index + 1} of ${demos.length}`}>
+                    <Text style={styles.position}>{index + 1} / {demos.length}</Text>
+                  </View>
+                )}
+              </View>
+              </View>
               {(exercise || bundled) ? <VariationMedia exercise={exercise} bundled={bundled} active={index === activePage} /> : <View style={styles.preview}>
                 <Text style={styles.gif}>GIF</Text>
                 <Text style={styles.placeholder}>GIF placeholder</Text>
               </View>}
-              {paged && (
-                <View pointerEvents="none" style={styles.indicators} accessible accessibilityLabel={`Demo ${index + 1} of ${demos.length}`}>
-                  <Text style={styles.position}>{index + 1} / {demos.length}</Text>
-                </View>
-              )}
-              {locateExercise && <LocateDemo demo={demo} exerciseName={locateExercise} />}
+
             </View>
           );
         })}
@@ -324,8 +331,8 @@ function LocateDemo({ demo, exerciseName }: { demo: Demo; exerciseName: string }
     : machines[0];
   if (!target) return null;
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Locate ${demo.name}`} onPress={() => setOpen(true)} style={styles.locate}>
-      <MaterialCommunityIcons name="crosshairs-gps" size={22} color={c.forest} />
+    <Pressable accessibilityRole="button" accessibilityLabel={`Locate ${demo.name}`} onPress={() => setOpen(true)} hitSlop={6} style={styles.locate}>
+      <MaterialCommunityIcons name="map-marker-outline" size={22} color={c.green} />
     </Pressable>
     {open && <MapModal visible onClose={() => setOpen(false)} floors={floors.data ?? []} allMachines={machines} targetEquipment={target} />}
   </>;
@@ -374,15 +381,13 @@ function VariationMedia({ exercise, bundled, active }: {
 }
 
 const styles = StyleSheet.create({
-  locate: { position: "absolute", bottom: 12, right: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: c.lime, alignItems: "center", justifyContent: "center" },
+  locate: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.lime, alignItems: "center", justifyContent: "center" },
   section: { gap: 8 },
-  variationName: { position: "absolute", top: 48, left: 16, right: 16, color: c.pale, fontSize: 13 },
+  variationName: { marginTop: 4, color: c.pale, fontSize: 13 },
   variationMedia: {
-    position: "absolute",
-    top: 72,
-    bottom: 72,
-    left: 16,
-    right: 16,
+    marginTop: 12,
+    width: "100%",
+    aspectRatio: 16 / 9,
     borderRadius: 12,
     overflow: "hidden",
     backgroundColor: "#24493C",
@@ -391,15 +396,17 @@ const styles = StyleSheet.create({
   },
   carousel: { backgroundColor: c.forest, borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
   slide: { minHeight: 200, aspectRatio: 1.7, padding: 16 },
-  variationSlide: { aspectRatio: 1.1, minHeight: 280 },
+  variationSlide: { aspectRatio: undefined, minHeight: 0 },
   equipmentLink: { zIndex: 1, flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: 32 },
   name: { color: c.paper, fontSize: 16, fontWeight: "700", flexShrink: 1, paddingVertical: 2 },
-  pagedName: { maxWidth: "73%" },
+  slideHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
+  titleCopy: { flex: 1 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   preview: { position: "absolute", top: 56, bottom: 56, left: 16, right: 16, alignItems: "center", justifyContent: "center", gap: 6 },
   gif: { color: c.lime, fontSize: 28, fontWeight: "800", letterSpacing: 3 },
   placeholder: { color: c.pale, fontSize: 12 },
-  indicators: { position: "absolute", top: 18, right: 18, flexDirection: "row", alignItems: "center", gap: 4 },
-  position: { backgroundColor: c.lime, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4, color: c.forest, fontSize: 12, fontWeight: "700" },
+  positionBadge: { height: 32, borderRadius: 16, paddingHorizontal: 9, backgroundColor: c.lime, alignItems: "center", justifyContent: "center" },
+  position: { color: c.forest, fontSize: 12, fontWeight: "700" },
   errorRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   status: { color: c.muted, fontSize: 13 },
   retry: { color: c.green, fontSize: 13, fontWeight: "700", padding: 10 },
