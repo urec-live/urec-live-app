@@ -36,6 +36,8 @@ function FixtureScreen() {
     <Pressable accessibilityRole="button" accessibilityLabel="Open machine" onPress={() => router.push({ pathname: "/machine/[id]", params: { id: 12 } })}><Text>Machine</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open equipment exercise" onPress={() => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 3 } })}><Text>Exercise</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open workout exercise" onPress={() => router.push({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 3 } })}><Text>Workout exercise</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Explore AI exercise" onPress={() => router.push({ pathname: "/(tabs)/(ai)/explore/exercise/[id]", params: { id: 3 } })}><Text>AI exercise</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Explore AI equipment" onPress={() => router.push({ pathname: "/(tabs)/(ai)/explore/machine/[id]", params: { id: 12 } })}><Text>AI equipment</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Call staff" onPress={() => router.push("/help-request")}><Text>Help</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Report problem" onPress={() => router.push("/report-issue")}><Text>Report</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open profile settings" onPress={() => router.push("/profile/settings")}><Text>Settings</Text></Pressable>
@@ -128,6 +130,18 @@ it("keeps Workout exercise details in Workout", async () => {
   await expectPath(result, "/exercise/3", "workout");
   press("Go back");
   await expectPath(result, "/workout/library", "workout");
+});
+
+it("explores exercises and equipment inside AI and returns to the chat", async () => {
+  const result = start("/ai");
+  press("Explore AI exercise");
+  await expectPath(result, "/explore/exercise/3", "ai");
+  press("Go back");
+  await expectPath(result, "/ai", "ai");
+  press("Explore AI equipment");
+  await expectPath(result, "/explore/machine/12", "ai");
+  press("Go back");
+  await expectPath(result, "/ai", "ai");
 });
 
 it("resets Profile's nested stack when its tab is pressed", async () => {
