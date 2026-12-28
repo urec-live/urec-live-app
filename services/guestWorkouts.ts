@@ -92,7 +92,7 @@ async function initialize() {
     update({
       ready: true, error: false,
       draft: entries.get("draft") ?? null,
-      catalog: entries.get("catalog") ?? null,
+      catalog: entries.get("catalog:urec-v1") ?? null,
       routine: entries.get("routine") ?? null,
       backup: entries.get("backup") ?? null,
       declined: entries.get("declined") ?? [],
@@ -136,7 +136,7 @@ export function refreshGuestCatalog(force = false) {
     const { fetchPlanCatalog } = await import("./cachedResources");
     const catalog = (await fetchPlanCatalog()).filter(exercise => !exercise.custom);
     await write(async db => {
-      await put(db, "catalog", catalog);
+      await put(db, "catalog:urec-v1", catalog);
       update({ catalog });
     });
     catalogRefreshedAt = Date.now();

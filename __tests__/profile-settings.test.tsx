@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { Switch } from "react-native";
 
-import Profile from "@/app/(tabs)/profile";
-import ProfileSettings from "@/app/(tabs)/profile/settings";
+import Profile from "@/app/(tabs)/(profile)/profile";
+import ProfileSettings from "@/app/(tabs)/(profile)/profile/settings";
 import NewSplit from "@/app/workout-splits/new";
 import { clearCache } from "@/services/resourceCache";
 
@@ -133,7 +133,7 @@ describe("Profile settings", () => {
 
     fireEvent.press(screen.getByText("My equipment reports"));
 
-    expect(mockRouter.push).toHaveBeenCalledWith("/my-reports");
+    expect(mockRouter.push).toHaveBeenCalledWith("/(tabs)/(profile)/my-reports");
   });
 
   it("saves the Public Profile switch", async () => {

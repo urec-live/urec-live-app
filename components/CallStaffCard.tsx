@@ -45,7 +45,7 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
           {here ? `Help requested: ${display.label}` : `You asked for help at ${activeRequest.equipmentName}`}
         </Text>
         <Pressable accessibilityRole="button" style={styles.button} onPress={openRequest}>
-          <MaterialCommunityIcons name={display.icon} size={17} color="#216C50" />
+          <MaterialCommunityIcons name={display.icon} size={17} color="#1976D2" />
           <Text style={styles.buttonText}>View your help request</Text>
         </Pressable>
       </View>
@@ -63,10 +63,10 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
         onPress={handleCall}
       >
         {calling ? (
-          <ActivityIndicator color="#216C50" />
+          <ActivityIndicator color="#1976D2" />
         ) : (
           <>
-            <MaterialCommunityIcons name="face-agent" size={17} color="#216C50" />
+            <MaterialCommunityIcons name="face-agent" size={17} color="#1976D2" />
             <Text style={styles.buttonText}>Call staff</Text>
           </>
         )}
@@ -93,8 +93,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: "#E7EFE4",
+    backgroundColor: "#EAF3FC",
   },
-  buttonText: { flexShrink: 1, color: "#216C50", fontWeight: "600", fontSize: 13 },
+  buttonText: { flexShrink: 1, color: "#1976D2", fontWeight: "600", fontSize: 13 },
   disabled: { opacity: 0.5 },
 });

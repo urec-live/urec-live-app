@@ -3,7 +3,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 import { RefreshControl } from "react-native";
 
-import MyReportsScreen from "@/app/my-reports";
+import MyReportsScreen from "@/screens/my-reports";
 import type { IssueReport } from "@/services/issueAPI";
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };

@@ -3,7 +3,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 import { Alert, Platform } from "react-native";
 
-import LoginScreen from "@/app/(auth)/login";
+import LoginScreen from "@/app/(tabs)/(profile)/(auth)/login";
 import { clearPendingSignUp, getPendingSignUp } from "@/services/pendingSignUp";
 
 const mockPush = jest.fn();
@@ -11,6 +11,8 @@ jest.mock("expo-router", () => ({ useRouter: () => ({ replace: jest.fn(), push: 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
 }));
+
+jest.mock("../components/AppleSignInButton", () => ({ AppleSignInButton: () => null }));
 
 const mockSignIn = jest.fn();
 const mockSignUp = jest.fn();
@@ -60,12 +62,12 @@ describe("Login when the server can't be reached", () => {
     Platform.OS = defaultPlatform;
   });
 
-  it("shows only available sign-in methods on iOS", () => {
+  it("shows native Google sign-in alongside username/password on iOS", () => {
     Platform.OS = "ios";
     render(<LoginScreen />);
     expect(screen.getByText("Login")).toBeTruthy();
-    expect(screen.queryByText("Continue with Google")).toBeNull();
-    expect(screen.queryByText("or")).toBeNull();
+    expect(screen.getByText("Continue with Google")).toBeTruthy();
+    expect(screen.getByText("or")).toBeTruthy();
   });
 
   it("says UREC Live can't be reached instead of blaming the password", async () => {

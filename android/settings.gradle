@@ -41,5 +41,4 @@ rootProject.name = 'urec-live-app'
 expoAutolinking.useExpoVersionCatalog()
 
 include ':app'
-include ':wear'
 includeBuild(expoAutolinking.reactNativeGradlePlugin)

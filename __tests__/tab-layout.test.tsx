@@ -4,7 +4,13 @@ import { Platform, StyleSheet, type ViewStyle } from "react-native";
 
 import TabLayout from "@/app/(tabs)/_layout";
 
-type ScreenProps = { name: string; options?: { href?: string | null } };
+type ScreenProps = {
+  name: string;
+  options?: { href?: string | null };
+  listeners?: (props: {
+    navigation: { getState: () => unknown; dispatch: jest.Mock };
+  }) => { tabPress: (event: { preventDefault: () => void }) => void };
+};
 let mockTabs: { screenOptions: { tabBarStyle: ViewStyle }; screens: ScreenProps[] };
 let mockGym: { id: number; name: string } | null = null;
 
@@ -58,7 +64,7 @@ describe("tab bar", () => {
   it("always shows Workout, History, League and Profile; AI for every member and Equipment only with a gym", () => {
     asPlatform("android");
     render(<TabLayout />);
-    const shown = () => mockTabs.screens.filter((s) => s.options?.href !== null).map((s) => s.name);
+    const shown = () => mockTabs.screens.filter((s) => s.options?.href !== null).map((s) => s.name.replace(/[()]/g, ""));
 
     expect(shown()).toEqual(["workout", "history", "league", "ai", "profile"]);
 
@@ -66,6 +72,23 @@ describe("tab bar", () => {
     render(<TabLayout />);
     expect(shown()).toEqual(["workout", "equipment", "history", "league", "ai", "profile"]);
   });
+
+  it("resets both Profile stacks when its native tab is pressed", () => {
+    render(<TabLayout />);
+    const profile = mockTabs.screens.find(({ name }) => name === "(profile)")!;
+    const dispatch = jest.fn();
+    const preventDefault = jest.fn();
+    profile.listeners!({ navigation: { dispatch, getState: () => ({ key: "tabs" }) } }).tabPress({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+      target: "tabs",
+      payload: expect.objectContaining({
+        name: "(profile)",
+        params: { state: { routes: [{ name: "profile", state: { routes: [{ name: "index" }] } }] } },
+      }),
+    }));
+  });
+
 });
 
 jest.mock("@/contexts/AuthContext", () => ({

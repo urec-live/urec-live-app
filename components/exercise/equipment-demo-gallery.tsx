@@ -1,3 +1,4 @@
+import { useExerciseDetailPathname } from "@/components/navigation/exercise-navigation-context";
 import { Image } from "expo-image";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { workoutColors as c } from "@/components/workout/palette";
@@ -6,8 +7,9 @@ import { useCallback, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { useCachedResource } from "@/hooks/useCachedResource";
-import { cacheKeys, fetchPlanCatalog, STALE_MS } from "@/services/cachedResources";
+import { cacheKeys, fetchFloorPlans, fetchPlanCatalog, STALE_MS } from "@/services/cachedResources";
 import { Exercise } from "@/services/exerciseAPI";
+import MapModal from "@/components/MapModal";
 import { machineAPI } from "@/services/machineAPI";
 import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
 import { isSelectableExercise } from "@/utils/exerciseCatalog";
@@ -44,7 +46,7 @@ const chestPressSetups: VariationSetup[] = [
 const inclinePressSetups: VariationSetup[] = [
   {
     label: "Barbell",
-    names: ["incline barbell press", "incline bench press", "incline press"],
+    names: ["barbell incline bench press", "incline barbell press", "incline bench press", "incline press"],
     demo: { name: "Incline Barbell Press", source: require("@/assets/exercise-demos/incline-press-barbell.gif") },
   },
   {
@@ -54,7 +56,7 @@ const inclinePressSetups: VariationSetup[] = [
   },
   {
     label: "Smith machine",
-    names: ["incline smith machine press", "smith machine incline bench press"],
+    names: ["smith machine incline press", "incline smith machine press", "smith machine incline bench press"],
     demo: { name: "Incline Smith Machine Press", source: require("@/assets/exercise-demos/incline-press-smith.gif") },
   },
   {
@@ -69,7 +71,7 @@ const inclinePressSetups: VariationSetup[] = [
   },
   {
     label: "Cable",
-    names: ["incline cable press", "cable incline bench press"],
+    names: ["cable incline press", "incline cable press", "cable incline bench press"],
     demo: { name: "Incline Cable Press", source: require("@/assets/exercise-demos/incline-press-cable.gif") },
   },
   {
@@ -86,7 +88,7 @@ const inclinePressSetups: VariationSetup[] = [
 
 type Demo = {
   name: string;
-  machineId?: number;
+  machineId?: number | string;
   exercise?: Exercise;
   bundled?: BundledDemo;
 };
@@ -96,13 +98,17 @@ interface Props {
   username?: string;
   genericEquipmentName: string;
   hasGym: boolean;
+  aliases?: string[];
+  previewEquipment?: { name: string; machineId: string }[];
 }
 
-export default function EquipmentDemoGallery({ exercise, username, genericEquipmentName, hasGym }: Props) {
+export default function EquipmentDemoGallery({ exercise, username, genericEquipmentName, hasGym, aliases, previewEquipment }: Props) {
   const router = useRouter();
+  const exerciseDetailPathname = useExerciseDetailPathname();
   const { name: exerciseName, custom: isCustomExercise } = exercise;
-  const normalizedName = exerciseName.trim().toLowerCase();
-  const setups = isCustomExercise ? undefined : variationSetups(normalizedName);
+  const names = [exerciseName, ...(aliases ?? [])].map(name => name.trim().toLowerCase());
+  const setupName = isCustomExercise ? undefined : names.find(name => variationSetups(name));
+  const setups = setupName ? variationSetups(setupName) : undefined;
   const catalog = useCachedResource<Exercise[]>(
     setups && username ? cacheKeys.planCatalog(username) : null,
     fetchPlanCatalog,
@@ -128,7 +134,7 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
 
   if (setups) {
     const currentSetup = isSelectableExercise(exercise)
-      ? setups.find(({ names }) => names.includes(normalizedName))
+      ? setups.find(({ names }) => names.includes(setupName ?? ""))
       : undefined;
     const alternatives = buildVariationDemos(
       setups.filter(setup => setup !== currentSetup),
@@ -146,10 +152,11 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
           demos={demos}
           openDemo={demo => {
             if (demo.exercise && demo.exercise.id !== exercise.id) {
-              router.push({ pathname: "/exercise/[id]", params: { id: demo.exercise.id } });
+              router.push({ pathname: exerciseDetailPathname, params: { id: demo.exercise.id } });
             }
           }}
           currentExerciseId={exercise.id}
+          locateExercise={hasGym && username ? exerciseName : undefined}
         />
         {catalog.loading && <ActivityIndicator accessibilityLabel="Loading variations" color={c.green} />}
         {!!catalog.error && (
@@ -161,9 +168,9 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
     );
   }
 
-  const demos: Demo[] = hasGym
-    ? Array.from(equipmentTypes.values())
-    : [{ name: genericEquipmentName }];
+  const demos: Demo[] = previewEquipment?.length
+    ? previewEquipment
+    : hasGym ? Array.from(equipmentTypes.values()) : [{ name: genericEquipmentName }];
 
   return (
     <View style={styles.section}>
@@ -182,6 +189,7 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
       {!!demos.length && (
         <DemoCarousel
           key={JSON.stringify(demos)}
+          locateExercise={hasGym && username ? exerciseName : undefined}
           demos={demos}
           openDemo={({ machineId }) => {
             if (machineId !== undefined) {
@@ -241,8 +249,9 @@ export function ExerciseReplacementSheet({ name, demos, close, replace }: {
   );
 }
 
-function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction }: {
+function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locateExercise }: {
   demos: Demo[];
+  locateExercise?: string;
   openDemo?: (demo: Demo) => void;
   renderAction?: (demo: Demo) => ReactNode;
   currentExerciseId?: number;
@@ -273,7 +282,7 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction }: {
             <Text style={[styles.name, paged && styles.pagedName]}>{name}</Text>
           );
           return (
-            <View key={name} style={[styles.slide, { width: pageWidth }]}>
+            <View key={machineId ?? name} style={[styles.slide, (exercise || bundled) && styles.variationSlide, { width: pageWidth }]}>
               {!openDemo || !canOpen ? title : (
                 <Pressable
                   accessibilityRole="link"
@@ -289,20 +298,37 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction }: {
                 <Text style={styles.gif}>GIF</Text>
                 <Text style={styles.placeholder}>GIF placeholder</Text>
               </View>}
+              {paged && (
+                <View pointerEvents="none" style={styles.indicators} accessible accessibilityLabel={`Demo ${index + 1} of ${demos.length}`}>
+                  <Text style={styles.position}>{index + 1} / {demos.length}</Text>
+                </View>
+              )}
+              {locateExercise && <LocateDemo demo={demo} exerciseName={locateExercise} />}
             </View>
           );
         })}
       </ScrollView>
-      {paged && (
-        <View pointerEvents="none" style={styles.indicators} accessible accessibilityLabel={`Demo ${activePage + 1} of ${demos.length}`}>
-          {demos.map(({ name }, index) => (
-            <View key={name} style={[styles.dot, index === activePage && styles.activeDot]} />
-          ))}
-        </View>
-      )}
       {renderAction?.(demos[activePage] ?? demos[0])}
     </View>
   );
+}
+
+function LocateDemo({ demo, exerciseName }: { demo: Demo; exerciseName: string }) {
+  const [open, setOpen] = useState(false);
+  const linked = useCachedResource(cacheKeys.machinesFor(demo.exercise?.name ?? exerciseName),
+    () => machineAPI.getByExercise(demo.exercise?.name ?? exerciseName), { live: true, staleTime: STALE_MS.live });
+  const floors = useCachedResource(open ? cacheKeys.floorPlans : null, fetchFloorPlans, { live: true, staleTime: STALE_MS.live });
+  const machines = linked.data ?? [];
+  const target = demo.machineId !== undefined
+    ? machines.find(machine => machine.id === demo.machineId)
+    : machines[0];
+  if (!target) return null;
+  return <>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Locate ${demo.name}`} onPress={() => setOpen(true)} style={styles.locate}>
+      <MaterialCommunityIcons name="crosshairs-gps" size={22} color={c.forest} />
+    </Pressable>
+    {open && <MapModal visible onClose={() => setOpen(false)} floors={floors.data ?? []} allMachines={machines} targetEquipment={target} />}
+  </>;
 }
 
 function VariationMedia({ exercise, bundled, active }: {
@@ -348,12 +374,15 @@ function VariationMedia({ exercise, bundled, active }: {
 }
 
 const styles = StyleSheet.create({
+  locate: { position: "absolute", bottom: 12, right: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: c.lime, alignItems: "center", justifyContent: "center" },
   section: { gap: 8 },
-  variationName: { color: c.pale, fontSize: 13, marginTop: 4 },
+  variationName: { position: "absolute", top: 48, left: 16, right: 16, color: c.pale, fontSize: 13 },
   variationMedia: {
-    width: "100%",
-    aspectRatio: 1.7,
-    marginTop: 12,
+    position: "absolute",
+    top: 72,
+    bottom: 72,
+    left: 16,
+    right: 16,
     borderRadius: 12,
     overflow: "hidden",
     backgroundColor: "#24493C",
@@ -361,16 +390,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   carousel: { backgroundColor: c.forest, borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
-  slide: { minHeight: 220, padding: 18 },
-  equipmentLink: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: 32 },
+  slide: { minHeight: 200, aspectRatio: 1.7, padding: 16 },
+  variationSlide: { aspectRatio: 1.1, minHeight: 280 },
+  equipmentLink: { zIndex: 1, flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: 32 },
   name: { color: c.paper, fontSize: 16, fontWeight: "700", flexShrink: 1, paddingVertical: 2 },
   pagedName: { maxWidth: "73%" },
-  preview: { flex: 1, minHeight: 144, alignItems: "center", justifyContent: "center", gap: 8, paddingTop: 16 },
+  preview: { position: "absolute", top: 56, bottom: 56, left: 16, right: 16, alignItems: "center", justifyContent: "center", gap: 6 },
   gif: { color: c.lime, fontSize: 28, fontWeight: "800", letterSpacing: 3 },
   placeholder: { color: c.pale, fontSize: 12 },
-  indicators: { position: "absolute", top: 25, right: 18, flexDirection: "row", alignItems: "center", gap: 4 },
-  dot: { width: 4, height: 5, borderRadius: 3, backgroundColor: c.line, opacity: 0.5 },
-  activeDot: { width: 15, backgroundColor: c.lime, opacity: 1 },
+  indicators: { position: "absolute", top: 18, right: 18, flexDirection: "row", alignItems: "center", gap: 4 },
+  position: { backgroundColor: c.lime, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 4, color: c.forest, fontSize: 12, fontWeight: "700" },
   errorRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   status: { color: c.muted, fontSize: 13 },
   retry: { color: c.green, fontSize: 13, fontWeight: "700", padding: 10 },

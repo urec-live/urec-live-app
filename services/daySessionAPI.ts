@@ -1,3 +1,4 @@
+import { assistantContextChanged } from "./assistantContextEvents";
 import api from "./authAPI";
 
 // The backend's copy of each day's workout (see services/daySessions.ts, which uses these)
@@ -42,6 +43,7 @@ export const daySessionAPI = {
   // Reset: deletes the workout and its sets in History
   reset: async (clientId: string): Promise<void> => {
     await api.delete(`/day-sessions/me/${encodeURIComponent(clientId)}`);
+    assistantContextChanged();
   },
 
   // The session count: workouts started minus workouts reset. Nothing shows it yet.

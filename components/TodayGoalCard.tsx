@@ -15,7 +15,7 @@ export default function TodayGoalCard({ item }: TodayGoalCardProps) {
 
   const handlePress = () => {
     if (item.exerciseId) {
-      router.push({ pathname: "/exercise/[id]", params: { id: item.exerciseId } });
+      router.push({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: item.exerciseId } });
       return;
     }
     router.push(`/workout/exercises/${encodeURIComponent(item.muscleGroup)}` as any);

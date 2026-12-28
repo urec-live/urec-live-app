@@ -88,13 +88,23 @@ describe("Root layout", () => {
     expect(mockLiveUpdates).toHaveBeenLastCalledWith(true);
   });
 
+  it("puts only onboarding and Workout Splits above the tabs, and Workout Splits only for members", () => {
+    render(<RootLayout />);
+    const splits = ["screen:workout-splits/index", "screen:workout-splits/new", "screen:workout-splits/draft"];
+    expect(screen.getAllByText(/^screen:/).map(node => node.props.children)).toEqual(["screen:(tabs)", "screen:onboarding", ...splits]);
+
+    mockUser = null;
+    screen.rerender(<RootLayout />);
+    expect(screen.getAllByText(/^screen:/).map(node => node.props.children)).toEqual(["screen:(tabs)", "screen:onboarding"]);
+  });
+
   it("keeps Matt available without letting a saved preference override startup", async () => {
     await AsyncStorage.setItem("matt:enabled:sam", "true");
     try {
       render(<RootLayout />);
       await act(async () => {});
       expect(screen.getByText("screen:(tabs)")).toBeTruthy();
-      expect(screen.getByText("screen:matt")).toBeTruthy();
+      expect(screen.queryByText("screen:matt")).toBeNull();
       expect(mockNavigate).not.toHaveBeenCalled();
     } finally {
       await AsyncStorage.removeItem("matt:enabled:sam");
@@ -106,28 +116,30 @@ describe("Root layout", () => {
     render(<RootLayout />);
 
     expect(screen.getByText("backend notice")).toBeTruthy();
-    expect(screen.getByText("screen:(auth)")).toBeTruthy();
+    expect(screen.getByText("screen:(tabs)")).toBeTruthy();
     expect(mockLiveUpdates).toHaveBeenLastCalledWith(false);
   });
 
-  it("shows it on main's connect-to-a-gym screen too", () => {
+  it("keeps the tab navigator mounted when a gym is missing", () => {
     mockGym = null;
     mockPathname = "/equipment";
     render(<RootLayout />);
 
-    expect(screen.getByText("Connect to a gym to use equipment and maps.")).toBeTruthy();
+    expect(screen.getByText("screen:(tabs)")).toBeTruthy();
     expect(screen.getByText("backend notice")).toBeTruthy();
   });
 
-  it("still shows main's loading message while the gym loads", () => {
+  it("keeps the tab navigator mounted while a gym loads", () => {
     mockGym = null;
     mockGymLoading = true;
     mockPathname = "/machine/12";
     render(<RootLayout />);
 
-    expect(screen.getByText("Loading your gym…")).toBeTruthy();
-    expect(screen.queryByText(/screen:/)).toBeNull();
+    expect(screen.getByText("screen:(tabs)")).toBeTruthy();
   });
 });
 
 jest.mock("@/components/profile/GuestBackup", () => ({ GuestBackupWorker: () => null }));
+
+jest.mock("@/components/matt/MattAvatar", () => ({ MattAvatar: () => null }));
+jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));

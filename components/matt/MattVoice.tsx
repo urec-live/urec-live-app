@@ -7,6 +7,7 @@ import {
 import { AudioDeviceModule, AudioEngineMuteMode, AudioSession } from "@livekit/react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AppState,
   PermissionsAndroid,
   Platform,
   Pressable,
@@ -24,25 +25,9 @@ import {
 } from "@/services/mattWorkout";
 import { MattAvatar } from "./MattAvatar";
 
-import { machineAPI } from "@/services/machineAPI";
-
-async function gymContext(gym: Props["gym"], exercise?: string) {
-  if (!gym) return null;
-  try {
-    const machines = await machineAPI.listAll();
-    return {
-      name: gym.name,
-      checked_at: new Date().toISOString(),
-      equipment: machines.filter(machine => exercise && [machine.exercise, ...(machine.exerciseNames ?? [])]
-        .some(name => name?.toLowerCase() === exercise.toLowerCase())).map(machine => ({
-          name: machine.name, status: machine.status, floor: machine.floorLabel,
-        })),
-      guidance: "Only listed equipment is verified. Status is a snapshot. An empty list does not prove absence.",
-    };
-  } catch {
-    return { name: gym.name, guidance: "Equipment and location data are currently unavailable." };
-  }
-}
+import { assistantContextAPI } from "@/services/assistantContextAPI";
+import { subscribeAssistantContext } from "@/services/assistantContextEvents";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Props = {
   gym?: { id: number; name: string } | null;
@@ -71,14 +56,18 @@ const voiceEditGuidance =
   "The app applies these changes from the transcript. Do not resubmit them.";
 
 export function MattVoice(props: Props) {
+  const { user } = useAuth();
   return (
-    <ConversationProvider isMuted={false}>
+    <ConversationProvider key={user?.username ?? "guest"} isMuted={false}>
       <VoiceControls {...props} />
     </ConversationProvider>
   );
 }
 
 function VoiceControls(props: Props) {
+  const { user } = useAuth();
+  const owner = useRef(user?.username);
+  owner.current = user?.username;
   const live = useRef(props);
   live.current = props;
   const [error, setError] = useState("");
@@ -92,6 +81,35 @@ function VoiceControls(props: Props) {
   const waiting = useRef(false);
   const [waitingForEquipment, setWaitingForEquipment] = useState(false);
   const lastClaim = useRef(props.equipmentClaim);
+
+  const personalVersion = useRef(0);
+  const personalQuery = useRef("");
+  const mounted = useRef(true);
+  async function personalContext(query = personalQuery.current) {
+    if (live.current.guest || !owner.current) return { state: "not_requested" };
+    const username = owner.current;
+    const gymId = live.current.gym?.id;
+    const request = ++personalVersion.current;
+    try {
+      const data = await assistantContextAPI.context(query);
+      if (!mounted.current || request !== personalVersion.current || owner.current !== username || live.current.gym?.id !== gymId)
+        return { state: "superseded" };
+      if (data.username !== username) return { state: "unavailable" };
+      return { state: "ready", data };
+    } catch {
+      if (!mounted.current || request !== personalVersion.current || owner.current !== username || live.current.gym?.id !== gymId)
+        return { state: "superseded" };
+      return { state: "unavailable", guidance: "Personal context could not refresh. Do not use earlier personal facts as current." };
+    }
+  }
+  async function refreshPersonal(query = personalQuery.current) {
+    personalQuery.current = query.slice(-2000);
+    const revision = live.current.session.revision;
+    const context = await personalContext(personalQuery.current);
+    if (!mounted.current || !accepting.current || context.state === "superseded" || revision !== live.current.session.revision) return;
+    apiRef.current.sendContextualUpdate(JSON.stringify({ personal_context: context,
+      guidance: "This replaces earlier personal context. Use for the next relevant answer; do not announce this update." }));
+  }
 
   function setWaiting(next: boolean) {
     waiting.current = next;
@@ -128,7 +146,12 @@ function VoiceControls(props: Props) {
         deadline.current = Date.now() + tokenDuration.current * 1000;
         setRemaining(tokenDuration.current);
       }
-      if (live.current.compact) apiRef.current.sendContextualUpdate(voiceEditGuidance);
+      apiRef.current.sendContextualUpdate(
+        "Before answering about the member’s plan, history, or gym, call get_session_state and use its personal_context. " +
+        "New personal_context replaces earlier facts. If unavailable, explain the gap and continue with known data. " +
+        "Inventory does not report live equipment availability. " +
+        (live.current.compact ? voiceEditGuidance : ""));
+      void refreshPersonal();
       if (waiting.current) setWaiting(true);
       void AudioSession.getAudioOutputs()
         .then((outputs) => {
@@ -146,6 +169,11 @@ function VoiceControls(props: Props) {
         return;
       }
       const { session, onTranscript, compact } = live.current;
+      personalQuery.current = message.slice(-2000);
+      if (!live.current.guest) {
+        apiRef.current.sendUserActivity();
+        void refreshPersonal(personalQuery.current);
+      }
       if (compact && waitRequest.test(message)) {
         reply.current = null;
         setWaiting(true);
@@ -192,7 +220,9 @@ function VoiceControls(props: Props) {
     },
     clientTools: {
       get_session_state: async () => {
-        const { session, gym } = live.current;
+        const context = await personalContext();
+        if (context.state === "superseded") return JSON.stringify({ error: "Context changed. Call get_session_state again." });
+        const { session } = live.current;
         const turn = reply.current;
         const applied = turn?.applied;
         const current = applied && applied.session.revision >= session.revision ? applied.session : session;
@@ -202,18 +232,22 @@ function VoiceControls(props: Props) {
         return JSON.stringify({
           ...snapshot(current),
           ...(voiceEdit && { voice_edit: voiceEdit }),
-          gym: await gymContext(gym, current.queue[0]?.name),
+          personal_context: context,
         });
       },
       get_exercise_guidance: async ({ exercise_id }: { exercise_id: string }) => {
         const e = live.current.session.queue[0];
+        const revision = live.current.session.revision;
+        const context = await personalContext(e?.name);
+        if (context.state === "superseded" || revision !== live.current.session.revision)
+          return JSON.stringify({ error: "Workout context changed. Check get_session_state again." });
         return JSON.stringify(
           e && String(e.id) === exercise_id
             ? {
                 name: e.name,
                 target_muscle: e.muscle,
                 instructions: e.instructions || "No instructions available.",
-                gym: await gymContext(live.current.gym, e.name),
+                personal_context: context,
               }
             : { error: "Unknown current exercise." },
         );
@@ -293,6 +327,7 @@ function VoiceControls(props: Props) {
   apiRef.current = conversation;
   useEffect(() => {
     let active = true;
+    mounted.current = true;
     paused.current = false;
     const stop = async () => {
       accepting.current = false;
@@ -335,7 +370,7 @@ function VoiceControls(props: Props) {
           await mattPocket.stop();
           return;
         }
-        const context = await gymContext(live.current.gym, live.current.session.queue[0]?.name);
+        const context = await personalContext();
         if (!active || paused.current) return;
         const { session, opening, compact } = live.current;
         announced.current = session.revision;
@@ -346,14 +381,14 @@ function VoiceControls(props: Props) {
           dynamicVariables: {
             urec_pocket_mode: true,
             workout_context: JSON.stringify({
-              ...snapshot(session), gym: context,
+              ...snapshot(session), personal_context: context,
               ...(compact ? {
                 coaching_instructions:
                   "Confirm the exercise’s set targets before coaching. " + voiceEditGuidance +
                   " Use the tools to log a set, skip an exercise, or end the workout. Do not log a set from a target confirmation.",
               } : {}),
             }),
-            user_name: "",
+            user_name: props.guest ? "" : owner.current ?? "",
             coaching_style: "standard",
           },
         });
@@ -382,12 +417,26 @@ function VoiceControls(props: Props) {
     void connect();
     return () => {
       active = false;
+      mounted.current = false;
+      personalVersion.current += 1;
       paused.current = true;
       clearTimeout(reconnect.current);
       interruption.remove();
       void stop();
     };
   }, [attempt, props.guest, scheduleReconnect]);
+
+  useEffect(() => {
+    if (props.guest || conversation.status !== "connected") return;
+    void refreshPersonal();
+    const unsubscribe = subscribeAssistantContext(() => { void refreshPersonal(); });
+    const foreground = AppState.addEventListener("change", state => {
+      if (state === "active") void refreshPersonal();
+    });
+    return () => { personalVersion.current += 1; unsubscribe(); foreground.remove(); };
+    // Fresh backend reads use current refs, never a stored copy of personal context.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.gym?.id, props.session.revision, props.guest, conversation.status]);
 
   useEffect(() => {
     if (!props.guest || conversation.status !== "connected" || deadline.current == null || previewEnded) return;

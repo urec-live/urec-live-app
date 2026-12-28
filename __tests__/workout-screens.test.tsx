@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import React from "react";
 import { Alert, AlertButton } from "react-native";
 
-import MachinePicker from "@/app/(tabs)/workout/equipment/[exercise]";
+import MachinePicker from "@/app/(tabs)/(workout)/workout/equipment/[exercise]";
 import { cacheKeys } from "@/services/cachedResources";
 import type { MachineDto } from "@/services/machineAPI";
 import { clearCache, patchCachedMachine, peekCached, setLiveSinceSource, writeCached } from "@/services/resourceCache";
@@ -39,7 +39,6 @@ jest.mock("@/contexts/WorkoutContext", () => ({
 }));
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "sam" } }) }));
 
-jest.mock("@/services/watchService", () => ({ WatchService: { syncWorkout: jest.fn() } }));
 jest.mock("@/components/MapModal", () => () => null);
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
 jest.mock("expo-linear-gradient", () => ({ LinearGradient: jest.requireActual("react-native").View }));

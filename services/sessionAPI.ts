@@ -1,3 +1,4 @@
+import { assistantContextChanged } from "./assistantContextEvents";
 import api from './authAPI';
 
 export interface SetDetail {
@@ -81,6 +82,7 @@ export interface WeightProgression {
 export const sessionAPI = {
   postSession: async (session: CreateSessionRequest): Promise<SessionResponse> => {
     const response = await api.post('/sessions', session);
+    assistantContextChanged();
     return response.data;
   },
 
@@ -88,6 +90,7 @@ export const sessionAPI = {
   // "<workoutId>-…") for these, in one go on the backend. A backend from before Resume answers 404.
   replaceWorkoutSessions: async (workoutId: string, sessions: CreateSessionRequest[]): Promise<SessionResponse[]> => {
     const response = await api.put(`/day-sessions/me/${encodeURIComponent(workoutId)}/history`, sessions);
+    assistantContextChanged();
     return response.data;
   },
 

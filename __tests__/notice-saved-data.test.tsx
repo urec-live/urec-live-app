@@ -4,7 +4,7 @@ import { AxiosError } from "axios";
 import React from "react";
 import { View } from "react-native";
 
-import Equipment from "@/app/(tabs)/equipment";
+import Equipment from "@/app/(tabs)/(equipment)/equipment";
 import BackendUnreachableNotice from "@/components/BackendUnreachableNotice";
 import api from "@/services/authAPI";
 import { resetBackendStatus } from "@/services/backendStatus";

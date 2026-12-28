@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import Equipment from "@/app/(tabs)/equipment";
+import Equipment from "@/app/(tabs)/(equipment)/equipment";
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("@/contexts/GymContext", () => ({

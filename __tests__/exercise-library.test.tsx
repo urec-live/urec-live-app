@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import WorkoutLibrary from "@/app/(tabs)/workout/library";
+import WorkoutLibrary from "@/app/(tabs)/(workout)/workout/library";
 
 const mockList = jest.fn();
 let mockGuestCatalog: unknown[];
@@ -78,4 +78,14 @@ it("puts a Stretching category next to Mobility and loads stretches from the cat
 
   expect(await screen.findByText("Butterfly Stretch")).toBeTruthy();
   await waitFor(() => expect(mockList).toHaveBeenLastCalledWith(expect.objectContaining({ trainingType: "STRETCHING" })));
+});
+
+it("shows canonical API catalog names and searches aliases while signed out", () => {
+  mockUseAuth.mockReturnValue({ user: null });
+  mockGuestCatalog = [{ id: 9, name: "Original pulldown", muscleGroup: "Back", loggingMode: "WEIGHT_REPS", equipmentType: "CABLE", custom: false,
+    catalog: { name: "Lat Pulldown", aliases: ["Lat Pull-Down"] } }];
+  render(<WorkoutLibrary />);
+  fireEvent.changeText(screen.getByLabelText("Search exercises"), "lat pull down");
+  expect(screen.getByText("Lat Pulldown")).toBeTruthy();
+  expect(screen.queryByText("Original pulldown")).toBeNull();
 });

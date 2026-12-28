@@ -1,3 +1,4 @@
+import { assistantContextChanged } from "./assistantContextEvents";
 import api from './authAPI';
 
 export interface PlanSetTarget {
@@ -98,11 +99,13 @@ export interface TodayPlanResponse {
 export const planAPI = {
   importGuestPlan: async (id: string, plan: WorkoutPlanRequest, ownerUsername: string, replacePlanId?: number) => {
     await api.put(`/plans/me/imports/${id}`, { plan, ownerUsername, replacePlanId });
+    assistantContextChanged();
   },
   // A new split becomes the current one, unless makeCurrent is false (Finalize on the Workout Splits
   // page). Even then it does when the member has none. An 11th split is refused (isSplitLimit in planErrors.ts).
   createPlan: async (plan: WorkoutPlanRequest, { makeCurrent = true }: { makeCurrent?: boolean } = {}): Promise<WorkoutPlanResponse> => {
     const response = await api.post('/plans', plan, makeCurrent ? undefined : { params: { makeCurrent: false } });
+    assistantContextChanged();
     return response.data;
   },
 
@@ -116,6 +119,7 @@ export const planAPI = {
   // Makes one of the member's splits the current one. 404 when it's been deleted (on another phone).
   activatePlan: async (id: number): Promise<WorkoutPlanResponse> => {
     const response = await api.post(`/plans/${id}/activate`);
+    assistantContextChanged();
     return response.data;
   },
 
@@ -127,11 +131,13 @@ export const planAPI = {
 
   updatePlan: async (id: number, plan: WorkoutPlanRequest): Promise<WorkoutPlanResponse> => {
     const response = await api.put(`/plans/${id}`, plan);
+    assistantContextChanged();
     return response.data;
   },
 
   deletePlan: async (id: number): Promise<void> => {
     await api.delete(`/plans/${id}`);
+    assistantContextChanged();
   },
 
   getTodayPlan: async (): Promise<TodayPlanResponse | null> => {
@@ -142,6 +148,7 @@ export const planAPI = {
 
   updateVisibility: async (id: number, visibility: 'PUBLIC' | 'PRIVATE'): Promise<WorkoutPlanResponse> => {
     const response = await api.patch(`/plans/${id}/visibility`, { visibility });
+    assistantContextChanged();
     return response.data;
   },
 
@@ -152,6 +159,7 @@ export const planAPI = {
 
   copyPlan: async (id: number): Promise<WorkoutPlanResponse> => {
     const response = await api.post(`/plans/${id}/copy`);
+    assistantContextChanged();
     return response.data;
   },
 };

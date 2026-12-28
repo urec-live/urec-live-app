@@ -10,6 +10,8 @@ When a new commit is pushed to an existing PR, update that PR's description when
 
 ## Local handoff
 
+After every member-app change, restart the app on the active simulator, emulator, or device and reopen the screen being worked on before handing it back. For catalog JSON changes, relaunch the app so it loads the updated bundle.
+
 At the end of an implementation task, restart the relevant local service or services from the changed branch before handoff. Confirm the applicable health endpoint or page is reachable, then provide the local URL and focused manual-test steps. Do not present a successful build as proof that a restarted service, provider integration, or production deployment works.
 
 ## Standalone clone and active scope

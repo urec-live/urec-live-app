@@ -17,7 +17,8 @@
           "audio"
         ],
         "NSMicrophoneUsageDescription": "Speak to Matt during a guided workout."
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -63,7 +64,19 @@
       ],
       "@rnmapbox/maps",
       "expo-sqlite",
-      ["expo-secure-store", { "configureAndroidBackup": false }]
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ],
+      "expo-apple-authentication",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.697367662485-0g6h7dhs45dka8rg8pup3jni90sbopif"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

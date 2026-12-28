@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { AxiosError, type AxiosResponse } from "axios";
 import { Alert, type AlertButton } from "react-native";
-import WorkoutSessionScreen from "@/app/workout-session";
+import WorkoutSessionScreen from "@/app/(tabs)/(workout)/workout-session";
 import type { DaySessionPayload, DaySessionRecord } from "@/services/daySessionAPI";
 import {
   flushDaySessions, getDaySessionState, loadDaySessions, resetDaySessionStores, syncDaySessions,
@@ -269,7 +269,7 @@ it("offers workout and equipment details for a card", () => {
   fireEvent.press(screen.getByRole("button", { name: "Open Workout" }));
   fireEvent.press(screen.getByLabelText("About Pulldown"));
   fireEvent.press(screen.getByRole("button", { name: "Open Equipment" }));
-  expect(mockPush).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: 11 } });
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 11 } });
   expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/workout/equipment/[exercise]" }));
 });
 

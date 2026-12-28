@@ -113,7 +113,7 @@ export default function ResultsSheet({
                 <Text style={s.title}>
                   {title} <Text style={s.muted}>({count})</Text>
                 </Text>
-                <Text style={s.muted}>{subtitle}</Text>
+                {subtitle ? <Text style={s.muted}>{subtitle}</Text> : null}
               </View>
               <MaterialCommunityIcons
                 name={open ? "chevron-down" : "chevron-up"}

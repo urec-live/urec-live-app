@@ -1,10 +1,11 @@
+import type { ExerciseCatalogMetadata } from "@/services/exerciseCatalogTypes";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import ExerciseDetail from "@/app/exercise/[id]";
+import ExerciseDetail from "@/screens/exercise-detail";
 
 const mockPush = jest.fn();
 const mockExerciseName = jest.fn(() => "Close Grip Bench Press");
-const mockUseGym = jest.fn((): { gym: { id: number; name: string } | null } => ({ gym: { id: 1, name: "Test gym" } }));
+const mockUseGym = jest.fn((): { gym: { id: number; name: string } | null } => ({ gym: { id: 1, name: "UREC" } }));
 const mockVariations = jest.fn(() => [
   { id: 8, name: "Dumbbell Bench Press", gifUrl: "https://example.com/dumbbell.gif" },
   { id: 9, name: "Bench Press", gifUrl: "https://example.com/barbell.gif" },
@@ -14,6 +15,7 @@ const mockHistory = [
   { id: 1, exerciseId: 7, exerciseName: "Bench Press", startedAt: "2026-11-09T12:00:00Z", endedAt: "2026-11-09T12:02:00Z", durationSeconds: 120, machineName: null, setDetails: [{ setNumber: 1, weightLbs: 100, reps: 10 }] },
   { id: 2, exerciseId: 8, exerciseName: "Other exercise", startedAt: "2026-11-09T12:00:00Z", endedAt: "2026-11-09T12:02:00Z", durationSeconds: 120, setDetails: [{ setNumber: 1, weightLbs: 500, reps: 10 }] },
 ];
+const mockCatalog = jest.fn<ExerciseCatalogMetadata | null, []>(() => null);
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "7" }), useRouter: () => ({ canGoBack: () => true, back: jest.fn(), push: mockPush }),
   useFocusEffect: jest.fn(), Link: jest.requireActual("react-native").Text,
@@ -30,8 +32,8 @@ jest.mock("@/hooks/useCachedResource", () => ({ useCachedResource: (key: string 
       { id: 42, name: "Flat Bench 1" },
       { id: 65, name: "Smith Machine" },
     ]
-    : key.endsWith(":plan-catalog") ? mockVariations()
-    : key.includes("exercise-history") ? mockHistory : { id: 7, name: mockExerciseName(), muscleGroup: "Chest", equipmentType: "BARBELL", trainingType: "STRENGTH", loggingMode: "WEIGHT_REPS", instructions: "Set your feet. Press with control.", secondaryMuscles: ["Triceps"] },
+    : key.includes(":plan-catalog") ? mockVariations()
+    : key.includes("exercise-history") ? mockHistory : { id: 7, catalog: mockCatalog(), name: mockExerciseName(), muscleGroup: "Chest", equipmentType: "BARBELL", trainingType: "STRENGTH", loggingMode: "WEIGHT_REPS", instructions: "Set your feet. Press with control.", secondaryMuscles: ["Triceps"] },
   loading: false, error: null, revalidate: jest.fn(),
 }) }));
 jest.mock("@/components/exercise/ExerciseProgressChart", () => () => null);
@@ -60,8 +62,9 @@ it("opens a timeline entry and the movement guide and switches to the pinned not
   expect(screen.getByText("100 lbs × 10")).toBeTruthy();
   expect(screen.queryByText("Other exercise")).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
-  expect(screen.getByText("Set your feet")).toBeTruthy();
-  expect(screen.getByText("Press with control.")).toBeTruthy();
+  expect(screen.queryByText(/Set your feet/)).toBeNull();
+  expect(screen.queryByText(/Press with control/)).toBeNull();
+  expect(screen.queryByText("No demonstration available yet.")).toBeNull();
   fireEvent.press(screen.getByRole("tab", { name: "Pinned note" }));
   expect(screen.getByText("Pinned note editor")).toBeTruthy();
 });
@@ -85,7 +88,7 @@ it("shows a catalog equipment demo without a machine link when no gym is connect
 });
 
 it.each([true, false])("shows variation-specific GIFs for chest press with gym connected: %s", hasGym => {
-  mockUseGym.mockReturnValueOnce({ gym: hasGym ? { id: 1, name: "Test gym" } : null });
+  mockUseGym.mockReturnValueOnce({ gym: hasGym ? { id: 1, name: "UREC" } : null });
   mockExerciseName.mockReturnValueOnce("Machine Chest Press");
   render(<ExerciseDetail />);
 
@@ -98,7 +101,7 @@ it.each([true, false])("shows variation-specific GIFs for chest press with gym c
   expect(screen.getByLabelText("Machine Chest Press demonstration").props.autoplay).toBe(true);
   expect(screen.getByLabelText("Standing Cable Chest Press demonstration")).toBeTruthy();
   fireEvent.press(screen.getByRole("link", { name: "Cable station" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/exercise/[id]", params: { id: 10 } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 10 } });
 });
 
 it("plays the bundled demo on the active chest press slide without catalog media", () => {
@@ -138,7 +141,7 @@ it.each([
   expect(screen.getByLabelText("Demo 8 of 8")).toBeTruthy();
   expect(screen.getByLabelText("Incline Band Press demonstration").props.autoplay).toBe(true);
   fireEvent.press(screen.getByRole("link", { name: "Resistance band" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/exercise/[id]", params: { id: 12 } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 12 } });
 });
 
 it("opens the plan editor with the selected exercise", () => {
@@ -147,4 +150,65 @@ it("opens the plan editor with the selected exercise", () => {
   expect(mockPush).toHaveBeenLastCalledWith({
     pathname: "/settings/plan", params: { addExerciseId: "7" },
   });
+});
+
+function apiCatalog(): ExerciseCatalogMetadata {
+  return {
+    id: "lat-pulldown", name: "Lat Pulldown", aliases: ["Lat Pull-Down"], muscleGroups: ["Back"],
+    muscles: { primary: ["lat"] },
+    muscleDefinitions: { lat: { muscle: "Latissimus dorsi", regionsOrHeads: [], description: "Draws the upper arm toward the body.", useCase: "Pulling a heavy door closed." } },
+    formCues: { setup: ["Secure your thighs under the pads."], startingPosition: [], concentric: ["Drive your elbows down."], bottom: [], eccentric: [], avoid: [] },
+    tempo: { startingPosition: 1, concentric: 2, bottom: 3, eccentric: 4 },
+  };
+}
+
+it("renders API catalog cues, tempo and muscle information with local preview disabled", () => {
+  expect(process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW).not.toBe("1");
+  mockCatalog.mockReturnValue(apiCatalog());
+  render(<ExerciseDetail />);
+  fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
+  expect(screen.getByText("Secure your thighs under the pads.")).toBeTruthy();
+  fireEvent.press(screen.getByRole("tab", { name: "3. Concentric" }));
+  expect(screen.getByText("Drive your elbows down.")).toBeTruthy();
+  expect(screen.getByText("2 seconds")).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: "About Latissimus dorsi" }));
+  expect(screen.getByText("Draws the upper arm toward the body.")).toBeTruthy();
+  expect(screen.queryByText("Everyday use")).toBeNull();
+  expect(screen.queryByText("Pulling a heavy door closed.")).toBeNull();
+  fireEvent.press(screen.getByRole("button", { name: "Close muscle info" }));
+  expect(screen.queryByText("Pulling a heavy door closed.")).toBeNull();
+  mockCatalog.mockReturnValue(null);
+});
+
+it("keeps missing API guidance empty instead of rendering empty form tabs", () => {
+  const catalog = apiCatalog();
+  catalog.formCues = { setup: [], startingPosition: [], concentric: [], bottom: [], eccentric: [], avoid: [] };
+  catalog.tempo = {};
+  catalog.muscleDefinitions.lat.description = "";
+  catalog.muscleDefinitions.lat.useCase = "";
+  mockCatalog.mockReturnValue(catalog);
+  render(<ExerciseDetail />);
+  fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
+  expect(screen.queryByText("Form cues")).toBeNull();
+  expect(screen.queryByText("Tempo")).toBeNull();
+  expect(screen.queryByRole("button", { name: "About Latissimus dorsi" })).toBeNull();
+  expect(screen.getByText("Latissimus dorsi")).toBeTruthy();
+  mockCatalog.mockReturnValue(null);
+});
+
+it("renders API cadence guidance without appending a seconds unit", () => {
+  const catalog = apiCatalog();
+  catalog.tempo = { concentric: "Strong, smooth drive", eccentric: "Relaxed recovery; about twice the drive time" };
+  mockCatalog.mockReturnValue(catalog);
+  try {
+    render(<ExerciseDetail />);
+    fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
+    fireEvent.press(screen.getByRole("tab", { name: "3. Concentric" }));
+    expect(screen.getByText("Strong, smooth drive")).toBeTruthy();
+    expect(screen.queryByText("Strong, smooth drive seconds")).toBeNull();
+    fireEvent.press(screen.getByRole("tab", { name: "5. Eccentric" }));
+    expect(screen.getByText("Relaxed recovery; about twice the drive time")).toBeTruthy();
+  } finally {
+    mockCatalog.mockReturnValue(null);
+  }
 });

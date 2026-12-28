@@ -33,6 +33,7 @@ const Zoom = createContext<{ scale: SharedValue<number>; fit: number } | null>(
 );
 export function MapPin(p: PinProps) {
   const zoom = useContext(Zoom)!;
+  const ringedDot = p.selected && p.compactHighlight;
   const style = useAnimatedStyle(() => ({
     transform: [{ scale: 1 / zoom.scale.value }],
   }));
@@ -66,7 +67,10 @@ export function MapPin(p: PinProps) {
           justifyContent: "center",
         }}
       >
-        <View
+        {ringedDot ? <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 1,
+          borderColor: p.color, backgroundColor: "white", alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: p.color }} />
+        </View> : <View
           style={{
             width: p.selected ? 24 : zoom.fit < 0.3 ? 9 : 16,
             height: p.selected ? 24 : zoom.fit < 0.3 ? 9 : 16,
@@ -75,8 +79,8 @@ export function MapPin(p: PinProps) {
             borderColor: p.selected ? "#193D75" : p.matched ? "#216C50" : "white",
             borderRadius: 5,
           }}
-        />
-        <Animated.View
+        />}
+        {!p.compactHighlight && <Animated.View
           pointerEvents="none"
           style={[
             {
@@ -100,7 +104,7 @@ export function MapPin(p: PinProps) {
           >
             {p.label}
           </Text>
-        </Animated.View>
+        </Animated.View>}
       </Pressable>
     </Animated.View>
   );

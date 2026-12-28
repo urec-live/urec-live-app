@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react-native";
-import WorkoutScreen from "@/app/(tabs)/workout/index";
+import WorkoutScreen from "@/app/(tabs)/(workout)/workout/index";
 
 jest.mock("expo-router", () => ({
   Redirect: () => null,

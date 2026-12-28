@@ -1,3 +1,4 @@
+import { mockMeasurementRequests } from "@/__mocks__/measurementRequests";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -17,6 +18,8 @@ let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
 const mockSignUp = jest.fn();
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ signUp: mockSignUp }) }));
+// Weight and height are saved on the server
+jest.mock("@/services/authAPI", () => ({ __esModule: true, default: { get: jest.fn(), put: jest.fn() } }));
 
 const DETAILS = { username: "sam", email: "sam@example.com", password: "secret" };
 const answered = (status: number, data: unknown = {}) =>
@@ -24,7 +27,7 @@ const answered = (status: number, data: unknown = {}) =>
     { status, statusText: "", data, headers: {}, config: { headers: new AxiosHeaders() } });
 
 beforeEach(async () => {
-  await clearCache(); await AsyncStorage.clear(); jest.clearAllMocks();
+  await clearCache(); await AsyncStorage.clear(); jest.clearAllMocks(); mockMeasurementRequests();
   mockParams = {}; mockSignUp.mockResolvedValue(undefined); setPendingSignUp(DETAILS);
 });
 

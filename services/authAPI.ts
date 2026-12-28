@@ -85,7 +85,19 @@ api.interceptors.response.use(
   }
 );
 
+export type AppleSignInCredential = { idToken: string; authorizationCode: string; nonce: string };
+
 export const authAPI = {
+  appleChallenge: async (): Promise<{ nonce: string }> => {
+    const response = await api.post('/auth/apple/challenge', {}, { timeout: GOOGLE_AUTH_TIMEOUT_MS });
+    return response.data;
+  },
+
+  loginWithApple: async (credential: AppleSignInCredential) => {
+    const response = await api.post('/auth/apple', credential, { timeout: GOOGLE_AUTH_TIMEOUT_MS });
+    return response.data;
+  },
+
   deleteAccount: async () => {
     await api.delete('/auth/account', { data: { confirmation: 'DELETE' } });
   },

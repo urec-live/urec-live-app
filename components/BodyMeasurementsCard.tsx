@@ -25,19 +25,30 @@ export default function BodyMeasurementsCard({ username, hideTitle = false }: { 
         ) : null}
       <View style={styles.privacy}>
         <MaterialCommunityIcons name="lock-outline" size={17} color={c.muted} />
-        <Text style={styles.description}>Saved for your account on this device only.</Text>
+        <Text style={styles.description}>Weight and height are saved privately to your account. Gender and age stay on this device.</Text>
       </View>
     </View>
   );
 }
 
+function formatInput(value: number | null, unitFactor: number): string {
+  if (value == null) return "";
+  return unitFactor === 1 ? String(value) : String(Number((value / unitFactor).toFixed(2)));
+}
+
 function MeasurementsForm({ username, initial }: { username: string; initial: BodyMeasurements }) {
-  const [weight, setWeight] = useState(initial.weightKg?.toString() ?? "");
-  const [height, setHeight] = useState(initial.heightCm?.toString() ?? "");
+  const [weightDraft, setWeight] = useState<string | null>(null);
+  const [heightDraft, setHeight] = useState<string | null>(null);
   const [weightUnit, setWeightUnit] = useState<"kg" | "lb">("kg");
   const [heightUnit, setHeightUnit] = useState<"cm" | "in">("cm");
-  const [gender, setGender] = useState<string | null>(initial.gender ?? null);
-  const [age, setAge] = useState(initial.ageYears?.toString() ?? "");
+  // Null (undefined for gender, where null means "none picked") until edited, so a refresh from the
+  // server shows in every field that isn't being edited
+  const [genderDraft, setGender] = useState<string | null | undefined>(undefined);
+  const [ageDraft, setAge] = useState<string | null>(null);
+  const weight = weightDraft ?? formatInput(initial.weightKg, weightUnit === "lb" ? 0.45359237 : 1);
+  const height = heightDraft ?? formatInput(initial.heightCm, heightUnit === "in" ? 2.54 : 1);
+  const gender = genderDraft === undefined ? initial.gender ?? null : genderDraft;
+  const age = ageDraft ?? formatInput(initial.ageYears ?? null, 1);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -47,10 +58,10 @@ function MeasurementsForm({ username, initial }: { username: string; initial: Bo
     const value = parse(kind === "weight" ? weight : height);
     if (value != null && !Number.isFinite(value)) { setError("Enter a number or clear the field before changing units."); return; }
     if (kind === "weight") {
-      if (value != null) setWeight(String(Number((weightUnit === "kg" ? value / 0.45359237 : value * 0.45359237).toFixed(2))));
+      if (weightDraft != null && value != null) setWeight(String(Number((weightUnit === "kg" ? value / 0.45359237 : value * 0.45359237).toFixed(2))));
       setWeightUnit(weightUnit === "kg" ? "lb" : "kg");
     } else {
-      if (value != null) setHeight(String(Number((heightUnit === "cm" ? value / 2.54 : value * 2.54).toFixed(2))));
+      if (heightDraft != null && value != null) setHeight(String(Number((heightUnit === "cm" ? value / 2.54 : value * 2.54).toFixed(2))));
       setHeightUnit(heightUnit === "cm" ? "in" : "cm");
     }
     setMessage(""); setError("");
@@ -59,11 +70,18 @@ function MeasurementsForm({ username, initial }: { username: string; initial: Bo
     if (saving) return;
     Keyboard.dismiss();
     const w = parse(weight), h = parse(height), a = parse(age);
-    const value = { weightKg: w == null ? null : w * (weightUnit === "lb" ? 0.45359237 : 1), heightCm: h == null ? null : h * (heightUnit === "in" ? 2.54 : 1), gender, ageYears: a };
+    const value = { weightKg: weightDraft == null ? initial.weightKg : w == null ? null : w * (weightUnit === "lb" ? 0.45359237 : 1), heightCm: heightDraft == null ? initial.heightCm : h == null ? null : h * (heightUnit === "in" ? 2.54 : 1), gender, ageYears: a };
     const validation = validateMeasurements(value);
     if (validation) { setError(validation); return; }
     setSaving(true); setError(""); setMessage("");
-    try { await saveMeasurements(username, value); setMessage("Measurements saved."); }
+    try {
+      await saveMeasurements(username, value);
+      setWeight(null);
+      setHeight(null);
+      setGender(undefined);
+      setAge(null);
+      setMessage("Measurements saved.");
+    }
     catch { setError("Couldn’t save your measurements. Your entries are still here; try again."); }
     finally { setSaving(false); }
   };

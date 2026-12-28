@@ -1,3 +1,4 @@
+import { mockMeasurementRequests } from "@/__mocks__/measurementRequests";
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -5,9 +6,13 @@ import WeightProgressCard from "@/components/WeightProgressCard";
 import { readMeasurements, saveMeasurements, saveWeighIn } from "@/services/bodyMeasurements";
 import { clearCache, writeCached } from "@/services/resourceCache";
 
+jest.mock("@/services/authAPI", () => ({ __esModule: true, default: { get: jest.fn(), put: jest.fn() } }));
+jest.mock("expo-router", () => ({ useFocusEffect: jest.fn() }));
+
+let requests: ReturnType<typeof mockMeasurementRequests>;
 jest.mock("@react-native-async-storage/async-storage", () => jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"));
 const at = (date: string) => new Date(`${date}T12:00:00`);
-beforeEach(async () => { await clearCache(); await AsyncStorage.clear(); jest.clearAllMocks(); });
+beforeEach(async () => { await clearCache(); await AsyncStorage.clear(); jest.clearAllMocks(); requests = mockMeasurementRequests(); });
 
 it("migrates an undated weight without inventing history, and corrects a same-day entry", async () => {
   await AsyncStorage.setItem("body-measurements:sam", JSON.stringify({ weightKg: 85, heightCm: 180 }));
@@ -27,8 +32,8 @@ it("serializes saves and preserves existing history if a write fails", async () 
     saveWeighIn("sam", 81, at("2026-11-02")),
   ]);
   expect((await readMeasurements("sam")).heightCm).toBe(180);
-  (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
-  await expect(saveMeasurements("sam", { weightKg: 82, heightCm: null }, at("2026-11-03"))).rejects.toThrow("disk");
+  requests.put.mockRejectedValueOnce(new Error("offline"));
+  await expect(saveMeasurements("sam", { weightKg: 82, heightCm: null }, at("2026-11-03"))).rejects.toThrow("offline");
   expect((await readMeasurements("sam")).weightHistory).toHaveLength(2);
   await saveMeasurements("sam", { weightKg: 82, heightCm: null }, at("2026-11-03"));
   await clearCache();
@@ -51,7 +56,7 @@ it("shows an honest empty state, then the first dated weigh-in without a fabrica
   fireEvent.press(screen.getByLabelText("Show weight progress in pounds"));
   const imperialInput = screen.getByLabelText("Today’s weight (lb)");
   fireEvent.changeText(imperialInput, "180");
-  (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+  requests.put.mockRejectedValueOnce(new Error("offline"));
   save();
   await screen.findByText("Couldn’t save today’s weigh-in. Try again.");
   expect(screen.getByLabelText("Today’s weight (lb)").props.value).toBe("180");

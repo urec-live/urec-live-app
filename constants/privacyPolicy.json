@@ -7,7 +7,7 @@
     },
     {
       "kind": "p",
-      "text": "Last updated: December 11, 2026. This policy covers the UREC Live app, its supporting services, and this privacy website. UREC Live is responsible for the data described here. Contact: mdasthanmay@gmail.com."
+      "text": "Last updated: December 23, 2026. This policy covers the UREC Live app, its supporting services, and this privacy website. UREC Live is responsible for the data described here. Contact: mdasthanmay@gmail.com."
     },
     {
       "kind": "h2",
@@ -115,7 +115,7 @@
     },
     {
       "kind": "p",
-      "text": "If you allow sharing in the UREC AI assistant, recent conversation messages and retrieved website passages may be sent to Groq to generate answers. If optional search is enabled, a search query derived from your question is sent to Tavily to find relevant official UREC pages. Avoid including sensitive personal information in chatbot messages. Provider processing depends on which features are configured for the service."
+      "text": "If you allow sharing in the UREC AI assistant, recent conversation messages, your selected workout plan, saved workout history, current workout details, connected gym inventory, and retrieved website or exercise catalog passages may be sent to Groq to personalize answers. If optional search is enabled, facility-related terms derived from your question are sent to Tavily to find official UREC pages. Saved personal training context is not sent to Tavily. Provider processing depends on which features are configured for the service."
     },
     {
       "kind": "h2",
@@ -123,7 +123,7 @@
     },
     {
       "kind": "p",
-      "text": "If you choose Allow and start Matt, ElevenLabs receives and processes microphone audio, conversation transcripts, workout context such as exercise names, completed sets and targets, and connected gym and equipment context when available. This lets Matt respond, guide your workout and help log sets. ElevenLabs may retain conversation data according to the voice agent’s configured audio and transcript retention settings."
+      "text": "If you choose Allow and start Matt, ElevenLabs receives and processes microphone audio, conversation transcripts, your selected workout plan, recent saved workout history and relevant older sessions, current workout details such as completed sets and targets, and connected gym inventory when available. This lets Matt personalize answers, guide your workout and help log sets. ElevenLabs may retain conversation data according to the voice agent’s configured audio and transcript retention settings."
     },
     {
       "kind": "p",
