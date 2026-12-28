@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -8,13 +10,16 @@ interface StreakDisplayProps {
 }
 
 export default function StreakDisplay({ currentStreak, longestStreak }: StreakDisplayProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.container}>
       <View style={styles.currentStreak}>
         <MaterialCommunityIcons
           name="fire"
           size={36}
-          color={currentStreak > 0 ? "#FF6B35" : "#ccc"}
+          color={currentStreak > 0 ? "#FF6B35" : themeColors.line}
         />
         <Text style={[styles.streakNumber, currentStreak > 0 && styles.streakActive]}>
           {currentStreak}
@@ -31,15 +36,15 @@ export default function StreakDisplay({ currentStreak, longestStreak }: StreakDi
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: {
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 14,
     padding: 20,
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: themeColors.line,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -53,7 +58,7 @@ const styles = StyleSheet.create({
   streakNumber: {
     fontSize: 36,
     fontWeight: "900",
-    color: "#ccc",
+    color: themeColors.muted,
     marginTop: 4,
   },
   streakActive: {
@@ -62,13 +67,13 @@ const styles = StyleSheet.create({
   streakLabel: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#888",
+    color: themeColors.muted,
     marginTop: 2,
   },
   divider: {
     width: 1,
     height: 60,
-    backgroundColor: "#e0e0e0",
+    backgroundColor: themeColors.line,
     marginHorizontal: 16,
   },
   bestStreak: {
@@ -78,13 +83,13 @@ const styles = StyleSheet.create({
   bestNumber: {
     fontSize: 22,
     fontWeight: "800",
-    color: "#1a1a1a",
+    color: themeColors.forest,
     marginTop: 4,
   },
   bestLabel: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#888",
+    color: themeColors.muted,
     marginTop: 2,
   },
-});
+}));

@@ -1,6 +1,7 @@
 import { localSessionResponses, mergeLocalSessions, useGuestData } from "@/services/guestWorkouts";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { workoutColors as c } from "@/components/workout/palette";
+import { useAppColors, useDisplay, useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -37,12 +38,15 @@ export default function ExerciseDetail() {
 }
 
 function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPreviewExercise> }) {
+  const c = useAppColors();
+  const s = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { dark } = useDisplay();
   useFocusEffect(useCallback(() => {
-    const entry = StatusBar.pushStackEntry({ barStyle: "dark-content" });
+    const entry = StatusBar.pushStackEntry({ barStyle: dark ? "light-content" : "dark-content" });
     return () => StatusBar.popStackEntry(entry);
-  }, []));
+  }, [dark]));
   const { gym } = useGym();
   const { user } = useAuth();
   const { currentSession } = useWorkout();
@@ -228,6 +232,8 @@ const formCueSections: { phase: FormCuePhase; label: string }[] = [
 ];
 
 function CatalogFormCueTabs({ cues, tempo }: { cues: FormCues; tempo?: FormCueTempo }) {
+  const c = useAppColors();
+  const s = useThemedStyles(createStyles);
   const [phase, setPhase] = useState<FormCuePhase>("setup");
   const phaseTempo = tempo?.[phase];
 
@@ -279,6 +285,8 @@ const muscleSections = [
 ] as const;
 
 function CatalogMuscleDetails({ exercise }: { exercise: ExerciseCatalogMetadata }) {
+  const c = useAppColors();
+  const s = useThemedStyles(createStyles);
   const [selectedMuscle, setSelectedMuscle] = useState<{ name: string; description: string } | null>(null);
   const closeMuscleInfo = () => setSelectedMuscle(null);
   const muscleDefinitions = exercise.muscleDefinitions ?? {};
@@ -341,6 +349,8 @@ function CatalogMuscleDetails({ exercise }: { exercise: ExerciseCatalogMetadata 
 }
 
 function CatalogEquipmentDetails({ exercise }: { exercise: PreviewExercise }) {
+  const c = useAppColors();
+  const s = useThemedStyles(createStyles);
   const router = useRouter();
   if (!previewCatalog) return null;
   const { equipment } = previewCatalog;
@@ -366,7 +376,7 @@ function CatalogEquipmentDetails({ exercise }: { exercise: PreviewExercise }) {
   </View>;
 }
 
-const s = StyleSheet.create({
+const createStyles = (c: AppColors) => StyleSheet.create({
   page: { flex: 1, backgroundColor: c.canvas },
   content: { width: "100%", alignSelf: "center", paddingHorizontal: 20, gap: 16 },
   header: { paddingTop: 10, flexDirection: "row", alignItems: "center", gap: 12 },
@@ -381,7 +391,7 @@ const s = StyleSheet.create({
   tab: { flex: 1, minHeight: 44, borderRadius: 14, justifyContent: "center", alignItems: "center", paddingVertical: 6, paddingHorizontal: 2 },
   selectedTab: { backgroundColor: c.green },
   tabText: { color: c.muted, textAlign: "center", fontSize: 12, lineHeight: 16, fontWeight: "600" },
-  selectedTabText: { color: c.paper },
+  selectedTabText: { color: c.canvas },
   panel: { padding: 18, minHeight: 260, gap: 16 },
   hiddenPanel: { display: "none" },
   historyError: { paddingHorizontal: 18, paddingTop: 12, gap: 8 },
@@ -454,6 +464,6 @@ const s = StyleSheet.create({
   empty: { backgroundColor: c.pale, borderRadius: 16, padding: 16, gap: 12, flexDirection: "row", alignItems: "flex-start" },
   emptyCopy: { flex: 1, gap: 5 },
   card: { backgroundColor: c.paper, borderRadius: 16, padding: 20, gap: 12 },
-  error: { color: "#B3261E", fontSize: 14 },
+  error: { color: c.error, fontSize: 14 },
   link: { color: c.green, fontSize: 13, fontWeight: "700" },
 });

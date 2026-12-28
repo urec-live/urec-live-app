@@ -1,3 +1,5 @@
+import { useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
@@ -39,6 +41,8 @@ export default function EquipmentMarker({
   highlighted = false,
   onPress,
 }: EquipmentMarkerProps) {
+  const styles = useThemedStyles(createStyles);
+
   const color = markerColor(status);
   const markerScale = highlighted ? 1.4 : 1;
 
@@ -75,7 +79,7 @@ export default function EquipmentMarker({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: AppColors) => StyleSheet.create({
   container: {
     position: "absolute",
     alignItems: "center",
@@ -108,20 +112,20 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#333",
+    color: c.forest,
     textAlign: "center",
     marginTop: 2,
-    backgroundColor: "rgba(255,255,255,0.9)",
+    backgroundColor: c.paper,
     paddingHorizontal: 5,
     paddingVertical: 2,
     borderRadius: 4,
     overflow: "hidden",
   },
   labelDimmed: {
-    color: "#bbb",
+    color: c.muted,
   },
   labelHighlighted: {
-    backgroundColor: "#333",
+    backgroundColor: c.forest,
     color: "#fff",
     fontWeight: "800",
     paddingHorizontal: 8,

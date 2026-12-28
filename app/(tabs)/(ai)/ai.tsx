@@ -1,3 +1,6 @@
+import { MainScreenTitle } from "@/components/MainScreenTitle";
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { subscribeAssistantContext } from "@/services/assistantContextEvents";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { readAssistantWorkout, assistantWorkoutRevision } from "@/services/assistantWorkout";
@@ -24,7 +27,7 @@ import {
   View,
 } from "react-native";
 import { MattAvatar } from "@/components/matt/MattAvatar";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
@@ -72,17 +75,21 @@ function suggestionsForGym(gymName?: string) {
 }
 
 export default function AiTab() {
-
   const { gym } = useGym();
   const { user } = useAuth();
   return (
-    <View style={{ flex: 1, backgroundColor: c.canvas }}>
+    <View style={{ flex: 1, backgroundColor: "transparent" }}>
       <ChatScreen key={JSON.stringify([user?.username, gym?.id])} gymName={user ? gym?.name : undefined} />
     </View>
   );
 }
 
 function ChatScreen({ gymName }: { gymName?: string }) {
+  const { dark } = useDisplay();
+
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const rootRef = useRef<View>(null);
   const [windowTop, setWindowTop] = useState(0);
@@ -290,7 +297,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
               }}
               style={{ marginTop: 10 }}
             >
-              <Text style={{ color: c.green, textDecorationLine: "underline" }}>
+              <Text style={{ color: themeColors.green, textDecorationLine: "underline" }}>
                 [{source.id}] {source.title}
               </Text>
             </Pressable>
@@ -305,7 +312,8 @@ function ChatScreen({ gymName }: { gymName?: string }) {
 
   return (
     <View ref={rootRef} onLayout={measureWindowTop} style={styles.container}>
-      {focused && <StatusBar style="dark" />}
+      {focused && <StatusBar style={dark ? "light" : "dark"} />}
+      <MainScreenTitle style={styles.screenHeader}>AI</MainScreenTitle>
       <KeyboardAvoidingView
         style={[styles.body, Platform.OS === "android" && { paddingBottom: keyboardHeight }]}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -314,7 +322,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
         {!user && <View style={styles.guestCard}>
           <View style={styles.guestUsageRow}>
             <View style={styles.guestUsageLabel}>
-              <MaterialCommunityIcons name="message-text-outline" size={17} color={c.green} />
+              <MaterialCommunityIcons name="message-text-outline" size={17} color={themeColors.green} />
               <Text style={styles.guestLabel}>Chat preview</Text>
             </View>
             <Text accessibilityLiveRegion="polite" style={styles.guestCount}>
@@ -329,13 +337,13 @@ function ChatScreen({ gymName }: { gymName?: string }) {
             style={({ pressed }) => [styles.guestMattButton, pressed && styles.guestMattPressed]}
           >
             <View style={styles.guestMattIcon}>
-              <MaterialCommunityIcons name="microphone-outline" size={20} color={c.green} />
+              <MaterialCommunityIcons name="microphone-outline" size={20} color={themeColors.green} />
             </View>
             <View style={styles.guestMattCopy}>
               <Text style={styles.guestMattTitle}>{usage?.mattSecondsRemaining === 0 ? "Keep talking with Matt" : "Try Matt"}</Text>
               <Text style={styles.guestMattSubtitle}>{usage?.mattSecondsRemaining === 0 ? "Sign in to continue" : "Your voice workout coach · up to 10 min"}</Text>
             </View>
-            <MaterialCommunityIcons name="chevron-right" size={20} color={c.green} />
+            <MaterialCommunityIcons name="chevron-right" size={20} color={themeColors.green} />
           </Pressable>
           {(exhausted || previewError) && <Text accessibilityLiveRegion="polite" style={styles.guestNotice}>
             {exhausted ? "You’ve used your 10 preview messages." : previewError}
@@ -366,7 +374,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
                   <MaterialCommunityIcons
                     name="arrow-up-right"
                     size={14}
-                    color={c.green}
+                    color={themeColors.green}
                   />
                 </Pressable>
               ))}
@@ -403,7 +411,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
               onFocus={() => setComposerFocused(true)}
               onBlur={() => setComposerFocused(false)}
               placeholder={gymName ? `Ask about workouts or ${gymName}…` : "Ask about workouts or equipment…"}
-              placeholderTextColor={c.muted}
+              placeholderTextColor={themeColors.muted}
               multiline
               maxLength={1000}
               editable={!sending}
@@ -423,9 +431,9 @@ function ChatScreen({ gymName }: { gymName?: string }) {
               disabled={sendDisabled}
             >
               {sending ? (
-                <ActivityIndicator size={18} color={c.muted} />
+                <ActivityIndicator size={18} color={themeColors.muted} />
               ) : (
-                <MaterialCommunityIcons name="arrow-up" size={22} color={sendDisabled ? c.muted : c.paper} />
+                <MaterialCommunityIcons name="arrow-up" size={22} color={sendDisabled ? themeColors.muted : themeColors.paper} />
               )}
             </Pressable>
           </View>
@@ -435,43 +443,44 @@ function ChatScreen({ gymName }: { gymName?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  screenHeader: { marginHorizontal: 20, marginTop: 18, marginBottom: 14 },
   guestCard: {
     marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 4,
     padding: 14,
     gap: 12,
-    backgroundColor: c.paper,
+    backgroundColor: themeColors.paper,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: themeColors.line,
     borderRadius: 18,
   },
   guestUsageRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" },
   guestUsageLabel: { flexDirection: "row", alignItems: "center", gap: 7 },
-  guestLabel: { fontSize: 13, fontWeight: "600", color: c.muted },
-  guestCount: { fontSize: 15, fontWeight: "800", color: c.forest, fontVariant: ["tabular-nums"] },
-  guestCountCaption: { fontSize: 12, fontWeight: "500", color: c.muted },
+  guestLabel: { fontSize: 13, fontWeight: "600", color: themeColors.muted },
+  guestCount: { fontSize: 15, fontWeight: "800", color: themeColors.forest, fontVariant: ["tabular-nums"] },
+  guestCountCaption: { fontSize: 12, fontWeight: "500", color: themeColors.muted },
   guestMattButton: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: c.pale,
+    backgroundColor: themeColors.pale,
     borderRadius: 12,
     padding: 12,
     minHeight: 64,
   },
   guestMattPressed: { opacity: 0.7 },
-  guestMattIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.paper, alignItems: "center", justifyContent: "center" },
+  guestMattIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: themeColors.paper, alignItems: "center", justifyContent: "center" },
   guestMattCopy: { flex: 1, gap: 3 },
-  guestMattTitle: { fontSize: 14, fontWeight: "700", color: c.forest },
-  guestMattSubtitle: { fontSize: 12, lineHeight: 17, color: c.muted },
-  guestNotice: { fontSize: 13, lineHeight: 19, color: c.muted },
-  preview: { padding: 16, gap: 8, backgroundColor: c.paper },
-  previewLink: { color: c.green, fontWeight: "700", paddingVertical: 10 },
+  guestMattTitle: { fontSize: 14, fontWeight: "700", color: themeColors.forest },
+  guestMattSubtitle: { fontSize: 12, lineHeight: 17, color: themeColors.muted },
+  guestNotice: { fontSize: 13, lineHeight: 19, color: themeColors.muted },
+  preview: { padding: 16, gap: 8, backgroundColor: themeColors.paper },
+  previewLink: { color: themeColors.green, fontWeight: "700", paddingVertical: 10 },
   container: {
     flex: 1,
-    backgroundColor: c.canvas,
+    backgroundColor: "transparent",
   },
 
   body: { flex: 1 },
@@ -488,7 +497,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: c.pale,
+    backgroundColor: themeColors.pale,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
@@ -496,12 +505,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 24,
     fontWeight: "800",
-    color: c.forest,
+    color: themeColors.forest,
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: c.muted,
+    color: themeColors.muted,
     textAlign: "center",
     lineHeight: 20,
     marginBottom: 28,
@@ -514,17 +523,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: c.paper,
+    backgroundColor: themeColors.paper,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: themeColors.line,
   },
   suggestionText: {
     fontSize: 15,
     fontWeight: "700",
-    color: c.forest,
+    color: themeColors.forest,
     flex: 1,
   },
 
@@ -550,7 +559,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: c.pale,
+    backgroundColor: themeColors.pale,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 2,
@@ -562,14 +571,14 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
   },
   userBubble: {
-    backgroundColor: c.forest,
+    backgroundColor: themeColors.hero,
     borderBottomRightRadius: 4,
   },
   assistantBubble: {
-    backgroundColor: c.paper,
+    backgroundColor: themeColors.paper,
     borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: themeColors.line,
     flexShrink: 1,
   },
   messageText: {
@@ -577,10 +586,10 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   userText: {
-    color: c.paper,
+    color: themeColors.onHero,
   },
   assistantText: {
-    color: c.forest,
+    color: themeColors.forest,
   },
 
   // Typing indicator
@@ -594,7 +603,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: c.green,
+    backgroundColor: themeColors.primary,
   },
 
   inputBar: { paddingHorizontal: 16, paddingVertical: 10 },
@@ -603,12 +612,12 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     gap: 4,
     padding: 4,
-    backgroundColor: c.paper,
+    backgroundColor: themeColors.paper,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: themeColors.line,
     borderRadius: 22,
   },
-  composerFocused: { borderColor: c.green },
+  composerFocused: { borderColor: themeColors.green },
   textInput: {
     flex: 1,
     paddingHorizontal: 12,
@@ -620,16 +629,16 @@ const styles = StyleSheet.create({
     maxHeight: 116,
     fontSize: 15,
     lineHeight: 22,
-    color: c.forest,
+    color: themeColors.forest,
   },
   sendBtn: {
     width: 44,
     height: 44,
     borderRadius: 18,
-    backgroundColor: c.green,
+    backgroundColor: themeColors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
-  sendBtnDisabled: { backgroundColor: c.pale },
+  sendBtnDisabled: { backgroundColor: themeColors.pale },
   sendBtnPressed: { opacity: 0.75 },
-});
+}));

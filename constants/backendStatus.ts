@@ -10,18 +10,18 @@ export const UNREACHABLE_COPY: Record<
 > = {
   // No answer can also mean the server is down (on the web, even Railway's 502 page arrives like this)
   network: {
-    title: "Can't reach UREC Live",
-    stillTitle: "Still can't reach UREC Live",
+    title: "Can't reach RackHaven",
+    stillTitle: "Still can't reach RackHaven",
     steps:
       "Check your Wi-Fi or mobile data, then try again. If your connection is fine, the server may be down for a moment. If it keeps happening, close and reopen the app.",
-    short: "Can't reach UREC Live right now. Check your Wi-Fi or mobile data, then try again.",
+    short: "Can't reach RackHaven right now. Check your Wi-Fi or mobile data, then try again.",
   },
   server: {
-    title: "UREC Live isn't responding",
-    stillTitle: "UREC Live still isn't responding",
+    title: "RackHaven isn't responding",
+    stillTitle: "RackHaven still isn't responding",
     steps:
       "Your connection works, but the server isn't answering. Try again in a minute. If it keeps happening, close and reopen the app.",
-    short: "UREC Live isn't responding right now. Try again in a minute.",
+    short: "RackHaven isn't responding right now. Try again in a minute.",
   },
 };
 

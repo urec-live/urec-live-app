@@ -9,7 +9,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>urec-live-app</string>
+    <string>RackHaven</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -57,13 +57,13 @@
       <true/>
     </dict>
     <key>NSCameraUsageDescription</key>
-    <string>UREC Live needs the camera so you can take photos to share in chat.</string>
+    <string>RackHaven needs the camera so you can take photos to share in chat.</string>
     <key>UIBackgroundModes</key>
     <array><string>audio</string></array>
     <key>NSMicrophoneUsageDescription</key>
     <string>Speak to Matt during a guided workout.</string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>UREC Live needs your photos so you can share them in chat.</string>
+    <string>RackHaven needs your photos so you can share them in chat.</string>
     <key>NSUserActivityTypes</key>
     <array>
       <string>$(PRODUCT_BUNDLE_IDENTIFIER).expo.index_route</string>

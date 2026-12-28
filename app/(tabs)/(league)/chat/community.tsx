@@ -1,10 +1,14 @@
+import { useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import React from "react";
 import { StyleSheet, Text } from "react-native";
 
 import ChatRoom from "@/components/chat/ChatRoom";
-import { workoutColors as c } from "@/components/workout/palette";
+
 
 export default function CommunityChatScreen() {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <ChatRoom
       channel="community"
@@ -15,6 +19,6 @@ export default function CommunityChatScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { flex: 1, fontSize: 29, fontWeight: "800", color: c.forest },
-});
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  title: { flex: 1, fontSize: 29, fontWeight: "800", color: themeColors.forest },
+}));

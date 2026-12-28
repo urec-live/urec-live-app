@@ -1,3 +1,6 @@
+import { MainScreenTitle } from "@/components/MainScreenTitle";
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import GuestSignIn from "@/components/GuestSignIn";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -12,7 +15,7 @@ import {
   View,
 } from "react-native";
 import LeagueCard from "@/components/LeagueCard";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useCachedResource } from "@/hooks/useCachedResource";
 import { cacheKeys, STALE_MS } from "@/services/cachedResources";
@@ -34,6 +37,10 @@ export default function League() {
 }
 
 function LeagueContent() {
+  const { dark } = useDisplay();
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const { user } = useAuth();
 
@@ -50,9 +57,9 @@ function LeagueContent() {
   );
   useFocusEffect(
     useCallback(() => {
-      const entry = StatusBar.pushStackEntry({ barStyle: "dark-content" });
+      const entry = StatusBar.pushStackEntry({ barStyle: dark ? "light-content" : "dark-content" });
       return () => StatusBar.popStackEntry(entry);
-    }, [])
+    }, [dark])
   );
   const leagueInfo = data?.info ?? null;
   const leaderboard = data?.board ?? null;
@@ -62,21 +69,21 @@ function LeagueContent() {
   return (
     <View style={styles.page}>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.headerTitle}>Leagues</Text>
+        <MainScreenTitle style={{ flex: 1 }}>Leagues</MainScreenTitle>
         <Pressable
           accessibilityRole="button"
           accessibilityHint="Opens the UREC group chat"
           style={({ pressed }) => [styles.chatBtn, pressed && styles.chatPressed]}
           onPress={() => router.push("/chat/community")}
         >
-          <MaterialCommunityIcons name="chat-outline" size={21} color={c.green} />
+          <MaterialCommunityIcons name="chat-outline" size={21} color={themeColors.green} />
           <Text style={styles.chatLabel}>UREC GC</Text>
         </Pressable>
       </View>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={c.green} />
+          <ActivityIndicator size="large" color={themeColors.green} />
         </View>
       ) : (
         <FlatList
@@ -87,7 +94,7 @@ function LeagueContent() {
 
               {noWorkouts && (
                 <View style={styles.emptyBanner}>
-                  <MaterialCommunityIcons name="dumbbell" size={20} color={c.green} />
+                  <MaterialCommunityIcons name="dumbbell" size={20} color={themeColors.muted} />
                   <Text style={styles.emptyText}>
                     Log a session this week to join the competition!
                   </Text>
@@ -142,8 +149,8 @@ function LeagueContent() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: c.canvas },
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  page: { flex: 1, backgroundColor: "transparent" },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -155,7 +162,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 34,
     fontWeight: "800",
-    color: c.forest,
+    color: themeColors.forest,
     flex: 1,
   },
   chatBtn: {
@@ -167,11 +174,11 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.pale,
+    backgroundColor: themeColors.pale,
     borderRadius: 22,
   },
   chatPressed: { opacity: 0.7 },
-  chatLabel: { flexShrink: 1, fontSize: 14, fontWeight: "700", color: c.green },
+  chatLabel: { flexShrink: 1, fontSize: 14, fontWeight: "700", color: themeColors.onPale },
   center: {
     flex: 1,
     alignItems: "center",
@@ -181,11 +188,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 40,
   },
-  emptyBanner: {
+  emptyBanner: { borderWidth: 1, borderColor: themeColors.line,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: c.pale,
+    backgroundColor: themeColors.pale,
     borderRadius: 16,
     padding: 12,
     marginBottom: 16,
@@ -193,56 +200,56 @@ const styles = StyleSheet.create({
   emptyText: {
     flex: 1,
     fontSize: 13,
-    color: c.green,
+    color: themeColors.muted,
     fontWeight: "600",
   },
   sectionLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: c.muted,
+    color: themeColors.muted,
     textTransform: "uppercase",
     marginBottom: 10,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: c.paper,
+    backgroundColor: themeColors.paper,
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 14,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: themeColors.line,
   },
   rowMe: {
-    borderColor: c.green,
-    backgroundColor: c.pale,
+    borderColor: themeColors.green,
+    backgroundColor: themeColors.pale,
   },
   rankNum: {
     fontSize: 14,
     fontWeight: "700",
-    color: c.muted,
+    color: themeColors.muted,
     width: 36,
   },
   rankNumMe: {
-    color: c.green,
+    color: themeColors.green,
   },
   rowUsername: {
     flex: 1,
     fontSize: 15,
     fontWeight: "600",
-    color: c.forest,
+    color: themeColors.forest,
   },
   rowUsernameMe: {
-    color: c.green,
+    color: themeColors.green,
   },
   rowScore: {
     fontSize: 14,
     fontWeight: "700",
-    color: c.muted,
+    color: themeColors.muted,
   },
   rowScoreMe: {
-    color: c.green,
+    color: themeColors.green,
   },
   myRowSeparator: {
     alignItems: "center",
@@ -250,8 +257,8 @@ const styles = StyleSheet.create({
   },
   separatorText: {
     fontSize: 16,
-    color: c.muted,
+    color: themeColors.muted,
     letterSpacing: 4,
     marginBottom: 4,
   },
-});
+}));

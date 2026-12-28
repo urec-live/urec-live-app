@@ -1,3 +1,8 @@
+import { BackgroundArt } from '@/components/display/BackgroundArt';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet } from 'react-native';
+import { useDisplay } from '@/contexts/DisplayContext';
+import { DisplayProvider } from '@/contexts/DisplayProvider';
 import { GuestBackupWorker } from "@/components/profile/GuestBackup";
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, usePathname } from 'expo-router';
@@ -7,7 +12,6 @@ import React from 'react';
 import 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLiveMachineUpdates } from '@/hooks/useLiveMachineUpdates';
 import { setCacheGymScope } from '@/services/cachedResources';
 import ActiveExerciseTracker from '../components/ActiveExerciseTracker';
@@ -54,34 +58,51 @@ function RootLayoutNav() {
 }
 
 function AppViewport() {
+
   const { user } = useAuth();
+  const { colors, dark, preferences } = useDisplay();
   const pathname = usePathname();
   const isLogin = !user && pathname === '/login';
 
   return (
-    <SafeAreaView edges={isLogin ? [] : undefined} style={{ flex: 1, backgroundColor: '#f5f5f5' }}>
-      <RootLayoutNav />
-      <StatusBar style={isLogin ? "light" : "auto"} />
-    </SafeAreaView>
+    <LinearGradient colors={colors.canvasGradient} locations={[0, 0.48, 1]}
+      start={{ x: 0, y: 0 }} end={{ x: 0.85, y: 1 }} style={styles.viewport}>
+      <BackgroundArt pattern={preferences.background} color={colors.green} dark={dark} />
+      <SafeAreaView edges={isLogin ? [] : undefined} style={styles.viewport}>
+        <RootLayoutNav />
+        <StatusBar style={dark ? "light" : "dark"} />
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
 
+function DisplayNavigation({ children }: { children: React.ReactNode }) {
+  const { dark, colors } = useDisplay();
+  const base = dark ? DarkTheme : DefaultTheme;
+  const navigationTheme = React.useMemo(() => ({ ...base, colors: { ...base.colors,
+    primary: colors.green, background: 'transparent', card: colors.paper,
+    text: colors.forest, border: colors.line, notification: colors.error,
+  } }), [base, colors]);
+  return <ThemeProvider value={navigationTheme}>{children}</ThemeProvider>;
+}
+
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
 
   return (
     <AuthProvider>
       <WorkoutProvider>
         <PlanProvider>
           <HelpRequestProvider><GymProvider>
-            <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+            <DisplayProvider><DisplayNavigation>
               <SafeAreaProvider>
                 <AppViewport />
               </SafeAreaProvider>
-            </ThemeProvider>
+            </DisplayNavigation></DisplayProvider>
           </GymProvider></HelpRequestProvider>
         </PlanProvider>
       </WorkoutProvider>
     </AuthProvider>
   );
 }
+
+const styles = StyleSheet.create({ viewport: { flex: 1 } });

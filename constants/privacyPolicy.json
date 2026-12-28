@@ -3,11 +3,11 @@
   "blocks": [
     {
       "kind": "p",
-      "text": "Your workouts are personal. This policy explains what UREC Live collects, why it is used, and how you can request deletion."
+      "text": "Your workouts are personal. This policy explains what RackHaven collects, why it is used, and how you can request deletion."
     },
     {
       "kind": "p",
-      "text": "Last updated: December 23, 2026. This policy covers the UREC Live app, its supporting services, and this privacy website. UREC Live is responsible for the data described here. Contact: mdasthanmay@gmail.com."
+      "text": "Last updated: December 23, 2026. This policy covers the RackHaven app, its supporting services, and this privacy website. RackHaven is responsible for the data described here. Contact: mdasthanmay@gmail.com."
     },
     {
       "kind": "h2",
@@ -67,7 +67,7 @@
     },
     {
       "kind": "dd",
-      "text": "If you enable workout nudges, your Expo push token is registered with UREC Live so Expo and Apple or Google can deliver notifications to your device."
+      "text": "If you enable workout nudges, your Expo push token is registered with RackHaven so Expo and Apple or Google can deliver notifications to your device."
     },
     {
       "kind": "dt",
@@ -99,7 +99,7 @@
     },
     {
       "kind": "p",
-      "text": "Service providers that host our app services and database process information needed to operate UREC Live. Google processes sign-in information when you choose Google sign-in. Authorized gym staff can access information needed to manage equipment and respond to help and issue reports. Other members can see information you choose to make public and messages you share with them. We may disclose information when required by law or necessary to address security threats."
+      "text": "Service providers that host our app services and database process information needed to operate RackHaven. Google processes sign-in information when you choose Google sign-in. Authorized gym staff can access information needed to manage equipment and respond to help and issue reports. Other members can see information you choose to make public and messages you share with them. We may disclose information when required by law or necessary to address security threats."
     },
     {
       "kind": "p",

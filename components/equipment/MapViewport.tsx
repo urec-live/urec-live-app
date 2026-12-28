@@ -1,3 +1,4 @@
+import { useAppColors } from '@/contexts/DisplayContext';
 import React, {
   createContext,
   useContext,
@@ -32,6 +33,8 @@ const Zoom = createContext<{ scale: SharedValue<number>; fit: number } | null>(
   null,
 );
 export function MapPin(p: PinProps) {
+  const themeColors = useAppColors();
+
   const zoom = useContext(Zoom)!;
   const ringedDot = p.selected && p.compactHighlight;
   const style = useAnimatedStyle(() => ({
@@ -68,7 +71,7 @@ export function MapPin(p: PinProps) {
         }}
       >
         {ringedDot ? <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 1,
-          borderColor: p.color, backgroundColor: "white", alignItems: "center", justifyContent: "center" }}>
+          borderColor: p.color, backgroundColor: themeColors.paper, alignItems: "center", justifyContent: "center" }}>
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: p.color }} />
         </View> : <View
           style={{
@@ -76,7 +79,7 @@ export function MapPin(p: PinProps) {
             height: p.selected ? 24 : zoom.fit < 0.3 ? 9 : 16,
             backgroundColor: p.color,
             borderWidth: p.selected ? 3 : 2,
-            borderColor: p.selected ? "#193D75" : p.matched ? "#216C50" : "white",
+            borderColor: p.selected ? "#193D75" : p.matched ? themeColors.green : "white",
             borderRadius: 5,
           }}
         />}
@@ -99,7 +102,7 @@ export function MapPin(p: PinProps) {
             style={{
               fontSize: 11,
               textAlign: "center",
-              color: p.selected ? "white" : "#21362C",
+              color: p.selected ? "white" : themeColors.forest,
             }}
           >
             {p.label}
@@ -118,6 +121,8 @@ export default function MapViewport({
   fullScreen,
   children,
 }: ViewportProps) {
+  const themeColors = useAppColors();
+
   const [size, setSize] = useState({ w: 1, h: 1 });
   const top = insets?.top ?? 0,
     bottom = insets?.bottom ?? 0;
@@ -281,7 +286,7 @@ export default function MapViewport({
         flex: 1,
         minHeight: 120,
         overflow: "hidden",
-        backgroundColor: "#F4F6F5",
+        backgroundColor: themeColors.canvas,
         borderRadius: fullScreen ? 0 : 14,
       }}
     >
@@ -303,7 +308,7 @@ export default function MapViewport({
           bottom: 12 + bottom,
           flexDirection: "row",
           gap: 4,
-          backgroundColor: "white",
+          backgroundColor: themeColors.paper,
           padding: 4,
           borderRadius: 10,
         }}
@@ -323,11 +328,11 @@ export default function MapViewport({
               height: 44,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: "#F0F5F2",
+              backgroundColor: themeColors.canvas,
               borderRadius: 6,
             }}
           >
-            <Text style={{ color: "#216C50", fontWeight: "700" }}>
+            <Text style={{ color: themeColors.green, fontWeight: "700" }}>
               {String(text)}
             </Text>
           </Pressable>

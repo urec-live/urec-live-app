@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useMemo, useState } from "react";
 import { useMemberProfile } from "@/hooks/useMemberProfile";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
@@ -6,7 +8,7 @@ import StatsCard from "@/components/StatsCard";
 import WeeklyChart from "@/components/WeeklyChart";
 import PRList from "@/components/PRList";
 import { ProgressButton, ProgressSegments } from "@/components/profile/ProgressControls";
-import { workoutColors as c } from "@/components/workout/palette";
+
 
 import { localSessionResponses, useGuestData } from "@/services/guestWorkouts";
 import type { SessionResponse } from "@/services/sessionAPI";
@@ -62,6 +64,9 @@ function formatVolume(lbs: number): string {
 }
 
 export default function TrainingProgress() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const { user } = useAuth();
   const member = useMemberProfile(user?.username);
   const guest = useGuestData(!user);
@@ -75,7 +80,7 @@ export default function TrainingProgress() {
   if (!profile?.stats) {
     return (
       <View style={styles.card}>
-        {loading ? <ActivityIndicator accessibilityLabel="Loading training progress" color={c.green} />
+        {loading ? <ActivityIndicator accessibilityLabel="Loading training progress" color={themeColors.green} />
           : error ? (
             <>
               <Text accessibilityRole="alert" style={styles.message}>Couldn’t load training progress.</Text>
@@ -137,16 +142,16 @@ export default function TrainingProgress() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   statsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   weekly: { gap: 10 },
-  card: { backgroundColor: c.paper, borderRadius: 21, borderWidth: 1, borderColor: c.line, padding: 16, gap: 12 },
-  title: { color: c.forest, fontSize: 16, fontWeight: "700" },
-  message: { color: c.muted, fontSize: 14 },
+  card: { backgroundColor: themeColors.paper, borderRadius: 21, borderWidth: 1, borderColor: themeColors.line, padding: 16, gap: 12 },
+  title: { color: themeColors.forest, fontSize: 16, fontWeight: "700" },
+  message: { color: themeColors.muted, fontSize: 14 },
   breakdownRow: { gap: 6 },
   breakdownLabel: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 },
-  groupName: { flexShrink: 1, color: c.forest, fontSize: 14, fontWeight: "600" },
-  count: { color: c.green, fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  track: { height: 7, borderRadius: 4, backgroundColor: c.pale, overflow: "hidden" },
-  fill: { height: "100%", borderRadius: 4, backgroundColor: c.green },
-});
+  groupName: { flexShrink: 1, color: themeColors.forest, fontSize: 14, fontWeight: "600" },
+  count: { color: themeColors.green, fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  track: { height: 7, borderRadius: 4, backgroundColor: themeColors.pale, overflow: "hidden" },
+  fill: { height: "100%", borderRadius: 4, backgroundColor: themeColors.primary },
+}));
