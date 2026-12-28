@@ -3,6 +3,10 @@ import api from "./authAPI";
 export interface Gym {
   id: number;
   name: string;
+  /** Optional palette supplied by a gym; absent palettes use RackHaven Original. */
+  brandColor?: string | null;
+  brandSecondaryColor?: string | null;
+  brandSurfaceColor?: string | null;
 }
 export const gymAPI = {
   list: async (): Promise<Gym[]> => (await api.get("/gyms")).data,

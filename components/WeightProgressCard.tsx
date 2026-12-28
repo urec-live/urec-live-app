@@ -1,8 +1,10 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { ProgressButton, ProgressSegments } from "@/components/profile/ProgressControls";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { useBodyMeasurements } from "@/hooks/useBodyMeasurements";
 import { saveWeighIn, type WeightEntry } from "@/services/bodyMeasurements";
 import { addDays, calendarDate, dateKey } from "@/utils/historyCalendar";
@@ -21,6 +23,9 @@ export default function WeightProgressCard({ username, hideTitle = false }: {
   username: string;
   hideTitle?: boolean;
 }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const { data, loading, error, refresh } = useBodyMeasurements(username);
   const [range, setRange] = useState<30 | 90 | "all">(30);
   const [unit, setUnit] = useState<"kg" | "lb">("kg");
@@ -62,7 +67,7 @@ export default function WeightProgressCard({ username, hideTitle = false }: {
               {fullDate(selected.date)} · {displayWeight(selected.weightKg, unit)} {unit}
             </Text>}
           </>
-        ) : loading && !data ? <ActivityIndicator accessibilityLabel="Loading weight progress" color={c.green} />
+        ) : loading && !data ? <ActivityIndicator accessibilityLabel="Loading weight progress" color={themeColors.green} />
           : error && !data ? (
             <>
               <Text accessibilityRole="alert" style={styles.detail}>Couldn’t load weight progress.</Text>
@@ -126,6 +131,9 @@ function WeighInForm({ username, unit, onSaved }: {
   unit: "kg" | "lb";
   onSaved: () => void;
 }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const [draft, setDraft] = useState<{ value: string; unit: "kg" | "lb" }>();
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; error?: boolean }>();
@@ -155,7 +163,7 @@ function WeighInForm({ username, unit, onSaved }: {
       <Text style={styles.title}>Today’s weigh-in</Text>
       <View style={styles.weightField}>
         <TextInput accessibilityLabel={`Today’s weight (${inputUnit})`} keyboardType="decimal-pad"
-          value={draft?.value ?? ""} editable={!saving} placeholder="Enter weight" placeholderTextColor={c.muted}
+          value={draft?.value ?? ""} editable={!saving} placeholder="Enter weight" placeholderTextColor={themeColors.muted}
           onChangeText={value => {
             setDraft(value ? { value, unit: inputUnit } : undefined);
             setFeedback(undefined);
@@ -172,6 +180,9 @@ function WeighInForm({ username, unit, onSaved }: {
 }
 
 function WeightChart({ entries, unit, onSelect, selectedDate }: { entries: WeightEntry[]; unit: "kg" | "lb"; onSelect: (date: string) => void; selectedDate?: string }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const width = 320, height = 170, left = 47, right = 317, top = 17, bottom = 133;
   const weights = entries.map(entry => unit === "lb" ? entry.weightKg / 0.45359237 : entry.weightKg);
   const min = Math.min(...weights), max = Math.max(...weights);
@@ -190,50 +201,52 @@ function WeightChart({ entries, unit, onSelect, selectedDate }: { entries: Weigh
           const y = bottom - fraction * (bottom - top);
           return <ViewGrid key={fraction} y={y} value={low + fraction * (high - low)} left={left} right={right} />;
         })}
-        {points.length > 1 && <Path d={path} stroke="#216C50" strokeWidth={2.5} fill="none" />}
-        {points.map(point => <Circle key={`dot-${point.date}`} cx={point.x} cy={point.y} r={point.date === selectedDate ? 5 : 3} fill="#216C50" stroke="#FFF" strokeWidth={1.5} />)}
+        {points.length > 1 && <Path d={path} stroke={themeColors.green} strokeWidth={2.5} fill="none" />}
+        {points.map(point => <Circle key={`dot-${point.date}`} cx={point.x} cy={point.y} r={point.date === selectedDate ? 5 : 3} fill={themeColors.green} stroke={themeColors.paper} strokeWidth={1.5} />)}
         {points.map(point => <Circle key={point.date} cx={point.x} cy={point.y} r={15} fill="transparent" accessibilityLabel={`${point.date}, ${displayWeight(point.weightKg, unit)} ${unit}`} onPress={() => onSelect(point.date)} />)}
-        <SvgText x={points[0].x} y={161} textAnchor={entries.length === 1 ? "middle" : "start"} fontSize={11} fill={c.muted}>{shortDate(entries[0].date)}</SvgText>
-        {entries.length > 1 && <SvgText x={right} y={161} textAnchor="end" fontSize={10} fill="#65756C">{shortDate(entries[entries.length - 1].date)}</SvgText>}
+        <SvgText x={points[0].x} y={161} textAnchor={entries.length === 1 ? "middle" : "start"} fontSize={11} fill={themeColors.muted}>{shortDate(entries[0].date)}</SvgText>
+        {entries.length > 1 && <SvgText x={right} y={161} textAnchor="end" fontSize={10} fill={themeColors.muted}>{shortDate(entries[entries.length - 1].date)}</SvgText>}
       </Svg>
     </View>
   );
 }
 function ViewGrid({ y, value, left, right }: { y: number; value: number; left: number; right: number }) {
-  return <><Line x1={left} x2={right} y1={y} y2={y} stroke={c.line} /><SvgText x={0} y={y + 4} fill={c.muted} fontSize={11}>{value.toFixed(1)}</SvgText></>;
+  const themeColors = useAppColors();
+
+  return <><Line x1={left} x2={right} y1={y} y2={y} stroke={themeColors.line} /><SvgText x={0} y={y + 4} fill={themeColors.muted} fontSize={11}>{value.toFixed(1)}</SvgText></>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   content: { gap: 16 },
-  card: { backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, borderRadius: 21, padding: 17, gap: 10 },
+  card: { backgroundColor: themeColors.paper, borderWidth: 1, borderColor: themeColors.line, borderRadius: 21, padding: 17, gap: 10 },
   header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 },
   reading: { flex: 1, gap: 7 },
-  value: { color: c.forest, fontSize: 40, fontWeight: "800", fontVariant: ["tabular-nums"] },
-  valueUnit: { color: c.muted, fontSize: 17, fontWeight: "600" },
-  unitButton: { backgroundColor: c.pale, borderRadius: 15, minHeight: 44, minWidth: 80, paddingHorizontal: 12,
+  value: { color: themeColors.forest, fontSize: 40, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  valueUnit: { color: themeColors.muted, fontSize: 17, fontWeight: "600" },
+  unitButton: { backgroundColor: themeColors.pale, borderRadius: 15, minHeight: 44, minWidth: 80, paddingHorizontal: 12,
     alignItems: "center", justifyContent: "center" },
-  unitText: { color: c.green, fontWeight: "700", fontSize: 15 },
+  unitText: { color: themeColors.green, fontWeight: "700", fontSize: 15 },
   chart: { marginTop: 8 },
-  selected: { color: c.green, textAlign: "center", fontWeight: "600", fontSize: 13 },
-  detail: { color: c.muted, fontSize: 13, lineHeight: 18 },
-  title: { color: c.forest, fontSize: 16, fontWeight: "700" },
-  notice: { backgroundColor: c.pale, borderRadius: 21, padding: 16, gap: 7 },
+  selected: { color: themeColors.green, textAlign: "center", fontWeight: "600", fontSize: 13 },
+  detail: { color: themeColors.muted, fontSize: 13, lineHeight: 18 },
+  title: { color: themeColors.forest, fontSize: 16, fontWeight: "700" },
+  notice: { borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.pale, borderRadius: 21, padding: 16, gap: 7 },
   history: { gap: 4, marginTop: 7 },
   historyHeader: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: 6, paddingRight: 18 },
-  eyebrow: { color: c.muted, fontSize: 11, fontWeight: "700" },
-  count: { color: c.muted, fontSize: 12, fontWeight: "600" },
-  historyCard: { backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, borderRadius: 21, overflow: "hidden" },
+  eyebrow: { color: themeColors.muted, fontSize: 11, fontWeight: "700" },
+  count: { color: themeColors.muted, fontSize: 12, fontWeight: "600" },
+  historyCard: { backgroundColor: themeColors.paper, borderWidth: 1, borderColor: themeColors.line, borderRadius: 21, overflow: "hidden" },
   entry: { minHeight: 53, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center",
     gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
-  entryDivider: { borderTopWidth: 1, borderTopColor: c.line },
-  entryActive: { backgroundColor: c.pale },
-  entryDate: { color: c.forest, fontSize: 15, fontWeight: "600" },
-  entryWeight: { color: c.green, fontSize: 15, fontWeight: "700" },
-  weighInForm: { backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, borderRadius: 21, padding: 16, gap: 10 },
-  weightField: { flexDirection: "row", alignItems: "center", backgroundColor: c.canvas,
-    borderRadius: 12, borderWidth: 1, borderColor: "#B4C7B6", paddingRight: 14 },
-  weightInput: { flex: 1, minHeight: 46, paddingHorizontal: 14, paddingVertical: 8, fontSize: 16, color: c.forest },
-  saveError: { color: "#B3261E", fontSize: 13 },
+  entryDivider: { borderTopWidth: 1, borderTopColor: themeColors.line },
+  entryActive: { backgroundColor: themeColors.pale },
+  entryDate: { color: themeColors.forest, fontSize: 15, fontWeight: "600" },
+  entryWeight: { color: themeColors.green, fontSize: 15, fontWeight: "700" },
+  weighInForm: { backgroundColor: themeColors.paper, borderWidth: 1, borderColor: themeColors.line, borderRadius: 21, padding: 16, gap: 10 },
+  weightField: { flexDirection: "row", alignItems: "center", backgroundColor: themeColors.canvas,
+    borderRadius: 12, borderWidth: 1, borderColor: themeColors.line, paddingRight: 14 },
+  weightInput: { flex: 1, minHeight: 46, paddingHorizontal: 14, paddingVertical: 8, fontSize: 16, color: themeColors.forest },
+  saveError: { color: themeColors.error, fontSize: 13 },
   footer: { gap: 8 },
-  footnote: { color: c.muted, fontSize: 11, lineHeight: 16 },
-});
+  footnote: { color: themeColors.muted, fontSize: 11, lineHeight: 16 },
+}));

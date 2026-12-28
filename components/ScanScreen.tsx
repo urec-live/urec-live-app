@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { isAxiosError } from "axios";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { LinearGradient } from "expo-linear-gradient";
@@ -19,6 +21,8 @@ const OUT_OF_ORDER_MESSAGE =
   "This machine is out of order. Pick another machine, or report a problem if something else is wrong.";
 
 export default function ScanScreen() {
+  const c = useAppColors();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { checkIn } = useWorkout();
 
@@ -95,7 +99,7 @@ export default function ScanScreen() {
   if (!permission) {
     return (
       <CenteredScreen>
-        <ActivityIndicator color="#00ff88" />
+        <ActivityIndicator color={c.green} />
         <Text style={styles.subtitle}>Loading camera…</Text>
       </CenteredScreen>
     );
@@ -114,7 +118,7 @@ export default function ScanScreen() {
   }
 
   return (
-    <LinearGradient colors={["#ffffff", "#f5f5f5", "#ffffff"]} style={{ flex: 1 }}>
+    <LinearGradient colors={[c.canvas, c.canvas, c.canvas]} style={{ flex: 1 }}>
       <View style={styles.container}>
         <Text style={styles.title}>Scan Machine QR</Text>
         <Text style={styles.subtitle}>
@@ -178,23 +182,27 @@ export default function ScanScreen() {
   );
 }
 
-const CenteredScreen: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <LinearGradient colors={["#000", "#1a1a1a", "#000"]} style={{ flex: 1 }}>
+const CenteredScreen: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const c = useAppColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+  <LinearGradient colors={[c.canvas, c.canvas, c.canvas]} style={{ flex: 1 }}>
     <View style={[styles.container, { justifyContent: "center" }]}>{children}</View>
   </LinearGradient>
 );
+};
 
-const styles = StyleSheet.create({
+const createStyles = (c: AppColors) => StyleSheet.create({
   container: { flex: 1, padding: 20, paddingTop: 60 },
   title: {
     fontSize: 26,
-    color: "#00ff88",
+    color: c.green,
     fontWeight: "900",
     textAlign: "center",
     marginBottom: 10,
   },
   subtitle: {
-    color: "#ccc",
+    color: c.muted,
     textAlign: "center",
     marginBottom: 20,
     lineHeight: 20,
@@ -204,8 +212,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     overflow: "hidden",
     borderWidth: 2,
-    borderColor: "#00ff88",
-    backgroundColor: "#001a14",
+    borderColor: c.green,
+    backgroundColor: c.pale,
   },
   resultBox: {
     flex: 1,
@@ -214,35 +222,35 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 10,
   },
-  resultLabel: { color: "#ccc", fontSize: 14 },
-  resultText: { color: "#00ff88", fontSize: 16, fontWeight: "700", textAlign: "center" },
+  resultLabel: { color: c.muted, fontSize: 14 },
+  resultText: { color: c.green, fontSize: 16, fontWeight: "700", textAlign: "center" },
   button: {
     marginTop: 10,
-    backgroundColor: "#009c67",
+    backgroundColor: c.primary,
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: "#00ff88",
+    borderColor: c.green,
   },
-  buttonText: { color: "#001a14", fontWeight: "900" },
+  buttonText: { color: c.onPrimary, fontWeight: "900" },
   metaBox: {
     marginTop: 20,
     padding: 14,
     borderRadius: 10,
-    backgroundColor: "#001a14",
+    backgroundColor: c.pale,
     borderWidth: 1,
-    borderColor: "#00ff88",
+    borderColor: c.green,
   },
-  metaText: { color: "#ccc", marginBottom: 4 },
+  metaText: { color: c.muted, marginBottom: 4 },
   secondaryButton: {
-    backgroundColor: "#001a14",
+    backgroundColor: c.pale,
   },
-  secondaryButtonText: { color: "#00ff88", fontWeight: "900" },
-  reportButton: { backgroundColor: "#330000", borderColor: "#ff6666" },
-  reportButtonText: { color: "#ff9a9a", fontWeight: "900" },
-  errorBox: { borderColor: "#ff6666", backgroundColor: "#330000" },
-  errorText: { color: "#ff9a9a", textAlign: "center" },
-  successBox: { borderColor: "#00ff88", backgroundColor: "#002d20" },
-  successText: { color: "#00ff88", textAlign: "center" },
+  secondaryButtonText: { color: c.green, fontWeight: "900" },
+  reportButton: { backgroundColor: c.errorFill, borderColor: c.error },
+  reportButtonText: { color: c.error, fontWeight: "900" },
+  errorBox: { borderColor: c.error, backgroundColor: c.errorFill },
+  errorText: { color: c.error, textAlign: "center" },
+  successBox: { borderColor: c.green, backgroundColor: c.pale },
+  successText: { color: c.green, textAlign: "center" },
 });

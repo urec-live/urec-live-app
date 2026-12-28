@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -35,6 +37,9 @@ const isQuiet = (failedAt: number, quietSince: number | null) =>
  * bring it back for a while, so a patchy connection doesn't make it flicker.
  */
 export default function BackendUnreachableNotice() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   // The server snapshot is the same: the web build pre-renders with nothing failing yet
   const status = useSyncExternalStore(subscribeBackendStatus, getBackendStatus, getBackendStatus);
   const [phase, setPhase] = useState<Phase>(HIDDEN);
@@ -120,7 +125,7 @@ export default function BackendUnreachableNotice() {
         accessibilityLiveRegion="polite"
         testID="backend-notice"
       >
-        <MaterialCommunityIcons name="check-circle-outline" size={20} color="#fff" />
+        <MaterialCommunityIcons name="check-circle-outline" size={20} color={themeColors.info} />
         <Text style={styles.title}>Connected again</Text>
       </View>
     );
@@ -137,7 +142,7 @@ export default function BackendUnreachableNotice() {
       <MaterialCommunityIcons
         name={phase.reason === "network" ? "wifi-off" : "server-off"}
         size={20}
-        color="#FFCA28"
+        color={themeColors.info}
         style={styles.icon}
       />
       <View style={styles.body}>
@@ -154,13 +159,13 @@ export default function BackendUnreachableNotice() {
         </Pressable>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={dismiss} hitSlop={10}>
-        <MaterialCommunityIcons name="close" size={18} color="#fff" />
+        <MaterialCommunityIcons name="close" size={18} color={themeColors.info} />
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   banner: {
     flexDirection: "row",
     alignItems: "center",
@@ -168,12 +173,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  down: { alignItems: "flex-start", backgroundColor: "#37474F" },
-  reconnected: { backgroundColor: "#2E7D32" },
+  down: { alignItems: "flex-start", backgroundColor: themeColors.infoFill },
+  reconnected: { backgroundColor: themeColors.infoFill },
   icon: { marginTop: 1 },
   body: { flex: 1, gap: 4 },
-  title: { color: "#fff", fontWeight: "800", fontSize: 14 },
-  steps: { color: "#ECEFF1", fontSize: 13, lineHeight: 18 },
+  title: { color: themeColors.info, fontWeight: "800", fontSize: 14 },
+  steps: { color: themeColors.info, fontSize: 13, lineHeight: 18 },
   button: {
     alignSelf: "flex-start",
     marginTop: 4,
@@ -184,4 +189,4 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { color: "#263238", fontWeight: "800", fontSize: 13 },
-});
+}));

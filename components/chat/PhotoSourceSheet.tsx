@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text } from "react-native";
@@ -12,21 +14,24 @@ interface PhotoSourceSheetProps {
 
 /** What the 📷 button opens: take a photo or choose one from the library. */
 export default function PhotoSourceSheet({ visible, onPick, onClose }: PhotoSourceSheetProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close photo options">
         {/* Pressable so taps inside the card don't reach the backdrop */}
         <Pressable style={styles.card} accessibilityViewIsModal>
           <Pressable onPress={() => onPick("camera")} accessibilityRole="button" style={styles.action}>
-            <MaterialCommunityIcons name="camera-outline" size={22} color="#4CAF50" />
+            <MaterialCommunityIcons name="camera-outline" size={22} color={themeColors.green} />
             <Text style={styles.actionText}>Take photo</Text>
           </Pressable>
           <Pressable onPress={() => onPick("library")} accessibilityRole="button" style={styles.action}>
-            <MaterialCommunityIcons name="image-multiple-outline" size={22} color="#4CAF50" />
+            <MaterialCommunityIcons name="image-multiple-outline" size={22} color={themeColors.green} />
             <Text style={styles.actionText}>Choose from library</Text>
           </Pressable>
           <Pressable onPress={onClose} accessibilityRole="button" style={styles.action}>
-            <MaterialCommunityIcons name="close" size={22} color="#666" />
+            <MaterialCommunityIcons name="close" size={22} color={themeColors.muted} />
             <Text style={styles.actionText}>Cancel</Text>
           </Pressable>
         </Pressable>
@@ -35,7 +40,7 @@ export default function PhotoSourceSheet({ visible, onPick, onClose }: PhotoSour
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.35)",
@@ -46,10 +51,10 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 360,
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 18,
     paddingVertical: 8,
   },
   action: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingVertical: 14 },
-  actionText: { fontSize: 16, color: "#1a1a1a", fontWeight: "600" },
-});
+  actionText: { fontSize: 16, color: themeColors.forest, fontWeight: "600" },
+}));

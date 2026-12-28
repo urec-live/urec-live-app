@@ -1,10 +1,11 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
 import { machineAPI } from "@/services/machineAPI";
 import PinnedExerciseNote from "./exercise/PinnedExerciseNote";
 import MachineWorkoutActions from "./MachineWorkoutActions";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useWorkout } from "@/contexts/WorkoutContext";
-import { catalogStyles as s } from "@/constants/catalogStyles";
+import { createCatalogStyles } from "@/constants/catalogStyles";
 import { LoggingMode } from "@/services/exerciseAPI";
 export function fieldsForMode(mode: LoggingMode): {
   key: "reps" | "weightLbs" | "durationSeconds" | "distanceMeters";
@@ -24,6 +25,10 @@ export function fieldsForMode(mode: LoggingMode): {
   ];
 }
 export default function StandaloneExerciseTracker() {
+  const s = useThemedStyles(createCatalogStyles);
+
+  const themeColors = useAppColors();
+
   const {
     currentSession,
     checkOut,
@@ -135,10 +140,10 @@ export default function StandaloneExerciseTracker() {
         bottom: 0,
         left: 0,
         right: 0,
-        backgroundColor: "#e7f1ea",
+        backgroundColor: themeColors.pale,
         padding: 16,
         borderTopWidth: 2,
-        borderColor: "#176c49",
+        borderColor: themeColors.green,
         maxHeight: "65%",
       }}
     >

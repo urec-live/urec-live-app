@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -14,6 +16,9 @@ interface Props {
 }
 
 export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const { activeRequest, callStaff } = useHelpRequest();
   const [calling, setCalling] = useState(false);
@@ -45,7 +50,7 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
           {here ? `Help requested: ${display.label}` : `You asked for help at ${activeRequest.equipmentName}`}
         </Text>
         <Pressable accessibilityRole="button" style={styles.button} onPress={openRequest}>
-          <MaterialCommunityIcons name={display.icon} size={17} color="#1976D2" />
+          <MaterialCommunityIcons name={display.icon} size={17} color={themeColors.info} />
           <Text style={styles.buttonText}>View your help request</Text>
         </Pressable>
       </View>
@@ -63,10 +68,10 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
         onPress={handleCall}
       >
         {calling ? (
-          <ActivityIndicator color="#1976D2" />
+          <ActivityIndicator color={themeColors.info} />
         ) : (
           <>
-            <MaterialCommunityIcons name="face-agent" size={17} color="#1976D2" />
+            <MaterialCommunityIcons name="face-agent" size={17} color={themeColors.info} />
             <Text style={styles.buttonText}>Call staff</Text>
           </>
         )}
@@ -80,10 +85,10 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: { maxWidth: "100%", alignItems: "flex-start", gap: 6 },
   status: { fontSize: 13, fontWeight: "600" },
-  error: { color: "#B71C1C", fontSize: 13, maxWidth: 240 },
+  error: { color: themeColors.error, fontSize: 13, maxWidth: 240 },
   button: {
     flexDirection: "row",
     alignItems: "center",
@@ -93,8 +98,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: "#EAF3FC",
+    backgroundColor: themeColors.infoFill,
   },
-  buttonText: { flexShrink: 1, color: "#1976D2", fontWeight: "600", fontSize: 13 },
+  buttonText: { flexShrink: 1, color: themeColors.info, fontWeight: "600", fontSize: 13 },
   disabled: { opacity: 0.5 },
-});
+}));

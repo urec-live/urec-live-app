@@ -1,3 +1,6 @@
+import { MainScreenTitle } from "@/components/MainScreenTitle";
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useGuestData } from "@/services/guestWorkouts";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -8,7 +11,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { MattAvatar } from "@/components/matt/MattAvatar";
 import WeeklyWorkoutGoal from "@/components/WeeklyWorkoutGoal";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
@@ -19,6 +22,11 @@ import { cacheKeys, STALE_MS } from "@/services/cachedResources";
 import { exerciseAPI } from "@/services/exerciseAPI";
 
 export default function WorkoutScreen() {
+  const { dark } = useDisplay();
+
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   const router = useRouter();
   const focused = useIsFocused();
   const { muscle, training } = useLocalSearchParams<{ muscle?: string; training?: string }>();
@@ -51,25 +59,25 @@ export default function WorkoutScreen() {
     <Pressable accessibilityRole="button" onPress={() => router.push("/workout/library")}
       style={({ pressed }) => [s.card, pressed && s.pressed]}>
       <View style={s.libraryIcon}>
-        <MaterialCommunityIcons name="dumbbell" size={27} color={c.green} />
+        <MaterialCommunityIcons name="dumbbell" size={27} color={themeColors.green} />
       </View>
       <View style={s.cardBody}>
         <Text style={s.cardTitle}>Exercise library</Text>
         <Text style={s.subtitle}>{libraryCount == null ? "Browse exercises" : `${libraryCount} ${libraryCount === 1 ? "exercise" : "exercises"} to explore`}</Text>
       </View>
-      <MaterialCommunityIcons name="chevron-right" size={24} color={c.green} />
+      <MaterialCommunityIcons name="chevron-right" size={24} color={themeColors.green} />
     </Pressable>
   );
 
   return (
     <ScrollView style={s.page} contentContainerStyle={[s.content, currentSession && s.withTracker]}>
-      {focused && <StatusBar style="dark" />}
+      {focused && <StatusBar style={dark ? "light" : "dark"} />}
       <View style={s.intro}>
         <View style={s.row}>
-          <Text accessibilityRole="header" style={s.title}>Workout</Text>
+          <MainScreenTitle>Workout</MainScreenTitle>
           {user && <Pressable accessibilityRole="button" accessibilityLabel={gym ? `Manage gym: ${gym.name}` : "Manage optional gym connection"}
             onPress={() => router.push("/settings/gym")} style={s.badge}>
-            <Text style={s.badgeText}>{gym?.name ?? "Independent training"}</Text>
+            <Text style={[s.badgeText, s.gymBadgeText]}>{gym?.name ?? "Independent training"}</Text>
           </Pressable>}
         </View>
         <Text style={s.subtitle}>A little progress, every session.</Text>
@@ -85,7 +93,7 @@ export default function WorkoutScreen() {
           <Pressable accessibilityRole="button" onPress={() => router.push("/workout-session")}
             style={({ pressed }) => [s.start, pressed && s.pressed]}>
             <Text style={s.startText}>{!user && local.draft ? "Resume workout" : "Start workout"}</Text>
-            <MaterialCommunityIcons name="arrow-right" size={23} color={c.forest} />
+            <MaterialCommunityIcons name="arrow-right" size={23} color={themeColors.onPrimary} />
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Start workout with Matt"
             onPress={() => router.push({ pathname: "/workout-session", params: { coach: "matt" } })}
@@ -114,7 +122,7 @@ export default function WorkoutScreen() {
               <Text style={s.cardTitle}>Better together</Text>
               <Text style={s.subtitle}>Follow each other’s weekly goals.</Text>
             </View>
-            <MaterialCommunityIcons name="plus" size={25} color={c.green} />
+            <MaterialCommunityIcons name="plus" size={25} color={themeColors.green} />
           </Pressable>
         </>
       )}
@@ -122,7 +130,7 @@ export default function WorkoutScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel="Open weekly workout plan"
         style={s.planLink} onPress={() => router.push("/settings/plan")}>
         <Text style={s.badgeText}>A good week starts with a plan.</Text>
-        <MaterialCommunityIcons name="arrow-top-right" size={20} color={c.green} />
+        <MaterialCommunityIcons name="arrow-top-right" size={20} color={themeColors.green} />
       </Pressable>
       {!user && signInFeature && (
         <WorkoutSheet title="Log in or sign up"
@@ -144,30 +152,31 @@ export default function WorkoutScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: c.canvas },
+const createS = (themeColors: AppColors) => (StyleSheet.create({
+  page: { flex: 1, backgroundColor: themeColors.canvas },
   signInActions: { gap: 8, marginTop: 24 },
   dismissSignIn: { minHeight: 48, alignItems: "center", justifyContent: "center" },
   content: { padding: 20, paddingTop: 18, gap: 16 },
   withTracker: { paddingBottom: 440 },
   intro: { gap: 6, marginBottom: 5 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 },
-  title: { color: c.forest, fontSize: 34, fontWeight: "800", letterSpacing: -1 },
-  badge: { backgroundColor: c.pale, borderRadius: 24, paddingHorizontal: 14, minHeight: 44, justifyContent: "center" },
-  badgeText: { color: c.green, fontWeight: "700", flexShrink: 1 },
-  subtitle: { color: c.muted, fontSize: 14, lineHeight: 20 },
-  hero: { padding: 20, borderRadius: 22, backgroundColor: c.forest, gap: 9 },
-  eyebrow: { color: c.lime, fontWeight: "700", fontSize: 11, letterSpacing: 0.5 },
-  heroTitle: { color: c.paper, fontSize: 24, fontWeight: "700", letterSpacing: -0.4 },
-  heroDetail: { color: "#D0E1D7", fontSize: 14, lineHeight: 20 },
+  title: { color: themeColors.forest, fontSize: 34, fontWeight: "800", letterSpacing: -1 },
+  badge: { backgroundColor: themeColors.pale, borderRadius: 24, paddingHorizontal: 14, minHeight: 44, justifyContent: "center" },
+  gymBadgeText: { color: themeColors.onPale },
+  badgeText: { color: themeColors.green, fontWeight: "700", flexShrink: 1 },
+  subtitle: { color: themeColors.muted, fontSize: 14, lineHeight: 20 },
+  hero: { padding: 20, borderRadius: 22, borderWidth: 1, borderColor: themeColors.cardOutline, backgroundColor: themeColors.hero, gap: 9 },
+  eyebrow: { color: themeColors.green, fontWeight: "700", fontSize: 11, letterSpacing: 0.5 },
+  heroTitle: { color: themeColors.onHero, fontSize: 24, fontWeight: "700", letterSpacing: -0.4 },
+  heroDetail: { color: themeColors.heroMuted, fontSize: 14, lineHeight: 20 },
   actions: { flexDirection: "row", gap: 10, marginTop: 12 },
-  start: { flex: 1, backgroundColor: c.lime, minHeight: 52, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16 },
-  startText: { color: c.forest, fontSize: 16, fontWeight: "800", flex: 1, textAlign: "center" },
-  matt: { width: 52, minHeight: 52, backgroundColor: c.pale, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  card: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, minHeight: 88, borderRadius: 22, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper },
+  start: { flex: 1, backgroundColor: themeColors.primary, minHeight: 52, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16 },
+  startText: { color: themeColors.onPrimary, fontSize: 16, fontWeight: "800", flex: 1, textAlign: "center" },
+  matt: { width: 52, minHeight: 52, backgroundColor: themeColors.paper, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, minHeight: 88, borderRadius: 22, borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.paper },
   cardBody: { flex: 1, gap: 4 },
-  cardTitle: { fontSize: 18, fontWeight: "700", color: c.forest },
-  libraryIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: c.pale, alignItems: "center", justifyContent: "center" },
+  cardTitle: { fontSize: 18, fontWeight: "700", color: themeColors.forest },
+  libraryIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: themeColors.pale, alignItems: "center", justifyContent: "center" },
   planLink: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   pressed: { opacity: 0.78 },
-});
+}));

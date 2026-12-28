@@ -1,3 +1,4 @@
+import { useAppColors } from '@/contexts/DisplayContext';
 
 import { guestAiAPI, guestAiError } from "@/services/guestAiAPI";
 import {
@@ -65,6 +66,8 @@ export function MattVoice(props: Props) {
 }
 
 function VoiceControls(props: Props) {
+  const themeColors = useAppColors();
+
   const { user } = useAuth();
   const owner = useRef(user?.username);
   owner.current = user?.username;
@@ -496,28 +499,28 @@ function VoiceControls(props: Props) {
       {props.guest && previewEnded && <View>
         <Text accessibilityLiveRegion="polite">Matt’s preview ended. You can keep logging this workout.</Text>
         {props.onPreviewEnd && <Pressable accessibilityRole="button" onPress={props.onPreviewEnd}>
-          <Text style={{ color: "#216C50", paddingVertical: 12 }}>Sign in to keep using Matt</Text>
+          <Text style={{ color: themeColors.green, paddingVertical: 12 }}>Sign in to keep using Matt</Text>
         </Pressable>}
       </View>}
-      {props.guest && !previewEnded && <Text accessibilityLabel="Matt preview time remaining" style={{ color: "#365F4B" }}>
+      {props.guest && !previewEnded && <Text accessibilityLabel="Matt preview time remaining" style={{ color: themeColors.green }}>
         {remaining == null ? "Matt preview · up to 10 minutes"
           : `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")} left with Matt`}
       </Text>}
       {remaining != null && remaining <= 30 && !previewEnded && <Text accessibilityLiveRegion="polite">Matt’s preview ends soon.</Text>}
       {!props.compact && <MattAvatar size={110} speaking={conversation.isSpeaking} />}
-      {!previewEnded && <Text accessibilityLiveRegion="polite" style={{ color: "#365F4B" }}>
+      {!previewEnded && <Text accessibilityLiveRegion="polite" style={{ color: themeColors.green }}>
         {conversation.status === "connected"
           ? waitingForEquipment ? "Waiting until you’re ready" : conversation.isSpeaking ? "Matt is speaking" : "Matt is listening"
           : error || "Connecting to Matt…"}
       </Text>}
       {!waitingForEquipment && !!lastLine && conversation.status === "connected" && (
-        <Text style={{ color: "#223E31", textAlign: props.compact ? "left" : "center" }}>
+        <Text style={{ color: themeColors.forest, textAlign: props.compact ? "left" : "center" }}>
           {lastLine}
         </Text>
       )}
       {!previewEnded && !!error && conversation.status !== "connected" && conversation.status !== "connecting" && (
         <Pressable accessibilityRole="button" onPress={() => setAttempt((n) => n + 1)}>
-          <Text style={{ minHeight: 44, textAlignVertical: "center", color: "#216C50" }}>Reconnect voice</Text>
+          <Text style={{ minHeight: 44, textAlignVertical: "center", color: themeColors.green }}>Reconnect voice</Text>
         </Pressable>
       )}
     </View>

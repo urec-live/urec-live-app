@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import React, { useMemo, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -5,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FloorPlanResponse, MachineDto } from "@/services/machineAPI";
 import FloorMap from "./FloorMap";
 import { equipmentMapColor, isOutOfOrder } from "@/constants/machineStatus";
-import { workoutColors as c } from "./workout/palette";
+
 
 interface MapModalProps {
   visible: boolean;
@@ -16,6 +18,9 @@ interface MapModalProps {
 }
 
 export default function MapModal({ visible, onClose, floors, allMachines, targetEquipment }: MapModalProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const insets = useSafeAreaInsets();
   const [chosenFloorId, setChosenFloorId] = useState<number | null>(null);
   // Use the same floor order as FloorMap when locating the first physical copy.
@@ -45,13 +50,13 @@ export default function MapModal({ visible, onClose, floors, allMachines, target
           <Text style={styles.subtitle}>Find your equipment on the floor map.</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Close equipment map" onPress={close} style={styles.closeBtn}>
-          <MaterialCommunityIcons name="close" size={22} color={c.muted} />
+          <MaterialCommunityIcons name="close" size={22} color={themeColors.muted} />
         </Pressable>
       </View>
 
       <View style={styles.infoCard}>
         <View style={styles.locationIcon}>
-          <MaterialCommunityIcons name="map-marker-outline" size={24} color={c.green} />
+          <MaterialCommunityIcons name="map-marker-outline" size={24} color={themeColors.green} />
         </View>
         <View style={styles.infoContent}>
           <Text style={styles.infoName}>{targetEquipment.name}</Text>
@@ -73,7 +78,7 @@ export default function MapModal({ visible, onClose, floors, allMachines, target
             return <Pressable key={floor.id} accessibilityRole="tab" accessibilityState={{ selected }}
               accessibilityLabel={`${floor.name}${hasEquipment ? ", equipment on this floor" : ""}`}
               onPress={() => setChosenFloorId(floor.id)} style={[styles.floorTab, selected && styles.selectedFloorTab]}>
-              {hasEquipment && <MaterialCommunityIcons name="map-marker" size={15} color={selected ? c.paper : c.green} />}
+              {hasEquipment && <MaterialCommunityIcons name="map-marker" size={15} color={selected ? themeColors.paper : themeColors.green} />}
               <Text style={[styles.floorLabel, selected && styles.selectedFloorLabel]}>{floor.name}</Text>
             </Pressable>;
           })}
@@ -86,7 +91,7 @@ export default function MapModal({ visible, onClose, floors, allMachines, target
           initialFloorIdx={initialFloorIdx} selectedFloorId={selectedFloor?.id} matchingEquipmentIds={matchingEquipmentIds} hideFloorPicker fullScreen />
       </View>
       <View style={[styles.footer, { paddingBottom: Math.max(20, insets.bottom) }]}>
-        <MaterialCommunityIcons name="gesture-pinch" size={18} color={c.muted} />
+        <MaterialCommunityIcons name="gesture-pinch" size={18} color={themeColors.muted} />
         <Text style={styles.hint}>Pinch to zoom · Drag to explore</Text>
       </View>
     </View>
@@ -98,35 +103,35 @@ export default function MapModal({ visible, onClose, floors, allMachines, target
   </Modal>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   webOverlay: { flex: 1, backgroundColor: "rgba(19,43,32,0.34)", alignItems: "center", justifyContent: "center" },
   webContainer: { maxWidth: 560, maxHeight: "90%", borderRadius: 28, overflow: "hidden" },
-  container: { flex: 1, backgroundColor: c.canvas },
-  handle: { alignSelf: "center", marginTop: 10, width: 39, height: 4, borderRadius: 2, backgroundColor: "#C4D0C4" },
+  container: { flex: 1, backgroundColor: themeColors.canvas },
+  handle: { alignSelf: "center", marginTop: 10, width: 39, height: 4, borderRadius: 2, backgroundColor: themeColors.line },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20 },
   heading: { flex: 1, gap: 6 },
-  headerTitle: { fontSize: 25, fontWeight: "800", color: c.forest, letterSpacing: -0.5 },
-  subtitle: { fontSize: 14, lineHeight: 20, color: c.muted },
-  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.pale, alignItems: "center", justifyContent: "center" },
-  infoCard: { flexDirection: "row", alignItems: "center", backgroundColor: c.paper, marginHorizontal: 20, padding: 16,
-    borderWidth: 1, borderColor: c.line, borderRadius: 20, gap: 12 },
-  locationIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: c.pale, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontSize: 25, fontWeight: "800", color: themeColors.forest, letterSpacing: -0.5 },
+  subtitle: { fontSize: 14, lineHeight: 20, color: themeColors.muted },
+  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: themeColors.pale, alignItems: "center", justifyContent: "center" },
+  infoCard: { flexDirection: "row", alignItems: "center", backgroundColor: themeColors.paper, marginHorizontal: 20, padding: 16,
+    borderWidth: 1, borderColor: themeColors.line, borderRadius: 20, gap: 12 },
+  locationIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: themeColors.pale, alignItems: "center", justifyContent: "center" },
   infoContent: { flex: 1, gap: 4 },
-  infoName: { fontSize: 17, lineHeight: 22, fontWeight: "700", color: c.forest },
-  infoMeta: { fontSize: 13, color: c.muted },
-  infoDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, backgroundColor: c.paper, alignItems: "center", justifyContent: "center" },
+  infoName: { fontSize: 17, lineHeight: 22, fontWeight: "700", color: themeColors.forest },
+  infoMeta: { fontSize: 13, color: themeColors.muted },
+  infoDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, backgroundColor: themeColors.paper, alignItems: "center", justifyContent: "center" },
   infoDotCenter: { width: 8, height: 8, borderRadius: 4 },
-  status: { marginHorizontal: 24, marginTop: 10, color: c.muted, fontSize: 14 },
+  status: { marginHorizontal: 24, marginTop: 10, color: themeColors.muted, fontSize: 14 },
   floorPicker: { flexGrow: 0, flexShrink: 0, marginTop: 18, marginBottom: 14 },
   floorTabs: { paddingHorizontal: 20 },
   floorTabList: { flexDirection: "row", gap: 8 },
-  floorNotice: { marginHorizontal: 24, marginBottom: 12, color: c.muted, fontSize: 14, lineHeight: 20 },
+  floorNotice: { marginHorizontal: 24, marginBottom: 12, color: themeColors.muted, fontSize: 14, lineHeight: 20 },
   floorTab: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 44, justifyContent: "center", paddingHorizontal: 17, paddingVertical: 10, borderRadius: 14,
-    backgroundColor: c.paper, borderWidth: 1, borderColor: c.line },
-  selectedFloorTab: { backgroundColor: c.green, borderColor: c.green },
-  floorLabel: { fontSize: 14, fontWeight: "600", color: c.muted },
-  selectedFloorLabel: { color: c.paper },
-  mapWrapper: { flex: 1, marginHorizontal: 20, borderWidth: 1, borderColor: c.line, borderRadius: 22, overflow: "hidden" },
+    backgroundColor: themeColors.paper, borderWidth: 1, borderColor: themeColors.line },
+  selectedFloorTab: { backgroundColor: themeColors.primary, borderColor: themeColors.green },
+  floorLabel: { fontSize: 14, fontWeight: "600", color: themeColors.muted },
+  selectedFloorLabel: { color: themeColors.onPrimary },
+  mapWrapper: { flex: 1, marginHorizontal: 20, borderWidth: 1, borderColor: themeColors.line, borderRadius: 22, overflow: "hidden" },
   footer: { paddingTop: 14, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  hint: { fontSize: 12, lineHeight: 18, color: c.muted },
-});
+  hint: { fontSize: 12, lineHeight: 18, color: themeColors.muted },
+}));

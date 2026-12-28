@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import StandaloneExerciseTracker from "./StandaloneExerciseTracker";
 import { HELP_STATUS_DISPLAY } from "@/constants/helpRequests";
 import { useHelpRequest } from "@/contexts/HelpRequestContext";
@@ -25,6 +27,9 @@ interface SetRow {
 }
 
 export default function ActiveExerciseTracker() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const { currentSession, exerciseStartTime, restStartTime, startRest, endRest, checkOut } =
     useWorkout();
   const router = useRouter();
@@ -154,7 +159,7 @@ export default function ActiveExerciseTracker() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <MaterialCommunityIcons name="dumbbell" size={20} color="#00ff88" />
+        <MaterialCommunityIcons name="dumbbell" size={20} color={themeColors.green} />
         <Text style={styles.exerciseName} numberOfLines={1}>
           {currentSession.exerciseName}
         </Text>
@@ -165,7 +170,7 @@ export default function ActiveExerciseTracker() {
           accessibilityRole="button"
           accessibilityLabel={activeRequest ? "View your help request" : "Call staff for help"}
         >
-          <MaterialCommunityIcons name="face-agent" size={14} color="#001a14" />
+          <MaterialCommunityIcons name="face-agent" size={14} color={themeColors.onPrimary} />
           <Text style={styles.helpPillText}>
             {activeRequest ? `Help: ${HELP_STATUS_DISPLAY[activeRequest.status].label}` : "Call staff"}
           </Text>
@@ -178,7 +183,7 @@ export default function ActiveExerciseTracker() {
           }
           accessibilityLabel="Report a problem with this machine"
         >
-          <MaterialCommunityIcons name="alert-circle-outline" size={15} color="#ff9a8a" />
+          <MaterialCommunityIcons name="alert-circle-outline" size={15} color={themeColors.error} />
           <Text style={styles.reportButtonText}>Report</Text>
         </TouchableOpacity>
       </View>
@@ -219,7 +224,7 @@ export default function ActiveExerciseTracker() {
                 onChangeText={v => updateRow(index, "reps", v)}
                 keyboardType="numeric"
                 placeholder="—"
-                placeholderTextColor="#444"
+                placeholderTextColor={themeColors.muted}
               />
               <TextInput
                 style={[styles.setInput, styles.colWeight]}
@@ -227,14 +232,14 @@ export default function ActiveExerciseTracker() {
                 onChangeText={v => updateRow(index, "weightLbs", v)}
                 keyboardType="decimal-pad"
                 placeholder="—"
-                placeholderTextColor="#444"
+                placeholderTextColor={themeColors.muted}
               />
             </View>
           ))}
         </ScrollView>
 
         <TouchableOpacity style={styles.addSetButton} onPress={addSet}>
-          <MaterialCommunityIcons name="plus" size={16} color="#00ff88" />
+          <MaterialCommunityIcons name="plus" size={16} color={themeColors.green} />
           <Text style={styles.addSetText}>Add Set</Text>
         </TouchableOpacity>
       </View>
@@ -244,12 +249,12 @@ export default function ActiveExerciseTracker() {
           style={!restStartTime ? styles.restButton : styles.resumeButton} 
           onPress={handleToggleRest}
         >
-          <MaterialCommunityIcons name={!restStartTime ? "pause" : "play"} size={16} color="#000" />
+          <MaterialCommunityIcons name={!restStartTime ? "pause" : "play"} size={16} color={themeColors.onPrimary} />
           <Text style={styles.buttonText}>{!restStartTime ? "Start Rest" : "End Rest"}</Text>
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.endButton} onPress={handleEndPress}>
-          <MaterialCommunityIcons name="stop" size={16} color="#fff" />
+          <MaterialCommunityIcons name="stop" size={16} color={themeColors.onError} />
           <Text style={styles.endButtonText}>End Workout</Text>
         </TouchableOpacity>
       </View>
@@ -257,41 +262,41 @@ export default function ActiveExerciseTracker() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: {
     position: "absolute", bottom: 0, left: 0, right: 0,
-    backgroundColor: "#001a14", borderTopLeftRadius: 20, borderTopRightRadius: 20,
-    padding: 15, borderTopWidth: 3, borderColor: "#00ff88", elevation: 8,
+    backgroundColor: themeColors.hero, borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    padding: 15, borderTopWidth: 3, borderColor: themeColors.primary, elevation: 8,
   },
   header: { flexDirection: "row", alignItems: "center", marginBottom: 12, gap: 8 },
-  exerciseName: { flex: 1, fontSize: 18, fontWeight: "700", color: "#00ff88" },
-  reportButton: { flexDirection: "row", alignItems: "center", gap: 4, marginLeft: "auto", paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: "#ff6666" },
-  reportButtonText: { color: "#ff9a8a", fontSize: 12, fontWeight: "800" },
-  helpPill: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#00ff88", borderRadius: 14, paddingVertical: 4, paddingHorizontal: 10 },
-  helpPillText: { color: "#001a14", fontWeight: "800", fontSize: 12 },
-  helpError: { color: "#ff8a80", fontSize: 12, marginTop: -6, marginBottom: 8 },
+  exerciseName: { flex: 1, fontSize: 18, fontWeight: "700", color: themeColors.green },
+  reportButton: { flexDirection: "row", alignItems: "center", gap: 4, marginLeft: "auto", paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: themeColors.error },
+  reportButtonText: { color: themeColors.error, fontSize: 12, fontWeight: "800" },
+  helpPill: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: themeColors.primary, borderRadius: 14, paddingVertical: 4, paddingHorizontal: 10 },
+  helpPillText: { color: themeColors.onPrimary, fontWeight: "800", fontSize: 12 },
+  helpError: { color: themeColors.error, fontSize: 12, marginTop: -6, marginBottom: 8 },
   timers: { flexDirection: "row", justifyContent: "space-around", marginBottom: 12 },
   timerSection: { alignItems: "center", flex: 1 },
-  timerLabel: { fontSize: 12, color: "#ccc" },
-  timerValue: { fontSize: 24, fontWeight: "900", color: "#00ff88" },
-  divider: { width: 1, backgroundColor: "#333", marginHorizontal: 10 },
+  timerLabel: { fontSize: 12, color: themeColors.muted },
+  timerValue: { fontSize: 24, fontWeight: "900", color: themeColors.green },
+  divider: { width: 1, backgroundColor: themeColors.hero, marginHorizontal: 10 },
   setsContainer: {
-    backgroundColor: "#002a1e", borderRadius: 12, borderWidth: 1, borderColor: "#004d38",
+    backgroundColor: themeColors.hero, borderRadius: 12, borderWidth: 1, borderColor: themeColors.hero,
     marginBottom: 12, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4,
   },
   setHeaderRow: { flexDirection: "row", marginBottom: 4 },
-  colHeader: { fontSize: 10, color: "#888", fontWeight: "600", textAlign: "center" },
+  colHeader: { fontSize: 10, color: themeColors.muted, fontWeight: "600", textAlign: "center" },
   setScroll: { maxHeight: 140 },
-  setRow: { flexDirection: "row", alignItems: "center", paddingVertical: 5, borderTopWidth: 1, borderTopColor: "#004d38" },
-  setLabel: { color: "#888", fontSize: 12, width: 44 },
-  setInput: { color: "#00ff88", fontSize: 16, fontWeight: "700", textAlign: "center", flex: 1 },
+  setRow: { flexDirection: "row", alignItems: "center", paddingVertical: 5, borderTopWidth: 1, borderTopColor: themeColors.hero },
+  setLabel: { color: themeColors.muted, fontSize: 12, width: 44 },
+  setInput: { color: themeColors.green, fontSize: 16, fontWeight: "700", textAlign: "center", flex: 1 },
   colSet: { width: 44 }, colReps: { flex: 1 }, colWeight: { flex: 1.5 },
-  addSetButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 8, borderTopWidth: 1, borderTopColor: "#004d38" },
-  addSetText: { color: "#00ff88", fontSize: 13, fontWeight: "700" },
+  addSetButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 8, borderTopWidth: 1, borderTopColor: themeColors.hero },
+  addSetText: { color: themeColors.green, fontSize: 13, fontWeight: "700" },
   buttons: { flexDirection: "row", justifyContent: "center", gap: 10 },
-  restButton: { flexDirection: "row", backgroundColor: "#009c67", padding: 10, borderRadius: 10, alignItems: "center", gap: 6 },
-  resumeButton: { flexDirection: "row", backgroundColor: "#00ff88", padding: 10, borderRadius: 10, alignItems: "center", gap: 6 },
-  buttonText: { color: "#001a14", fontWeight: "900" },
-  endButton: { flexDirection: "row", backgroundColor: "#ff4444", padding: 10, borderRadius: 10, alignItems: "center", gap: 6 },
-  endButtonText: { color: "#fff", fontWeight: "900" },
-});
+  restButton: { flexDirection: "row", backgroundColor: themeColors.primary, padding: 10, borderRadius: 10, alignItems: "center", gap: 6 },
+  resumeButton: { flexDirection: "row", backgroundColor: themeColors.primary, padding: 10, borderRadius: 10, alignItems: "center", gap: 6 },
+  buttonText: { color: themeColors.onPrimary, fontWeight: "900" },
+  endButton: { flexDirection: "row", backgroundColor: themeColors.error, padding: 10, borderRadius: 10, alignItems: "center", gap: 6 },
+  endButtonText: { color: themeColors.onError, fontWeight: "900" },
+}));

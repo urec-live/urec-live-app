@@ -1,10 +1,12 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { type ReactNode, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useWeeklyWorkoutGoal } from "@/hooks/useWeeklyWorkoutGoal";
 import { useAuth } from "@/contexts/AuthContext";
 import { workoutFriendsAPI } from "@/services/workoutFriendsAPI";
-import { workoutColors as c } from "./workout/palette";
+
 import { WorkoutSheet, WorkoutSheetButton } from "./workout/WorkoutSheet";
 import WorkoutFriends from "./WorkoutFriends";
 import { MILESTONE_WEEKS, WEEKLY_TARGETS } from "@/utils/weeklyWorkoutGoal";
@@ -15,6 +17,9 @@ export default function WeeklyWorkoutGoal({ editable = true, libraryCard }: { ed
 }
 
 function GoalCard({ username, editable, libraryCard }: { username: string; editable: boolean; libraryCard?: ReactNode }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const { data, error, refresh, targets, targetError, reloadTargets, saveTarget: persistTarget,
     days, target, milestoneWeeks, completedDays } = useWeeklyWorkoutGoal(username, !!libraryCard);
   const [draft, setDraft] = useState<number>();
@@ -80,7 +85,7 @@ function GoalCard({ username, editable, libraryCard }: { username: string; edita
           </View>
           {data && (
             <View style={styles.milestone}>
-              <MaterialCommunityIcons name={earned ? "trophy" : "trophy-outline"} color="#216C50" size={18} />
+              <MaterialCommunityIcons name={earned ? "trophy" : "trophy-outline"} color={themeColors.green} size={18} />
               <Text style={styles.detail}>
                 {earned ? "Milestone earned · Four weekly goals met" : `${milestoneWeeks} of ${MILESTONE_WEEKS} past weekly goals met`}
               </Text>
@@ -123,7 +128,7 @@ function GoalCard({ username, editable, libraryCard }: { username: string; edita
                 : draft <= 4 ? "A steady routine with room for rest." : "A frequent routine. Make time to recover."}</Text>
             </View>
             <View style={styles.notice}>
-              <MaterialCommunityIcons name="calendar-check-outline" color={c.green} size={24} />
+              <MaterialCommunityIcons name="calendar-check-outline" color={themeColors.green} size={24} />
               <View style={styles.noticeCopy}>
                 <Text style={styles.noticeTitle}>Starts this week</Text>
                 <Text style={styles.sheetDetail}>Your target updates for the current week.</Text>
@@ -150,37 +155,37 @@ function GoalCard({ username, editable, libraryCard }: { username: string; edita
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: "#FFFFFF", borderColor: "#E1E7E3", borderWidth: 1, borderRadius: 16, padding: 16, gap: 10, marginBottom: 16 },
-  workoutCard: { borderColor: c.line, borderRadius: 22, padding: 18, marginBottom: 0, gap: 12 },
-  workoutTitle: { color: c.forest, fontSize: 18 },
-  workoutProgress: { color: c.muted, fontSize: 15 },
-  workoutNumber: { color: c.forest, fontSize: 34, fontWeight: "800" },
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  card: { backgroundColor: themeColors.paper, borderColor: themeColors.line, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10, marginBottom: 16 },
+  workoutCard: { borderColor: themeColors.line, borderRadius: 22, padding: 18, marginBottom: 0, gap: 12 },
+  workoutTitle: { color: themeColors.forest, fontSize: 18 },
+  workoutProgress: { color: themeColors.muted, fontSize: 15 },
+  workoutNumber: { color: themeColors.forest, fontSize: 34, fontWeight: "800" },
   week: { flexDirection: "row", gap: 8 },
   day: { flex: 1, gap: 5, alignItems: "center" },
-  dayBar: { backgroundColor: c.pale, borderRadius: 5, height: 7, width: "100%" },
-  dayComplete: { backgroundColor: c.green },
+  dayBar: { backgroundColor: themeColors.pale, borderRadius: 5, height: 7, width: "100%" },
+  dayComplete: { backgroundColor: themeColors.primary },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
-  title: { color: "#1B3029", fontSize: 17, fontWeight: "700" },
-  action: { color: "#216C50", fontWeight: "700" },
-  progress: { color: "#1B3029", fontWeight: "600" },
-  detail: { color: "#43584E", flexShrink: 1 },
-  track: { backgroundColor: "#E8F1EB", height: 8, borderRadius: 4, overflow: "hidden" },
-  fill: { backgroundColor: "#216C50", height: "100%", borderRadius: 4 },
+  title: { color: themeColors.forest, fontSize: 17, fontWeight: "700" },
+  action: { color: themeColors.green, fontWeight: "700" },
+  progress: { color: themeColors.forest, fontWeight: "600" },
+  detail: { color: themeColors.muted, flexShrink: 1 },
+  track: { backgroundColor: themeColors.pale, height: 8, borderRadius: 4, overflow: "hidden" },
+  fill: { backgroundColor: themeColors.primary, height: "100%", borderRadius: 4 },
   milestone: { flexDirection: "row", alignItems: "center", gap: 8 },
   goalForm: { marginTop: 32 },
-  optionLabel: { color: c.muted, fontSize: 11, fontWeight: "700", marginBottom: 11 },
+  optionLabel: { color: themeColors.muted, fontSize: 11, fontWeight: "700", marginBottom: 11 },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  option: { backgroundColor: c.canvas, borderRadius: 12, minWidth: 38, minHeight: 54, flex: 1, justifyContent: "center", alignItems: "center" },
-  optionText: { color: c.forest, fontSize: 18, fontWeight: "700" },
-  selected: { backgroundColor: c.green },
-  selectedText: { color: c.paper },
+  option: { backgroundColor: themeColors.canvas, borderRadius: 12, minWidth: 38, minHeight: 54, flex: 1, justifyContent: "center", alignItems: "center" },
+  optionText: { color: themeColors.forest, fontSize: 18, fontWeight: "700" },
+  selected: { backgroundColor: themeColors.primary },
+  selectedText: { color: themeColors.onPrimary },
   selection: { marginTop: 16, gap: 7 },
-  selectionTitle: { color: c.forest, fontSize: 17, fontWeight: "700" },
-  sheetDetail: { color: c.muted, fontSize: 13, lineHeight: 18 },
-  notice: { marginTop: 25, backgroundColor: c.pale, borderRadius: 16, padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
+  selectionTitle: { color: themeColors.forest, fontSize: 17, fontWeight: "700" },
+  sheetDetail: { color: themeColors.muted, fontSize: 13, lineHeight: 18 },
+  notice: { borderWidth: 1, borderColor: themeColors.line, marginTop: 25, backgroundColor: themeColors.pale, borderRadius: 16, padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
   noticeCopy: { flex: 1, gap: 4 },
-  noticeTitle: { color: c.forest, fontSize: 15, fontWeight: "700" },
+  noticeTitle: { color: themeColors.forest, fontSize: 15, fontWeight: "700" },
   goalActions: { marginTop: 34, gap: 13 },
-  footer: { color: c.muted, fontSize: 13, textAlign: "center" },
-});
+  footer: { color: themeColors.muted, fontSize: 13, textAlign: "center" },
+}));

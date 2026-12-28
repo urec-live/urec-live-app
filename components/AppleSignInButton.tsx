@@ -1,3 +1,4 @@
+import { useAppColors } from '@/contexts/DisplayContext';
 import React, { useEffect, useRef, useState } from "react";
 import { Platform, View, Text } from "react-native";
 import * as AppleAuthentication from "expo-apple-authentication";
@@ -11,6 +12,8 @@ export function AppleSignInButton({ disabled, onCredential, onBusyChange }: {
   onCredential: (credential: AppleSignInCredential) => Promise<void>;
   onBusyChange: (busy: boolean) => void;
 }) {
+  const themeColors = useAppColors();
+
   const [available, setAvailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pending = useRef(false);
@@ -42,6 +45,6 @@ export function AppleSignInButton({ disabled, onCredential, onBusyChange }: {
       buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
       buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
       cornerRadius={8} style={{ width: "100%", height: 48 }} onPress={start} />
-    {error ? <Text accessibilityRole="alert" style={{ color: "#b42318", textAlign: "center" }}>{error}</Text> : null}
+    {error ? <Text accessibilityRole="alert" style={{ color: themeColors.error, textAlign: "center" }}>{error}</Text> : null}
   </View>;
 }

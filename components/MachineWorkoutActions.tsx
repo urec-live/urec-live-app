@@ -1,8 +1,9 @@
+import { useThemedStyles } from '@/contexts/DisplayContext';
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Link, useRouter } from "expo-router";
 import { useHelpRequest } from "@/contexts/HelpRequestContext";
-import { catalogStyles as s } from "@/constants/catalogStyles";
+import { createCatalogStyles } from "@/constants/catalogStyles";
 export default function MachineWorkoutActions({
   code,
   exerciseName,
@@ -10,6 +11,8 @@ export default function MachineWorkoutActions({
   code: string;
   exerciseName: string;
 }) {
+  const s = useThemedStyles(createCatalogStyles);
+
   const { activeRequest, callStaff } = useHelpRequest();
   const router = useRouter();
   const [error, setError] = useState("");

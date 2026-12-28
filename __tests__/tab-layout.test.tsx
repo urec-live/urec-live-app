@@ -73,12 +73,25 @@ describe("tab bar", () => {
     expect(shown()).toEqual(["workout", "equipment", "history", "league", "ai", "profile"]);
   });
 
+  it.each(["workout", "profile"])("does not navigate or reset when %s home is already selected", (home) => {
+    render(<TabLayout />);
+    const tab = mockTabs.screens.find(({ name }) => name === `(${home})`)!;
+    const dispatch = jest.fn();
+    const preventDefault = jest.fn();
+    const state = { key: "tabs", index: 0, routes: [{ name: `(${home})`, state: {
+      index: 0, routes: [{ name: home, state: { index: 0, routes: [{ name: "index", key: "existing-home" }] } }],
+    } }] };
+    tab.listeners!({ navigation: { dispatch, getState: () => state } }).tabPress({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
   it("resets both Profile stacks when its native tab is pressed", () => {
     render(<TabLayout />);
     const profile = mockTabs.screens.find(({ name }) => name === "(profile)")!;
     const dispatch = jest.fn();
     const preventDefault = jest.fn();
-    profile.listeners!({ navigation: { dispatch, getState: () => ({ key: "tabs" }) } }).tabPress({ preventDefault });
+    profile.listeners!({ navigation: { dispatch, getState: () => ({ key: "tabs", routes: [] }) } }).tabPress({ preventDefault });
     expect(preventDefault).toHaveBeenCalledTimes(1);
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
       target: "tabs",

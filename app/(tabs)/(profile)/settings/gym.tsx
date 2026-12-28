@@ -1,3 +1,5 @@
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -14,18 +16,7 @@ import { useGym } from "@/contexts/GymContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { useHelpRequest } from "@/contexts/HelpRequestContext";
 import { Gym, gymAPI } from "@/services/gymAPI";
-const colors = {
-  background: "#F4F7F3",
-  ink: "#16392E",
-  muted: "#60756A",
-  green: "#22694F",
-  soft: "#E7EEE3",
-  border: "#DCE4DB",
-  white: "#FFFFFF",
-  lime: "#D6ED99",
-  onDark: "#D2E1D8",
-  error: "#9E3434",
-};
+
 
 const benefits = [
   { icon: "dumbbell", label: "Equipment" },
@@ -34,6 +25,11 @@ const benefits = [
 ] as const;
 
 export default function GymSettings() {
+  const { dark } = useDisplay();
+
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   const router = useRouter();
   const { gym, loading, changeGym } = useGym();
   const { currentSession } = useWorkout();
@@ -96,7 +92,7 @@ export default function GymSettings() {
   );
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
-      <StatusBar style="dark" />
+      <StatusBar style={dark ? "light" : "dark"} />
       <View style={s.header}>
         <Pressable
           accessibilityRole="button"
@@ -104,7 +100,7 @@ export default function GymSettings() {
           style={s.back}
           onPress={() => router.canGoBack() ? router.back() : router.replace("/profile")}
         >
-          <MaterialCommunityIcons name="chevron-left" size={30} color={colors.green} />
+          <MaterialCommunityIcons name="chevron-left" size={30} color={themeColors.green} />
         </Pressable>
         <Text accessibilityRole="header" style={s.title}>My gym</Text>
       </View>
@@ -133,13 +129,13 @@ export default function GymSettings() {
             <View key={g.id} style={[s.card, selected && s.selectedCard]}>
               <View style={s.gymDetails}>
                 <View style={s.gymIcon}>
-                  <MaterialCommunityIcons name="home-outline" size={26} color={colors.green} />
+                  <MaterialCommunityIcons name="home-outline" size={26} color={themeColors.green} />
                 </View>
                 <View style={s.gymCopy}>
                   <Text style={s.name}>{g.name}</Text>
                   <Text style={s.text}>Connection does not verify gym membership.</Text>
                 </View>
-                {connected && <MaterialCommunityIcons name="check-circle" size={22} color={colors.green} accessibilityLabel="Connected" />}
+                {connected && <MaterialCommunityIcons name="check-circle" size={22} color={themeColors.green} accessibilityLabel="Connected" />}
               </View>
               {selected ? confirmation : connected ? (
                 <Pressable accessibilityRole="button" disabled={disabled}
@@ -172,7 +168,7 @@ export default function GymSettings() {
         <Text accessibilityRole="header" style={s.sectionTitle}>WHAT A CONNECTION ADDS</Text>
         {benefits.map(({ icon, label }) => (
           <View key={label} style={s.benefit}>
-            <MaterialCommunityIcons name={icon} size={23} color={colors.green} />
+            <MaterialCommunityIcons name={icon} size={23} color={themeColors.green} />
             <Text style={s.benefitText}>{label}</Text>
           </View>
         ))}
@@ -185,40 +181,40 @@ export default function GymSettings() {
 }
 
 
-const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.background },
+const createS = (themeColors: AppColors) => (StyleSheet.create({
+  page: { flex: 1, backgroundColor: themeColors.canvas },
   content: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 28 },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
   back: { width: 28, minHeight: 44, justifyContent: "center" },
-  title: { flexShrink: 1, color: colors.ink, fontSize: 28, fontWeight: "700" },
-  subtitle: { marginTop: 12, color: colors.muted, fontSize: 14, lineHeight: 20 },
-  mode: {
+  title: { flexShrink: 1, color: themeColors.forest, fontSize: 28, fontWeight: "700" },
+  subtitle: { marginTop: 12, color: themeColors.muted, fontSize: 14, lineHeight: 20 },
+  mode: { borderWidth: 1, borderColor: themeColors.line,
     marginTop: 24,
     minHeight: 128,
     borderRadius: 20,
     padding: 18,
-    backgroundColor: colors.ink,
+    backgroundColor: themeColors.hero,
     gap: 12,
   },
-  modeLabel: { color: colors.lime },
-  modeTitle: { fontSize: 22, fontWeight: "700", color: colors.white },
-  modeDescription: { fontSize: 12, lineHeight: 17, color: colors.onDark },
+  modeLabel: { color: themeColors.green },
+  modeTitle: { fontSize: 22, fontWeight: "700", color: themeColors.onHero },
+  modeDescription: { fontSize: 12, lineHeight: 17, color: themeColors.heroMuted },
   section: { marginTop: 28, gap: 10 },
-  sectionTitle: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.muted },
+  sectionTitle: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: themeColors.muted },
   card: {
     padding: 16,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.white,
+    borderColor: themeColors.cardOutline,
+    backgroundColor: themeColors.paper,
     gap: 12,
   },
-  selectedCard: { borderColor: colors.green },
-  disconnect: { backgroundColor: colors.soft, borderWidth: 1, borderColor: colors.border },
-  disconnectText: { color: colors.green },
-  confirmation: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 12 },
+  selectedCard: { borderColor: themeColors.cardOutline },
+  disconnect: { backgroundColor: themeColors.pale, borderWidth: 1, borderColor: themeColors.line },
+  disconnectText: { color: themeColors.onPale },
+  confirmation: { borderTopWidth: 1, borderTopColor: themeColors.line, paddingTop: 12, gap: 12 },
   actions: { flexDirection: "row", alignItems: "center", gap: 10 },
-  cancel: { minHeight: 48, paddingHorizontal: 14, justifyContent: "center", backgroundColor: colors.soft, borderRadius: 14 },
+  cancel: { minHeight: 48, paddingHorizontal: 14, justifyContent: "center", backgroundColor: themeColors.pale, borderRadius: 14 },
   confirmButton: { flex: 1 },
   gymDetails: { flexDirection: "row", alignItems: "center", gap: 14 },
   gymIcon: {
@@ -227,25 +223,25 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: colors.soft,
+    backgroundColor: themeColors.pale,
   },
   gymCopy: { flex: 1, gap: 5 },
-  name: { color: colors.ink, fontSize: 20, fontWeight: "700" },
-  text: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  name: { color: themeColors.forest, fontSize: 20, fontWeight: "700" },
+  text: { color: themeColors.muted, fontSize: 13, lineHeight: 19 },
   button: {
     minHeight: 48,
     justifyContent: "center",
     alignItems: "center",
     padding: 10,
     borderRadius: 14,
-    backgroundColor: colors.green,
+    backgroundColor: themeColors.primary,
   },
   disabled: { opacity: 0.55 },
-  buttonText: { color: colors.white, fontSize: 14, fontWeight: "700", textAlign: "center" },
+  buttonText: { color: themeColors.onPrimary, fontSize: 14, fontWeight: "700", textAlign: "center" },
   benefit: { flexDirection: "row", alignItems: "center", gap: 16, minHeight: 35 },
-  benefitText: { flexShrink: 1, fontSize: 14, fontWeight: "500", color: colors.ink },
-  note: { marginTop: 28, borderRadius: 20, backgroundColor: colors.soft, padding: 15, minHeight: 56, justifyContent: "center" },
-  noteText: { fontSize: 12, lineHeight: 17, fontWeight: "500", color: colors.green },
-  link: { color: colors.green, fontWeight: "600", paddingVertical: 12 },
-  error: { color: colors.error, marginTop: 12 },
-});
+  benefitText: { flexShrink: 1, fontSize: 14, fontWeight: "500", color: themeColors.forest },
+  note: { borderWidth: 1, borderColor: themeColors.line, marginTop: 28, borderRadius: 20, backgroundColor: themeColors.pale, padding: 15, minHeight: 56, justifyContent: "center" },
+  noteText: { fontSize: 12, lineHeight: 17, fontWeight: "500", color: themeColors.green },
+  link: { color: themeColors.green, fontWeight: "600", paddingVertical: 12 },
+  error: { color: themeColors.error, marginTop: 12 },
+}));

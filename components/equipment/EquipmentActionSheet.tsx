@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
@@ -9,6 +11,9 @@ export default function EquipmentActionSheet({ children, label, onClose }: {
   label: string;
   onClose?: () => void;
 }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const close = () => {
     onClose?.();
@@ -22,7 +27,7 @@ export default function EquipmentActionSheet({ children, label, onClose }: {
         <View style={styles.chrome}>
           <View style={styles.handle} />
           <Pressable accessibilityRole="button" accessibilityLabel={`Close ${label}`} onPress={close} style={styles.close}>
-            <MaterialCommunityIcons name="close" size={22} color="#52616B" />
+            <MaterialCommunityIcons name="close" size={22} color={themeColors.muted} />
           </Pressable>
         </View>
         {children}
@@ -30,10 +35,10 @@ export default function EquipmentActionSheet({ children, label, onClose }: {
     </KeyboardAvoidingView>
   );
 }
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", paddingTop: 36, backgroundColor: "rgba(19, 30, 43, 0.34)" },
-  sheet: { maxHeight: "65%", flexShrink: 1, backgroundColor: "#FAFBFC", borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: "hidden" },
+  sheet: { maxHeight: "65%", flexShrink: 1, backgroundColor: themeColors.canvas, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: "hidden" },
   chrome: { height: 56, flexShrink: 0, alignItems: "center" },
-  handle: { width: 39, height: 4, borderRadius: 2, backgroundColor: "#CBD5DE", marginTop: 10 },
-  close: { position: "absolute", right: 20, top: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: "#EDF1F5", alignItems: "center", justifyContent: "center" },
-});
+  handle: { width: 39, height: 4, borderRadius: 2, backgroundColor: themeColors.line, marginTop: 10 },
+  close: { position: "absolute", right: 20, top: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: themeColors.pale, alignItems: "center", justifyContent: "center" },
+}));

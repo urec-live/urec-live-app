@@ -1,3 +1,5 @@
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useAuth } from "@/contexts/AuthContext";
 import { saveGuestRoutine, useGuestData } from "@/services/guestWorkouts";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -23,9 +25,9 @@ import { SortablePlanExercise } from "@/components/matt/SortablePlanExercise";
 import PlanExercisePicker from "@/components/PlanExercisePicker";
 import { exerciseAPI, type Exercise } from "@/services/exerciseAPI";
 import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
-import { workoutColors as c } from "@/components/workout/palette";
 
-const destructive = "#B3261E";
+
+const createDestructive = (themeColors: AppColors) => (themeColors.error);
 const AUTOSAVE_DELAY_MS = 450;
 
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -59,6 +61,12 @@ function toPlanRequest(planName: string, weekPlan: WeekPlan): WorkoutPlanRequest
 }
 
 export default function PlanEditor() {
+  const { dark } = useDisplay();
+
+  const themeColors = useAppColors();
+  const destructive = useThemedStyles(createDestructive);
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const { user } = useAuth();
   const guest = useGuestData(!user);
@@ -234,9 +242,9 @@ export default function PlanEditor() {
   if (loading) {
     return (
       <View style={styles.page}>
-      {focused && <StatusBar style="dark" />}
+      {focused && <StatusBar style={dark ? "light" : "dark"} />}
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={c.green} />
+          <ActivityIndicator size="large" color={themeColors.green} />
         </View>
       </View>
     );
@@ -244,10 +252,10 @@ export default function PlanEditor() {
 
   return (
     <View style={styles.page}>
-      {focused && <StatusBar style="dark" />}
+      {focused && <StatusBar style={dark ? "light" : "dark"} />}
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
-          <MaterialCommunityIcons name="chevron-left" size={28} color={c.forest} />
+          <MaterialCommunityIcons name="chevron-left" size={28} color={themeColors.forest} />
         </Pressable>
         <View style={styles.headerCopy}>
           <Text accessibilityRole="header" style={styles.title}>Workout Plan</Text>
@@ -276,12 +284,12 @@ export default function PlanEditor() {
             value={planName}
             onChangeText={setPlanName}
             placeholder="e.g., PPL Split, Bro Split"
-            placeholderTextColor={c.muted}
+            placeholderTextColor={themeColors.muted}
           />
           {user && planId.current != null && (
             <View style={styles.visibilityRow}>
               <View style={styles.visibilityLeft}>
-                <MaterialCommunityIcons name="earth" size={20} color={c.green} />
+                <MaterialCommunityIcons name="earth" size={20} color={themeColors.green} />
                 <View>
                   <Text style={styles.visibilityLabel}>Share Plan</Text>
                   <Text style={styles.visibilityDesc}>Let others view and copy this plan</Text>
@@ -292,8 +300,8 @@ export default function PlanEditor() {
                 value={planPublic}
                 disabled={dirty || saving || sharing}
                 onValueChange={changeVisibility}
-                trackColor={{ false: c.line, true: c.green }}
-                thumbColor={c.paper}
+                trackColor={{ false: themeColors.line, true: themeColors.green }}
+                thumbColor={themeColors.paper}
               />
             </View>
           )}
@@ -315,7 +323,7 @@ export default function PlanEditor() {
                   <MaterialCommunityIcons
                     name={hasItems ? "checkbox-marked-circle" : "checkbox-blank-circle-outline"}
                     size={22}
-                    color={hasItems ? c.green : c.muted}
+                    color={hasItems ? themeColors.green : themeColors.muted}
                   />
                   <Text style={[styles.dayName, !hasItems && styles.dayNameInactive]}>
                     {dayName}
@@ -329,7 +337,7 @@ export default function PlanEditor() {
                 <MaterialCommunityIcons
                   name={isExpanded ? "chevron-up" : "chevron-down"}
                   size={22}
-                  color={c.muted}
+                  color={themeColors.muted}
                 />
               </Pressable>
 
@@ -343,7 +351,7 @@ export default function PlanEditor() {
                     value={dayConfig?.label || ""}
                     onChangeText={(text) => updateDayLabel(dow, text)}
                     placeholder="Day label (e.g., Push Day)"
-                    placeholderTextColor={c.muted}
+                    placeholderTextColor={themeColors.muted}
                   />
 
                   <View>
@@ -399,7 +407,7 @@ export default function PlanEditor() {
           {exerciseLoadFailed ? (
             <WorkoutSheetButton label="Couldn’t load exercise · Retry" onPress={() => setLoadAttempt(attempt => attempt + 1)} />
           ) : !pendingExercise ? (
-            <ActivityIndicator accessibilityLabel="Loading exercise" color={c.green} />
+            <ActivityIndicator accessibilityLabel="Loading exercise" color={themeColors.green} />
           ) : DAY_NAMES.map((name, index) => {
             const dayOfWeek = index + 1;
             const alreadyAdded = weekPlan[dayOfWeek]?.items.some(item => item.exerciseId === pendingExercise.id);
@@ -419,8 +427,10 @@ export default function PlanEditor() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: c.canvas },
+const createStyles = (themeColors: AppColors) => {
+  const destructive = createDestructive(themeColors);
+  return StyleSheet.create({
+  page: { flex: 1, backgroundColor: themeColors.canvas },
   addDays: { gap: 8, marginTop: 16 },
   loadingContainer: {
     flex: 1,
@@ -438,14 +448,14 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 20,
     paddingVertical: 10,
-    backgroundColor: c.canvas,
+    backgroundColor: themeColors.canvas,
   },
   backButton: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: c.paper,
-    borderColor: c.line,
+    backgroundColor: themeColors.paper,
+    borderColor: themeColors.line,
     borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
@@ -454,21 +464,21 @@ const styles = StyleSheet.create({
     fontSize: 27,
     fontWeight: "800",
     letterSpacing: -0.7,
-    color: c.forest,
+    color: themeColors.forest,
   },
   nameSection: {
     marginBottom: 22,
     padding: 16,
-    backgroundColor: c.paper,
+    backgroundColor: themeColors.paper,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: themeColors.line,
     borderRadius: 20,
   },
   visibilityRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: c.pale,
+    backgroundColor: themeColors.pale,
     borderRadius: 12,
     padding: 12,
     marginTop: 10,
@@ -482,38 +492,38 @@ const styles = StyleSheet.create({
   visibilityLabel: {
     fontSize: 15,
     fontWeight: "700",
-    color: c.forest,
+    color: themeColors.forest,
   },
   visibilityDesc: {
     fontSize: 12,
-    color: c.muted,
+    color: themeColors.muted,
     marginTop: 1,
   },
   label: {
     fontSize: 16,
     fontWeight: "700",
-    color: c.forest,
+    color: themeColors.forest,
     marginBottom: 8,
   },
   nameInput: {
-    backgroundColor: c.canvas,
+    backgroundColor: themeColors.canvas,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: themeColors.line,
     padding: 14,
     fontSize: 16,
     fontWeight: "600",
-    color: c.forest,
+    color: themeColors.forest,
   },
   dayCard: {
-    backgroundColor: c.paper,
+    backgroundColor: themeColors.paper,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: themeColors.line,
     marginBottom: 8,
     overflow: "hidden",
   },
-  dayCardExpanded: { borderColor: c.green },
+  dayCardExpanded: { borderColor: themeColors.green },
   dayHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -530,16 +540,16 @@ const styles = StyleSheet.create({
   dayName: {
     fontSize: 16,
     fontWeight: "700",
-    color: c.forest,
+    color: themeColors.forest,
   },
   dayNameInactive: {
-    color: c.muted,
+    color: themeColors.muted,
   },
   dayBadge: {
     fontSize: 12,
     fontWeight: "600",
-    color: c.green,
-    backgroundColor: c.pale,
+    color: themeColors.green,
+    backgroundColor: themeColors.pale,
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 12,
@@ -549,14 +559,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingBottom: 14,
     borderTopWidth: 1,
-    borderTopColor: c.line,
+    borderTopColor: themeColors.line,
   },
   dayLabelInput: {
-    backgroundColor: c.canvas,
+    backgroundColor: themeColors.canvas,
     borderRadius: 8,
     padding: 10,
     fontSize: 14,
-    color: c.forest,
+    color: themeColors.forest,
     marginTop: 10,
     marginBottom: 10,
   },
@@ -566,24 +576,24 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: c.line,
+    borderBottomColor: themeColors.line,
   },
   itemMuscle: {
     fontSize: 15,
     fontWeight: "600",
-    color: c.forest,
+    color: themeColors.forest,
     flex: 1,
   },
-  itemMetadata: { color: c.muted, fontSize: 13, marginTop: 4, textTransform: "capitalize" },
+  itemMetadata: { color: themeColors.muted, fontSize: 13, marginTop: 4, textTransform: "capitalize" },
   addLabel: {
     fontSize: 12,
     fontWeight: "600",
-    color: c.muted,
+    color: themeColors.muted,
     marginTop: 10,
     marginBottom: 6,
   },
   chip: {
-    backgroundColor: c.pale,
+    backgroundColor: themeColors.pale,
     borderRadius: 12,
     minHeight: 44,
     alignItems: "center",
@@ -593,9 +603,10 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 13,
     fontWeight: "600",
-    color: c.green,
+    color: themeColors.green,
   },
   headerCopy: { flex: 1, gap: 3 },
-  saveStatus: { color: c.muted, fontSize: 12 },
+  saveStatus: { color: themeColors.muted, fontSize: 12 },
   saveError: { color: destructive, fontSize: 13, fontWeight: "600" },
 });
+};

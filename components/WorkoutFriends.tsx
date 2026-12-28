@@ -1,6 +1,8 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { WorkoutSheet, WorkoutSheetButton } from "./workout/WorkoutSheet";
-import { workoutColors as c } from "./workout/palette";
+
 import { isAxiosError } from "axios";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
@@ -17,6 +19,9 @@ const quotes = [
 ];
 
 export default function WorkoutFriends({ username, target, compact = false }: { username: string; target: number; compact?: boolean }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const [overview, setOverview] = useState<Awaited<ReturnType<typeof workoutFriendsAPI.overview>>>();
   const [notifications, setNotifications] = useState(false);
   const [sheet, setSheet] = useState<"add" | "manage">();
@@ -88,7 +93,7 @@ export default function WorkoutFriends({ username, target, compact = false }: { 
         <Text style={styles.fieldLabel}>Friend’s username</Text>
         <View style={styles.usernameField}>
           <Text style={styles.atSign}>@</Text>
-          <TextInput style={styles.usernameInput} placeholder="Enter username" placeholderTextColor={c.muted}
+          <TextInput style={styles.usernameInput} placeholder="Enter username" placeholderTextColor={themeColors.muted}
             accessibilityLabel="Friend’s username" autoCapitalize="none" autoCorrect={false}
             maxLength={100} value={friendName} onChangeText={setFriendName} editable={!pending} />
         </View>
@@ -110,7 +115,7 @@ export default function WorkoutFriends({ username, target, compact = false }: { 
             <Text style={styles.sheetDetail}>Let friends see your weekly goal.</Text>
           </View>
           <Switch accessibilityLabel="Share my weekly progress" value={overview?.sharing ?? false}
-            trackColor={{ false: c.line, true: c.green }} disabled={pending || !overview}
+            trackColor={{ false: themeColors.line, true: themeColors.green }} disabled={pending || !overview}
             onValueChange={(share) => void act(() => workoutFriendsAPI.share(share, target))} />
         </View>
         <View style={styles.preference}>
@@ -119,7 +124,7 @@ export default function WorkoutFriends({ username, target, compact = false }: { 
             <Text style={styles.sheetDetail}>Allow reminders from your friends.</Text>
           </View>
           <Switch accessibilityLabel="Workout nudge notifications" value={notifications}
-            trackColor={{ false: c.line, true: c.green }} disabled={pending}
+            trackColor={{ false: themeColors.line, true: themeColors.green }} disabled={pending}
             onValueChange={(enable) => void act(async () => {
               if (enable && !(await enableNudgeNotifications(username))) {
                 setFeedback("Allow notifications in your device settings to receive nudges.");
@@ -227,7 +232,7 @@ export default function WorkoutFriends({ username, target, compact = false }: { 
             <Text style={styles.compactTitle}>Better together</Text>
             <Text style={styles.text}>Follow each other’s weekly goals.</Text>
           </View>
-          <MaterialCommunityIcons name="plus" size={25} color={c.green} />
+          <MaterialCommunityIcons name="plus" size={25} color={themeColors.green} />
         </Pressable>
       ) : (
         <View style={styles.card}>
@@ -251,45 +256,47 @@ export default function WorkoutFriends({ username, target, compact = false }: { 
 }
 
 function Action({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  const styles = useThemedStyles(createStyles);
+
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={styles.button}>
     <Text style={[styles.action, disabled && styles.disabled]}>{label}</Text>
   </Pressable>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   compactCard: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 88, padding: 18,
-    backgroundColor: c.paper, borderColor: c.line, borderWidth: 1, borderRadius: 22 },
+    backgroundColor: themeColors.paper, borderColor: themeColors.line, borderWidth: 1, borderRadius: 22 },
   compactCopy: { flex: 1, gap: 5 },
   manageAction: { marginTop: 12 },
   manageList: { marginTop: 20, gap: 8 },
   requestForm: { marginTop: 26, gap: 13 },
-  fieldLabel: { color: c.forest, fontSize: 14, fontWeight: "700" },
+  fieldLabel: { color: themeColors.forest, fontSize: 14, fontWeight: "700" },
   usernameField: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 52,
-    borderWidth: 1, borderColor: "#B4C7B6", backgroundColor: c.canvas, borderRadius: 13, paddingHorizontal: 14 },
-  atSign: { color: c.muted, fontSize: 17, fontWeight: "700" },
-  usernameInput: { flex: 1, color: c.forest, fontSize: 15, minHeight: 50 },
-  preferences: { marginTop: 25, paddingTop: 22, borderTopWidth: 1, borderColor: c.line, gap: 24 },
-  preferencesTitle: { color: c.forest, fontSize: 17, fontWeight: "700" },
+    borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.canvas, borderRadius: 13, paddingHorizontal: 14 },
+  atSign: { color: themeColors.muted, fontSize: 17, fontWeight: "700" },
+  usernameInput: { flex: 1, color: themeColors.forest, fontSize: 15, minHeight: 50 },
+  preferences: { marginTop: 25, paddingTop: 22, borderTopWidth: 1, borderColor: themeColors.line, gap: 24 },
+  preferencesTitle: { color: themeColors.forest, fontSize: 17, fontWeight: "700" },
   preference: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   preferenceCopy: { flex: 1, gap: 5 },
-  preferenceLabel: { color: c.forest, fontSize: 15, fontWeight: "600" },
-  sheetDetail: { color: c.muted, fontSize: 13, lineHeight: 18 },
-  sharingNote: { marginTop: 14, color: c.muted, fontSize: 13 },
-  compactTitle: { color: c.forest, fontSize: 18, fontWeight: "700" },
-  card: { backgroundColor: "#fff", borderColor: "#E1E7E3", borderWidth: 1, borderRadius: 16, padding: 16, gap: 8, marginBottom: 16 },
+  preferenceLabel: { color: themeColors.forest, fontSize: 15, fontWeight: "600" },
+  sheetDetail: { color: themeColors.muted, fontSize: 13, lineHeight: 18 },
+  sharingNote: { marginTop: 14, color: themeColors.muted, fontSize: 13 },
+  compactTitle: { color: themeColors.forest, fontSize: 18, fontWeight: "700" },
+  card: { backgroundColor: themeColors.paper, borderColor: themeColors.line, borderWidth: 1, borderRadius: 16, padding: 16, gap: 8, marginBottom: 16 },
   row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: 8 },
-  heading: { color: "#1B3029", fontSize: 17, fontWeight: "700" },
-  name: { color: "#1B3029", fontWeight: "700" },
-  text: { color: "#43584E", flexShrink: 1 },
-  action: { color: "#216C50", fontWeight: "700" },
+  heading: { color: themeColors.forest, fontSize: 17, fontWeight: "700" },
+  name: { color: themeColors.forest, fontWeight: "700" },
+  text: { color: themeColors.muted, flexShrink: 1 },
+  action: { color: themeColors.green, fontWeight: "700" },
   button: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
-  disabled: { color: "#6C7C75" },
-  friend: { borderTopColor: "#E1E7E3", borderTopWidth: 1, paddingTop: 8, gap: 8 },
+  disabled: { color: themeColors.muted },
+  friend: { borderTopColor: themeColors.line, borderTopWidth: 1, paddingTop: 8, gap: 8 },
   identity: { flexGrow: 1, flexShrink: 1, minWidth: 100 },
   progress: { gap: 6, paddingBottom: 8 },
-  progressCount: { color: "#43584E", fontSize: 12, fontWeight: "500" },
-  percentage: { color: "#216C50", fontSize: 14, fontWeight: "700" },
-  track: { height: 8, borderRadius: 4, backgroundColor: "#E8F1EB", overflow: "hidden" },
-  fill: { height: "100%", borderRadius: 4, backgroundColor: "#216C50" },
-  input: { minHeight: 44, minWidth: 150, flexGrow: 1, borderColor: "#A9BDB2", borderWidth: 1, borderRadius: 8, padding: 10, color: "#1B3029" },
-});
+  progressCount: { color: themeColors.muted, fontSize: 12, fontWeight: "500" },
+  percentage: { color: themeColors.green, fontSize: 14, fontWeight: "700" },
+  track: { height: 8, borderRadius: 4, backgroundColor: themeColors.pale, overflow: "hidden" },
+  fill: { height: "100%", borderRadius: 4, backgroundColor: themeColors.primary },
+  input: { minHeight: 44, minWidth: 150, flexGrow: 1, borderColor: themeColors.line, borderWidth: 1, borderRadius: 8, padding: 10, color: themeColors.forest },
+}));

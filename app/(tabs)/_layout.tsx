@@ -1,3 +1,4 @@
+import { useAppColors, useDisplay } from '@/contexts/DisplayContext';
 import { useAuth } from "@/contexts/AuthContext";
 // urec-live-app/app/(tabs)/_layout.tsx
 
@@ -12,7 +13,24 @@ import { useGym } from "@/contexts/GymContext";
 
 export const unstable_settings = { initialRouteName: "(workout)" };
 
+type RouteState = {
+  index?: number;
+  routes: readonly { name: string; state?: RouteState }[];
+};
+
+function isTabHome(state: RouteState, tab: string, home: string) {
+  const selectedTab = state.routes[state.index ?? 0];
+  if (selectedTab?.name !== tab) return false;
+  const page = selectedTab.state?.routes[selectedTab.state.index ?? 0];
+  if (page?.name !== home) return false;
+  const screen = page.state?.routes[page.state.index ?? 0];
+  return !screen || screen.name === "index";
+}
+
 export default function TabLayout() {
+  const themeColors = useAppColors();
+
+  const { dark } = useDisplay();
   const { user } = useAuth();
   const { gym } = useGym();
   return (
@@ -21,9 +39,9 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: "#FFFFFF",
+          backgroundColor: themeColors.paper,
           borderTopWidth: 1,
-          borderTopColor: "#E1E7E3",
+          borderTopColor: themeColors.line,
           elevation: 0,
           paddingTop: 7,
           // Web only. On a phone, even `height: undefined` here replaces the height and bottom inset
@@ -33,13 +51,15 @@ export default function TabLayout() {
         tabBarBackground: () => (
           <BlurView
             intensity={60}
-            tint="light"
+            tint={dark ? "dark" : "light"}
             style={StyleSheet.absoluteFill}
           />
         ),
-        tabBarActiveTintColor: "#216C50",
-        tabBarInactiveTintColor: "#839088",
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarActiveTintColor: themeColors.green,
+        tabBarInactiveTintColor: themeColors.muted,
+        tabBarLabelPosition: "below-icon",
+        tabBarIconStyle: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontWeight: "600", textAlign: "center", marginTop: 2 },
       }}
     >
       <Tabs.Screen
@@ -51,6 +71,17 @@ export default function TabLayout() {
       />
       <Tabs.Screen
         name="(workout)"
+        listeners={({ navigation }) => ({
+          tabPress: (event) => {
+            event.preventDefault();
+            if (isTabHome(navigation.getState(), "(workout)", "workout")) return;
+            // Return home through both Workout stacks, including library/equipment pages.
+            navigation.dispatch({
+              ...CommonActions.navigate("(workout)", { state: { routes: [{ name: "workout", state: { routes: [{ name: "index" }] } }] } }),
+              target: navigation.getState().key,
+            });
+          },
+        })}
         options={{
           title: "Workout",
           tabBarIcon: ({ color, size }) => (
@@ -61,11 +92,15 @@ export default function TabLayout() {
       <Tabs.Screen
         name="(equipment)"
         options={{
-          title: "Equipment",
-          tabBarLabelStyle: { fontSize: 10, letterSpacing: -0.2 },
+          title: "Explore",
           href: !user || gym ? undefined : null,
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="dumbbell" size={size} color={color} />
+            <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <MaterialCommunityIcons name="compass-outline" size={size} color={color} />
+              <View style={{ position: "absolute", right: -3, bottom: -1, backgroundColor: themeColors.paper, borderRadius: 7, padding: 1 }}>
+                <MaterialCommunityIcons name="dumbbell" size={12} color={color} />
+              </View>
+            </View>
           ),
         }}
       />
@@ -104,6 +139,7 @@ export default function TabLayout() {
         listeners={({ navigation }) => ({
           tabPress: (event) => {
             event.preventDefault();
+            if (isTabHome(navigation.getState(), "(profile)", "profile")) return;
             // Select Profile and reset its nested stack in the same action.
             navigation.dispatch({
               ...CommonActions.navigate("(profile)", { state: { routes: [{ name: "profile", state: { routes: [{ name: "index" }] } }] } }),

@@ -1,6 +1,8 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import React, { useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { workoutColors as c } from '@/components/workout/palette';
+
 
 interface Props {
   workoutDates: string[]; // ISO date strings e.g. "2026-04-28"
@@ -11,11 +13,26 @@ const DAY_SIZE = 11;
 const DAY_GAP = 2;
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-function colorForCount(count: number): string {
-  if (count === 0) return '#36584A';
-  if (count === 1) return '#A77D40';
-  if (count === 2) return '#D8A855';
-  return c.amber;
+function activityColors(themeColors: AppColors): string[] {
+  const channels = [1, 3, 5].map(index => parseInt(themeColors.seed.slice(index, index + 2), 16) / 255);
+  const [r, g, b] = channels;
+  const high = Math.max(...channels), low = Math.min(...channels), delta = high - low;
+  const rawHue = delta === 0 ? 0 : high === r ? (g - b) / delta : high === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+  const hue = (rawHue + 6) % 6;
+  const saturation = high === 0 ? 0 : delta / high;
+  // Increase brightness in HSV to retain the accent's hue and rich color, rather than mixing in white.
+  // Neutral custom themes stay neutral; chromatic themes grow distinctly more saturated.
+  const activeSaturation = saturation > 0.08 ? Math.max(saturation, 0.8) : saturation;
+  const activeValue = Math.max(high, 0.78);
+  const shade = (intensity: number, brightness: number) => {
+    const value = activeValue * brightness;
+    const chroma = value * activeSaturation * intensity;
+    const x = chroma * (1 - Math.abs(hue % 2 - 1));
+    const lift = value - chroma;
+    const sectors = [[chroma, x, 0], [x, chroma, 0], [0, chroma, x], [0, x, chroma], [x, 0, chroma], [chroma, 0, x]];
+    return '#' + sectors[Math.floor(hue)].map(channel => Math.round((channel + lift) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+  };
+  return ['#555B55', shade(0.4, 0.65), shade(0.72, 0.82), shade(1, 1)];
 }
 
 function getMonday(d: Date): Date {
@@ -32,6 +49,10 @@ function toDateKey(d: Date): string {
 }
 
 export default function StreakCalendar({ workoutDates }: Props) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+  const colors = useMemo(() => activityColors(themeColors), [themeColors]);
+
   const calendarScroll = useRef<ScrollView>(null);
   const dateCountMap = useMemo(() => {
     const map: Record<string, number> = {};
@@ -79,7 +100,7 @@ export default function StreakCalendar({ workoutDates }: Props) {
                     key={di}
                     style={[
                       styles.cell,
-                      { backgroundColor: colorForCount(dateCountMap[dateKey] ?? 0) },
+                      { backgroundColor: colors[Math.min(dateCountMap[dateKey] ?? 0, 3)] },
                     ]}
                   />
                 ))}
@@ -91,7 +112,7 @@ export default function StreakCalendar({ workoutDates }: Props) {
       <View style={styles.legend}>
         <Text style={styles.legendLabel}>Less</Text>
         {[0, 1, 2, 3].map(n => (
-          <View key={n} style={[styles.legendCell, { backgroundColor: colorForCount(n) }]} />
+          <View key={n} style={[styles.legendCell, { backgroundColor: colors[n] }]} />
         ))}
         <Text style={styles.legendLabel}>More</Text>
       </View>
@@ -99,16 +120,16 @@ export default function StreakCalendar({ workoutDates }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: {
     borderTopWidth: 1,
-    borderTopColor: '#466457',
+    borderTopColor: themeColors.muted,
     paddingTop: 14,
   },
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: c.paper,
+    color: themeColors.forest,
     marginBottom: 12,
   },
   grid: {
@@ -121,7 +142,7 @@ const styles = StyleSheet.create({
   },
   dayLabel: {
     fontSize: 8,
-    color: c.pale,
+    color: themeColors.muted,
     height: DAY_SIZE + DAY_GAP,
     lineHeight: DAY_SIZE,
   },
@@ -151,6 +172,6 @@ const styles = StyleSheet.create({
   },
   legendLabel: {
     fontSize: 10,
-    color: c.pale,
+    color: themeColors.muted,
   },
-});
+}));

@@ -1,3 +1,6 @@
+import { MainScreenTitle } from "@/components/MainScreenTitle";
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import GuestSignIn from "@/components/GuestSignIn";
 import { useAuth } from "@/contexts/AuthContext";
 import React, {
@@ -43,18 +46,21 @@ export default function Equipment() {
 }
 
 function EquipmentContent() {
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   const { gym, loading } = useGym(),
     router = useRouter();
   if (loading)
     return (
       <View style={s.center}>
-        <ActivityIndicator color="#216C50" />
+        <ActivityIndicator color={themeColors.green} />
       </View>
     );
   if (!gym)
     return (
       <View style={s.center}>
-        <Text style={s.heading}>Connect to your gym</Text>
+        <MainScreenTitle>Connect to your gym</MainScreenTitle>
         <Text style={s.muted}>
           Choose a gym to explore its equipment and floor map.
         </Text>
@@ -66,6 +72,10 @@ function EquipmentContent() {
   return <ConnectedEquipment key={gym.id} gymName={gym.name} />;
 }
 function ConnectedEquipment({ gymName }: { gymName: string }) {
+  const { dark } = useDisplay();
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   const router = useRouter();
   const [query, setQuery] = useState(""),
     [muscle, setMuscle] = useState(""),
@@ -250,7 +260,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
           onPress={() => setSelectedKey(null)}
           style={{ alignSelf: "flex-end", padding: 4 }}
         >
-          <MaterialCommunityIcons name="close" size={20} color="#6B7D72" />
+          <MaterialCommunityIcons name="close" size={20} color={themeColors.muted} />
         </Pressable>
         {selected.machine && (
           <Pressable
@@ -334,16 +344,16 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
       >
         <View style={s.header}>
           <View style={{ flex: 1 }}>
-            <Text style={s.gym}>{gymName}</Text>
-            <Text style={s.heading}>Explore your gym</Text>
+            <MainScreenTitle>Explore</MainScreenTitle>
           </View>
+          <Text style={s.gym} numberOfLines={1}>{gymName}</Text>
         </View>
         <View style={s.search}>
-          <MaterialCommunityIcons name="magnify" size={23} color="#687E70" />
+          <MaterialCommunityIcons name="magnify" size={23} color={themeColors.muted} />
           <TextInput
             accessibilityLabel="Search equipment, exercises, or places"
             placeholder="Search equipment, exercises, or places"
-            placeholderTextColor="#7E8C84"
+            placeholderTextColor={themeColors.muted}
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={() => setSheetOpen(true)}
@@ -411,7 +421,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
               }}
               style={[s.floorTab, showAllFloors && s.floorActive]}
             >
-              <Text style={[s.floorText, showAllFloors && { color: "white" }]}>
+              <Text style={[s.floorText, showAllFloors && { color: themeColors.onPrimary }]}>
                 All <Text style={{ opacity: 0.7 }}>{matches.length}</Text>
               </Text>
             </Pressable>
@@ -432,7 +442,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
                 <Text
                   style={[
                     s.floorText,
-                    !showAllFloors && f.id === indoorFloorId && { color: "white" },
+                    !showAllFloors && f.id === indoorFloorId && { color: themeColors.onPrimary },
                   ]}
                 >
                   {f.name}{" "}
@@ -461,7 +471,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
                 style={[s.floorTab, !showAllFloors && f.id === floor?.id && s.floorActive]}
               >
                 <Text
-                  style={[s.floorText, !showAllFloors && f.id === floor?.id && { color: "white" }]}
+                  style={[s.floorText, !showAllFloors && f.id === floor?.id && { color: themeColors.onPrimary }]}
                 >
                   {f.name}{" "}
                   <Text style={{ opacity: 0.7 }}>
@@ -489,21 +499,21 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
                 style={[s.mapToggle, on && s.floorActive]}
               >
                 {label === "3D view" ? (
-                  <Text style={[s.mapToggleText, on && { color: "white" }]}>
+                  <Text style={[s.mapToggleText, on && { color: themeColors.onPrimary }]}>
                     3D
                   </Text>
                 ) : (
                   <MaterialCommunityIcons
                     name="dumbbell"
                     size={20}
-                    color={on ? "white" : "#216C50"}
+                    color={on ? themeColors.onPrimary : themeColors.green}
                   />
                 )}
               </Pressable>
             ))}
         </View>
         <View style={s.statusRow}>
-          <Text style={s.sync}>
+          <Text style={[s.sync, dark && { color: "#FFFFFF" }]}>
             {timestamp
               ? `Map updated at ${new Date(timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
               : "Gym map"}
@@ -539,7 +549,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
       >
         {floorResource.loading ? (
           <View style={s.center}>
-            <ActivityIndicator color="#216C50" />
+            <ActivityIndicator color={themeColors.green} />
             <Text style={s.muted}>Loading machines...</Text>
           </View>
         ) : (
@@ -574,13 +584,13 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
                 onPress={() => choose(r)}
                 style={[
                   s.resultRow,
-                  r.key === selectedKey && { backgroundColor: "#EAF3ED" },
+                  r.key === selectedKey && { backgroundColor: themeColors.pale },
                 ]}
               >
                 <View
                   style={[
                     s.resultIcon,
-                    { backgroundColor: r.machine ? "#EEF4F0" : "#EDF1F6" },
+                    { backgroundColor: r.machine ? themeColors.pale : themeColors.infoFill },
                   ]}
                 >
                   <MaterialCommunityIcons
@@ -595,7 +605,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
                     }
                     size={20}
                     color={
-                      r.machine ? equipmentMapColor(r.machine.status) : "#57718B"
+                      r.machine ? equipmentMapColor(r.machine.status) : themeColors.muted
                     }
                   />
                 </View>
@@ -617,7 +627,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
                 <MaterialCommunityIcons
                   name="chevron-right"
                   size={18}
-                  color="#8A9B90"
+                  color={themeColors.muted}
                 />
               </Pressable>
             )}
@@ -627,9 +637,9 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
     </GestureHandlerRootView>
   );
 }
-const s = StyleSheet.create({
+const createS = (themeColors: AppColors) => (StyleSheet.create({
   // Clips the panels as they slide off the top and bottom.
-  page: { flex: 1, backgroundColor: "#F4F6F5", overflow: "hidden" },
+  page: { flex: 1, backgroundColor: themeColors.canvas, overflow: "hidden" },
   center: {
     flex: 1,
     alignItems: "center",
@@ -637,17 +647,17 @@ const s = StyleSheet.create({
     padding: 24,
     gap: 14,
   },
-  header: { flexDirection: "row", alignItems: "center", marginBottom: 14 },
-  gym: { fontSize: 13, fontWeight: "600", color: "#62796B", marginBottom: 3 },
-  heading: { fontSize: 26, fontWeight: "800", color: "#1D3828" },
-  link: { fontSize: 13, color: "#216C50", fontWeight: "600" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
+  gym: { fontSize: 13, fontWeight: "600", color: themeColors.muted, maxWidth: "30%", textAlign: "right" },
+  heading: { fontSize: 26, fontWeight: "800", color: themeColors.forest },
+  link: { fontSize: 13, color: themeColors.green, fontWeight: "600" },
   search: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
-    borderColor: "#CEDCD2",
-    backgroundColor: "white",
+    borderColor: themeColors.line,
+    backgroundColor: themeColors.paper,
     borderRadius: 12,
     paddingLeft: 14,
     paddingRight: 4,
@@ -656,7 +666,7 @@ const s = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 15,
-    color: "#203C2B",
+    color: themeColors.forest,
     paddingVertical: 12,
     minWidth: 0,
   },
@@ -673,11 +683,10 @@ const s = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 15,
     borderRadius: 9,
-    backgroundColor: "#EBF0EC",
+    backgroundColor: themeColors.pale,
   },
-  floorActive: { backgroundColor: "#216C50" },
-  floorText: { fontSize: 13, fontWeight: "600", color: "#516A5B" },
-  // Outlined, so they don't read as floor buttons.
+  floorActive: { backgroundColor: themeColors.primary },
+  floorText: { fontSize: 13, fontWeight: "600", color: themeColors.muted },
   mapToggle: {
     minHeight: 42,
     minWidth: 44,
@@ -685,11 +694,9 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 9,
-    borderWidth: 1,
-    borderColor: "#216C50",
-    backgroundColor: "white",
+    backgroundColor: themeColors.paper,
   },
-  mapToggleText: { fontSize: 13, fontWeight: "700", color: "#216C50" },
+  mapToggleText: { fontSize: 13, fontWeight: "700", color: themeColors.green },
   statusRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -697,15 +704,15 @@ const s = StyleSheet.create({
     paddingBottom: 6,
   },
   sync: { fontSize: 12 },
-  illustrative: { fontSize: 11, color: "#77877C", paddingBottom: 4 },
-  muted: { fontSize: 12, color: "#708175", marginTop: 3 },
+  illustrative: { fontSize: 11, color: themeColors.muted, paddingBottom: 4 },
+  muted: { fontSize: 12, color: themeColors.muted, marginTop: 3 },
   resultRow: {
     flexDirection: "row",
     alignItems: "center",
     padding: 12,
     gap: 10,
     borderBottomWidth: 1,
-    borderColor: "#F0F3F1",
+    borderColor: themeColors.canvas,
     minHeight: 78,
   },
   resultIcon: {
@@ -715,24 +722,24 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  resultName: { fontSize: 14, fontWeight: "600", color: "#263D2E" },
-  resultMeta: { fontSize: 11, color: "#7A897F", marginTop: 4 },
+  resultName: { fontSize: 14, fontWeight: "600", color: themeColors.forest },
+  resultMeta: { fontSize: 11, color: themeColors.muted, marginTop: 4 },
   detail: {
     flexDirection: "row",
     gap: 12,
     padding: 14,
-    backgroundColor: "white",
+    backgroundColor: themeColors.paper,
     borderWidth: 1,
-    borderColor: "#CEDCD2",
+    borderColor: themeColors.line,
     borderRadius: 12,
   },
-  detailTitle: { fontSize: 16, fontWeight: "700", color: "#23432E" },
+  detailTitle: { fontSize: 16, fontWeight: "700", color: themeColors.forest },
   primary: {
     paddingHorizontal: 14,
     paddingVertical: 11,
-    backgroundColor: "#216C50",
+    backgroundColor: themeColors.primary,
     borderRadius: 8,
   },
-  primaryText: { fontSize: 12, color: "white", fontWeight: "700" },
-  notice: { fontSize: 12, color: "#925A22", paddingBottom: 8 },
-});
+  primaryText: { fontSize: 12, color: themeColors.onPrimary, fontWeight: "700" },
+  notice: { fontSize: 12, color: themeColors.warning, paddingBottom: 8 },
+}));

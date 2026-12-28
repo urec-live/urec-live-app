@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -16,6 +18,9 @@ import { cacheKeys } from "@/services/cachedResources";
 import { messagingAPI, ConversationSummary } from "@/services/messagingAPI";
 
 export default function DMInboxScreen() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const { user } = useAuth();
 
@@ -38,7 +43,7 @@ export default function DMInboxScreen() {
       onPress={() => router.push(`/chat/dm/${item.partnerUsername}` as any)}
     >
       <View style={styles.avatar}>
-        <MaterialCommunityIcons name="account-circle" size={44} color="#4CAF50" />
+        <MaterialCommunityIcons name="account-circle" size={44} color={themeColors.green} />
         {item.unread && <View style={styles.unreadDot} />}
       </View>
       <View style={styles.rowContent}>
@@ -48,7 +53,7 @@ export default function DMInboxScreen() {
             <MaterialCommunityIcons
               name={item.lastKind === "GIF" ? "file-gif-box" : item.lastKind === "IMAGE" ? "camera" : "sticker-emoji"}
               size={15}
-              color="#999"
+              color={themeColors.muted}
               testID={`preview-icon-${item.lastKind}`}
             />
           )}
@@ -59,10 +64,10 @@ export default function DMInboxScreen() {
   );
 
   return (
-    <LinearGradient colors={["#ffffff", "#f5f5f5", "#ffffff"]} style={{ flex: 1 }}>
+    <LinearGradient colors={[themeColors.paper, themeColors.canvas, themeColors.paper]} style={{ flex: 1 }}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color="#1a1a1a" />
+          <MaterialCommunityIcons name="arrow-left" size={24} color={themeColors.forest} />
         </Pressable>
         <Text style={styles.headerTitle}>Messages</Text>
         <View style={{ width: 40 }} />
@@ -70,11 +75,11 @@ export default function DMInboxScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#4CAF50" />
+          <ActivityIndicator size="large" color={themeColors.green} />
         </View>
       ) : conversations.length === 0 ? (
         <View style={styles.center}>
-          <MaterialCommunityIcons name="chat-outline" size={48} color="#ccc" />
+          <MaterialCommunityIcons name="chat-outline" size={48} color={themeColors.line} />
           <Text style={styles.emptyTitle}>No messages yet</Text>
           <Text style={styles.emptySub}>{'Tap "Message" on someone\'s profile to start a conversation.'}</Text>
         </View>
@@ -90,7 +95,7 @@ export default function DMInboxScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -99,7 +104,7 @@ const styles = StyleSheet.create({
     paddingTop: 30,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
+    borderBottomColor: themeColors.canvas,
   },
   backBtn: {
     width: 40,
@@ -110,7 +115,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1a1a1a",
+    color: themeColors.forest,
   },
   center: {
     flex: 1,
@@ -122,11 +127,11 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#666",
+    color: themeColors.muted,
   },
   emptySub: {
     fontSize: 14,
-    color: "#aaa",
+    color: themeColors.muted,
     textAlign: "center",
   },
   listContent: {
@@ -139,8 +144,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#f5f5f5",
-    backgroundColor: "#fff",
+    borderBottomColor: themeColors.canvas,
+    backgroundColor: themeColors.paper,
   },
   avatar: {
     position: "relative",
@@ -152,9 +157,9 @@ const styles = StyleSheet.create({
     width: 11,
     height: 11,
     borderRadius: 6,
-    backgroundColor: "#4CAF50",
+    backgroundColor: themeColors.primary,
     borderWidth: 2,
-    borderColor: "#fff",
+    borderColor: themeColors.paper,
   },
   rowContent: {
     flex: 1,
@@ -163,7 +168,7 @@ const styles = StyleSheet.create({
   partnerName: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#1a1a1a",
+    color: themeColors.forest,
   },
   previewRow: {
     flexDirection: "row",
@@ -173,6 +178,6 @@ const styles = StyleSheet.create({
   preview: {
     flexShrink: 1,
     fontSize: 13,
-    color: "#888",
+    color: themeColors.muted,
   },
-});
+}));

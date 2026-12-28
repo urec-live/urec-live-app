@@ -1,3 +1,6 @@
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
+import { useMachineExercisePathname } from "@/components/navigation/exercise-navigation-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -6,7 +9,7 @@ import { ActivityIndicator, Alert, ScrollView, StatusBar, StyleSheet, Text, Touc
 import { useAuth } from "@/contexts/AuthContext";
 import CallStaffCard from "@/components/CallStaffCard";
 import MapModal from "@/components/MapModal";
-import { workoutColors } from "@/components/workout/palette";
+
 import MachineIssueBanner from "@/components/MachineIssueBanner";
 import { isOutOfOrder, OUT_OF_ORDER_COLOR, OUT_OF_ORDER_ICON } from "@/constants/machineStatus";
 import { useCachedResource } from "@/hooks/useCachedResource";
@@ -37,7 +40,12 @@ function ProtectedLiveMachineDetails({ machineId }: { machineId: number }) {
 }
 
 function PreviewMachineDetails({ id }: { id: string }) {
+
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
+  const exercisePathname = useMachineExercisePathname();
   const machine = getPreviewEquipment(id);
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
@@ -49,7 +57,7 @@ function PreviewMachineDetails({ id }: { id: string }) {
           onPress={() => router.canGoBack() ? router.back() : router.replace("/workout/library")}
           style={styles.backButton}
         >
-          <MaterialCommunityIcons name="chevron-left" size={26} color="#216C50" />
+          <MaterialCommunityIcons name="chevron-left" size={26} color={themeColors.green} />
         </TouchableOpacity>
         <Text accessibilityRole="header" style={styles.title}>{machine?.name ?? "Equipment not found"}</Text>
       </View>
@@ -59,7 +67,7 @@ function PreviewMachineDetails({ id }: { id: string }) {
           <LinkedExercisesHeading count={machine.exercises.length} />
           <ExerciseDemos
             exercises={machine.exercises.map(exercise => ({ id: exercise.id, name: exercise.name, gifUrl: null }))}
-            openExercise={id => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id } })}
+            openExercise={id => router.push({ pathname: exercisePathname, params: { id } })}
           />
         </View>
       </>}
@@ -68,7 +76,12 @@ function PreviewMachineDetails({ id }: { id: string }) {
 }
 
 function LiveMachineDetails({ machineId }: { machineId: number }) {
+  const { dark } = useDisplay();
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
+  const exercisePathname = useMachineExercisePathname();
   const [updating, setUpdating] = useState(false);
   const [issue, setIssue] = useState<MachineIssueStatus | null>(null);
 
@@ -90,9 +103,9 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
   const loading = machineLoading || (machine?.exerciseNames === undefined && exercisesLoading);
 
   useFocusEffect(useCallback(() => {
-    const entry = StatusBar.pushStackEntry({ barStyle: "dark-content" });
+    const entry = StatusBar.pushStackEntry({ barStyle: dark ? "light-content" : "dark-content" });
     return () => StatusBar.popStackEntry(entry);
-  }, []));
+  }, [dark]));
 
   // Refetch on focus so the banner shows up right after the member files a report
   useFocusEffect(
@@ -140,7 +153,7 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
   if (loading) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color="#216C50" />
+        <ActivityIndicator size="large" color={themeColors.green} />
         <Text style={styles.loadingText}>Loading machine details...</Text>
       </View>
     );
@@ -171,7 +184,7 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
           onPress={() => router.back()}
           style={styles.backButton}
         >
-          <MaterialCommunityIcons name="chevron-left" size={26} color="#216C50" />
+          <MaterialCommunityIcons name="chevron-left" size={26} color={themeColors.green} />
         </TouchableOpacity>
         <Text accessibilityRole="header" style={styles.title}>{machine.name}</Text>
         <LocateMachine machine={machine} />
@@ -204,11 +217,11 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
           <ExerciseDemos
             key={machine.id}
             exercises={exercises}
-            openExercise={(id) => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id } })}
+            openExercise={(id) => router.push({ pathname: exercisePathname, params: { id } })}
           />
         )}
         {exercisesLoading && !exercises.length && (
-          <ActivityIndicator accessibilityLabel="Loading exercises" color="#216C50" />
+          <ActivityIndicator accessibilityLabel="Loading exercises" color={themeColors.green} />
         )}
         {!!exercisesError && (
           <TouchableOpacity accessibilityRole="button" onPress={() => void refreshExercises()}>
@@ -232,7 +245,7 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
           disabled={updating}
         >
           {updating ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={themeColors.onPrimary} />
           ) : (
             <Text style={styles.buttonText}>End session</Text>
           )}
@@ -251,7 +264,7 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
             router.push({ pathname: "/report-issue", params: { id: String(machine.id) } })
           }
         >
-          <MaterialCommunityIcons name="alert-circle-outline" size={17} color="#216C50" />
+          <MaterialCommunityIcons name="alert-circle-outline" size={17} color={themeColors.green} />
           <Text style={styles.reportButtonText}>Report a problem</Text>
         </TouchableOpacity>
       </View>
@@ -260,6 +273,10 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
 }
 
 function LocateMachine({ machine }: { machine: MachineDto }) {
+
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const [open, setOpen] = useState(false);
   const floors = useCachedResource(open ? cacheKeys.floorPlans : null, fetchFloorPlans, {
     live: true,
@@ -273,19 +290,23 @@ function LocateMachine({ machine }: { machine: MachineDto }) {
       onPress={() => setOpen(true)}
       style={styles.locateButton}
     >
-      <MaterialCommunityIcons name="map-marker-outline" size={22} color={workoutColors.green} />
+      <MaterialCommunityIcons name="map-marker-outline" size={22} color={themeColors.green} />
     </TouchableOpacity>
     {open && <MapModal visible onClose={() => setOpen(false)} floors={floors.data ?? []} allMachines={[machine]} targetEquipment={machine} />}
   </>;
 }
 
 function LinkedExercisesHeading({ count }: { count: number }) {
+
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.exercisesHeading}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>Linked exercises</Text>
       {count > 1 && (
         <View style={styles.swipeHint}>
-          <MaterialCommunityIcons name="gesture-swipe-horizontal" size={16} color="#526A5C" />
+          <MaterialCommunityIcons name="gesture-swipe-horizontal" size={16} color={themeColors.muted} />
           <Text style={styles.swipeHintText}>Swipe to explore</Text>
         </View>
       )}
@@ -297,6 +318,8 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
   exercises: ({ id: Id; name: string; gifUrl: string | null })[];
   openExercise: (id: Id) => void;
 }) {
+  const styles = useThemedStyles(createStyles);
+
   const { width: windowWidth } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const pageWidth = measuredWidth || Math.max(1, windowWidth - 36);
@@ -331,6 +354,10 @@ function ExerciseDemo({ exercise, position, onPress }: {
   position?: string;
   onPress: () => void;
 }) {
+
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const mediaUrl = exerciseMediaUrl(exercise.gifUrl);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
@@ -346,7 +373,7 @@ function ExerciseDemo({ exercise, position, onPress }: {
       <View style={styles.demoHeadingRow}>
       <View style={styles.demoHeader}>
         <Text style={styles.exerciseName}>{exercise.name}</Text>
-        <MaterialCommunityIcons name="chevron-right" size={18} color="#D3EF9E" />
+        <MaterialCommunityIcons name="chevron-right" size={18} color={themeColors.green} />
       </View>
       {position && (
         <View pointerEvents="none" style={styles.demoPosition} accessible accessibilityLabel={`Demo ${position.replace(" / ", " of ")}`}>
@@ -381,15 +408,15 @@ function ExerciseDemo({ exercise, position, onPress }: {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFCFA",
+    backgroundColor: themeColors.paper,
     padding: 18,
   },
   scroll: {
     flex: 1,
-    backgroundColor: "#FAFCFA",
+    backgroundColor: themeColors.paper,
   },
   scrollContent: {
     paddingHorizontal: 18,
@@ -406,7 +433,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: workoutColors.lime,
+    backgroundColor: themeColors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -417,12 +444,12 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    color: "#1D3828",
+    color: themeColors.forest,
     fontSize: 26,
     fontWeight: "800",
   },
   button: {
-    backgroundColor: "#216C50",
+    backgroundColor: themeColors.primary,
     minHeight: 48,
     borderRadius: 12,
     alignItems: "center",
@@ -431,7 +458,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   buttonText: {
-    color: "#fff",
+    color: themeColors.onPrimary,
     fontWeight: "700",
     fontSize: 15,
   },
@@ -440,12 +467,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   loadingText: {
-    color: "#216C50",
+    color: themeColors.green,
     fontSize: 16,
     marginTop: 10,
   },
   errorText: {
-    color: "#FF3B30",
+    color: themeColors.error,
     fontSize: 18,
     marginBottom: 20,
   },
@@ -453,19 +480,19 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   exerciseSection: { gap: 14 },
-  muscleSection: { gap: 10, paddingBottom: 18, marginBottom: 2, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#DCE6DF" },
-  muscleLabel: { color: "#526A5C", fontSize: 13, fontWeight: "600" },
+  muscleSection: { gap: 10, paddingBottom: 18, marginBottom: 2, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: themeColors.line },
+  muscleLabel: { color: themeColors.muted, fontSize: 13, fontWeight: "600" },
   muscleTags: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
-  muscleTag: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: "#EAF1E9" },
-  muscleTagText: { color: "#28523D", fontSize: 13, fontWeight: "600" },
+  muscleTag: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: themeColors.pale },
+  muscleTagText: { color: themeColors.green, fontSize: 13, fontWeight: "600" },
   exercisesHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
   swipeHint: { flexDirection: "row", alignItems: "center", gap: 5 },
-  swipeHintText: { fontSize: 12, color: "#526A5C" },
-  sectionTitle: { fontSize: 20, fontWeight: "800", color: "#1D3828" },
-  muscleGroups: { fontSize: 14, color: "#526A5C" },
-  demoCarousel: { backgroundColor: "#073D32", borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
+  swipeHintText: { fontSize: 12, color: themeColors.muted },
+  sectionTitle: { fontSize: 20, fontWeight: "800", color: themeColors.forest },
+  muscleGroups: { fontSize: 14, color: themeColors.muted },
+  demoCarousel: { borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.hero, borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
   demoHeadingRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  demoPosition: { height: 32, borderRadius: 16, paddingHorizontal: 9, backgroundColor: "#D3EF9E", alignItems: "center", justifyContent: "center" },
+  demoPosition: { height: 32, borderRadius: 16, paddingHorizontal: 9, backgroundColor: themeColors.primary, alignItems: "center", justifyContent: "center" },
   demoCard: {
     padding: 16,
     gap: 12,
@@ -476,32 +503,32 @@ const styles = StyleSheet.create({
     aspectRatio: 16 / 9,
     borderRadius: 12,
     overflow: "hidden",
-    backgroundColor: "#24493C",
+    backgroundColor: themeColors.hero,
     alignItems: "center",
     justifyContent: "center",
   },
   placeholder: { alignItems: "center", gap: 6 },
-  gifLabel: { fontSize: 26, fontWeight: "800", letterSpacing: 2, color: "#D3EF9E" },
-  demoNote: { fontSize: 12, color: "#C4D9D1" },
+  gifLabel: { fontSize: 26, fontWeight: "800", letterSpacing: 2, color: themeColors.green },
+  demoNote: { fontSize: 12, color: themeColors.heroMuted },
   position: {
-    color: "#073D32",
+    color: themeColors.onPrimary,
     fontSize: 12,
     fontWeight: "700",
   },
-  exerciseName: { flexShrink: 1, color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
-  retryText: { color: "#216C50", fontSize: 14, fontWeight: "600", paddingVertical: 8 },
+  exerciseName: { flexShrink: 1, color: themeColors.onHero, fontSize: 16, fontWeight: "700" },
+  retryText: { color: themeColors.green, fontSize: 14, fontWeight: "600", paddingVertical: 8 },
   outOfOrderNotice: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#eeeeee",
+    backgroundColor: themeColors.line,
     borderRadius: 10,
     paddingVertical: 12,
     paddingHorizontal: 14,
   },
   outOfOrderText: {
     flex: 1,
-    color: "#424242",
+    color: themeColors.forest,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -519,13 +546,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: "#E7EFE4",
+    backgroundColor: themeColors.pale,
     maxWidth: "100%",
   },
   reportButtonText: {
     flexShrink: 1,
-    color: "#216C50",
+    color: themeColors.green,
     fontWeight: "600",
     fontSize: 13,
   },
-});
+}));
