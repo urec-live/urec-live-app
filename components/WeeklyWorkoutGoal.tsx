@@ -1,5 +1,5 @@
 import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
-import type { AppColors } from '@/constants/displayTheme';
+import { mixColor, type AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { type ReactNode, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -163,8 +163,8 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   workoutNumber: { color: themeColors.forest, fontSize: 34, fontWeight: "800" },
   week: { flexDirection: "row", gap: 8 },
   day: { flex: 1, gap: 5, alignItems: "center" },
-  dayBar: { backgroundColor: themeColors.pale, borderRadius: 5, height: 7, width: "100%" },
-  dayComplete: { backgroundColor: themeColors.primary },
+  dayBar: { backgroundColor: mixColor(themeColors.line, themeColors.muted, 0.35), borderRadius: 5, height: 7, width: "100%" },
+  dayComplete: { backgroundColor: themeColors.green },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
   title: { color: themeColors.forest, fontSize: 17, fontWeight: "700" },
   action: { color: themeColors.green, fontWeight: "700" },
