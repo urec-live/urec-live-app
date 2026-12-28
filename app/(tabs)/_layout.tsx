@@ -10,6 +10,7 @@ import { Platform, StyleSheet, View } from "react-native";
 
 import { MattAvatar } from "@/components/matt/MattAvatar";
 import { useGym } from "@/contexts/GymContext";
+import { mixColor } from "@/constants/displayTheme";
 
 export const unstable_settings = { initialRouteName: "(workout)" };
 
@@ -33,6 +34,10 @@ export default function TabLayout() {
   const { dark } = useDisplay();
   const { user } = useAuth();
   const { gym } = useGym();
+  const iconBackground = (focused: boolean) => ({
+    width: 40, height: 30, borderRadius: 10, alignItems: "center" as const, justifyContent: "center" as const,
+    backgroundColor: focused && !dark ? mixColor(themeColors.paper, themeColors.green, 0.12) : "transparent",
+  });
   return (
     <Tabs
       initialRouteName="(workout)"
@@ -84,8 +89,10 @@ export default function TabLayout() {
         })}
         options={{
           title: "Workout",
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={iconBackground(focused)}>
             <MaterialCommunityIcons name="dumbbell" size={size} color={color} />
+            </View>
           ),
         }}
       />
@@ -94,12 +101,14 @@ export default function TabLayout() {
         options={{
           title: "Explore",
           href: !user || gym ? undefined : null,
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={iconBackground(focused)}>
             <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <MaterialCommunityIcons name="compass-outline" size={size} color={color} />
               <View style={{ position: "absolute", right: -3, bottom: -1, backgroundColor: themeColors.paper, borderRadius: 7, padding: 1 }}>
                 <MaterialCommunityIcons name="dumbbell" size={12} color={color} />
               </View>
+            </View>
             </View>
           ),
         }}
@@ -108,8 +117,10 @@ export default function TabLayout() {
         name="(history)"
         options={{
           title: "History",
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={iconBackground(focused)}>
             <MaterialCommunityIcons name="history" size={size} color={color} />
+            </View>
           ),
         }}
       />
@@ -117,8 +128,10 @@ export default function TabLayout() {
         name="(league)"
         options={{
           title: "League",
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={iconBackground(focused)}>
             <MaterialCommunityIcons name="trophy" size={size} color={color} />
+            </View>
           ),
         }}
       />
@@ -128,8 +141,10 @@ export default function TabLayout() {
           title: "AI",
           tabBarHideOnKeyboard: false,
           tabBarIcon: ({ focused, size }) => (
+            <View style={iconBackground(focused)}>
             <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: focused ? 1 : 0.65 }}>
               <MattAvatar size={size + 4} />
+            </View>
             </View>
           ),
         }}
@@ -150,12 +165,14 @@ export default function TabLayout() {
         options={() => ({
           title: "Profile",
           popToTopOnBlur: true,
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={iconBackground(focused)}>
             <MaterialCommunityIcons
               name="account-circle"
               size={size}
               color={color}
             />
+            </View>
           ),
         })}
       />
