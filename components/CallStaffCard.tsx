@@ -2,12 +2,10 @@ import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
 import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { HELP_STATUS_DISPLAY } from "@/constants/helpRequests";
 import { useHelpRequest } from "@/contexts/HelpRequestContext";
-import { toHelpRequestError } from "@/utils/helpRequestErrors";
 
 interface Props {
   equipmentId: number;
@@ -20,25 +18,12 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
   const styles = useThemedStyles(createStyles);
 
   const router = useRouter();
-  const { activeRequest, callStaff } = useHelpRequest();
-  const [calling, setCalling] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { activeRequest } = useHelpRequest();
 
   const openRequest = () => router.push("/help-request");
 
   const handleCall = async () => {
-    setCalling(true);
-    setError(null);
-    try {
-      await callStaff({ equipmentId, exerciseName });
-      openRequest();
-    } catch (e) {
-      const { message, alreadyOpen } = toHelpRequestError(e, "call");
-      if (alreadyOpen) openRequest();
-      else setError(message);
-    } finally {
-      setCalling(false);
-    }
+    router.push({ pathname: "/help-request", params: { equipmentId: String(equipmentId), exerciseName } });
   };
 
   if (activeRequest) {
@@ -62,25 +47,13 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Call staff"
-        accessibilityState={{ disabled: calling, busy: calling }}
-        disabled={calling}
-        style={[styles.button, calling && styles.disabled]}
+        style={styles.button}
         onPress={handleCall}
       >
-        {calling ? (
-          <ActivityIndicator color={themeColors.info} />
-        ) : (
-          <>
-            <MaterialCommunityIcons name="face-agent" size={17} color={themeColors.info} />
-            <Text style={styles.buttonText}>Call staff</Text>
-          </>
-        )}
+        <MaterialCommunityIcons name="face-agent" size={17} color={themeColors.info} />
+        <Text style={styles.buttonText}>Call staff</Text>
       </Pressable>
-      {error && (
-        <Text style={styles.error} accessibilityRole="alert">
-          {error}
-        </Text>
-      )}
+
     </View>
   );
 }

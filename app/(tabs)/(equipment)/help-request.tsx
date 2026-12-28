@@ -2,7 +2,7 @@ import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
 import type { AppColors } from '@/constants/displayTheme';
 import EquipmentActionSheet from "@/components/equipment/EquipmentActionSheet";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -49,13 +49,15 @@ function HelpRequestContent() {
   const styles = useThemedStyles(createStyles);
 
   const router = useRouter();
-  const { activeRequest, lastClosed, confirmReceived, cancel, dismissClosed } = useHelpRequest();
+  const params = useLocalSearchParams<{ equipmentId?: string; equipmentCode?: string; exerciseName?: string }>();
+  const [created, setCreated] = useState<HelpRequest | null>(null);
+  const { activeRequest, lastClosed, callStaff, confirmReceived, cancel, dismissClosed } = useHelpRequest();
   // A request this member just closed here, so the screen can say thanks before they leave
   const [finished, setFinished] = useState<HelpRequest | null>(null);
-  const [busy, setBusy] = useState<"received" | "cancel" | null>(null);
+  const [busy, setBusy] = useState<"received" | "cancel" | "call" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const request = activeRequest ?? finished ?? lastClosed;
+  const request = activeRequest ?? finished ?? created ?? lastClosed;
 
   const goBack = () => {
     if (lastClosed) dismissClosed();
@@ -93,6 +95,38 @@ function HelpRequestContent() {
       setBusy(null);
     }
   };
+
+  if (!activeRequest && !created && !finished && (params.equipmentId || params.equipmentCode)) {
+    const sendRequest = async () => {
+      if (busy) return;
+      setBusy("call");
+      setError(null);
+      try {
+        const sent = await callStaff({
+          ...(params.equipmentId ? { equipmentId: Number(params.equipmentId) } : { equipmentCode: params.equipmentCode }),
+          exerciseName: params.exerciseName,
+        });
+        setCreated(sent);
+      } catch (e) {
+        setError(toHelpRequestError(e, "call").message);
+      } finally { setBusy(null); }
+    };
+    return (
+      <View style={styles.container}>
+        <Text accessibilityRole="header" style={styles.title}>Call staff?</Text>
+        <Text style={styles.subtitle}>Send a request for a staff member to help you at this machine?</Text>
+        {error && <Text style={styles.errorText} accessibilityRole="alert">{error}</Text>}
+        <View style={styles.actions}>
+          <Pressable accessibilityRole="button" disabled={busy !== null} style={[styles.primaryButton, busy !== null && styles.disabled]} onPress={sendRequest}>
+            {busy === "call" ? <ActivityIndicator color={themeColors.onInfo} /> : <Text style={styles.primaryButtonText}>Call staff</Text>}
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={busy !== null} style={styles.secondaryButton} onPress={goBack}>
+            <Text style={styles.secondaryButtonText}>Cancel</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   if (!request) {
     return (
@@ -240,5 +274,5 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
 
 export default function HelpRequestScreen() {
   const { dismissClosed } = useHelpRequest();
-  return <EquipmentActionSheet label="help request" onClose={dismissClosed}><HelpRequestContent /></EquipmentActionSheet>;
+  return <EquipmentActionSheet label="help request" draggable onClose={dismissClosed}><HelpRequestContent /></EquipmentActionSheet>;
 }

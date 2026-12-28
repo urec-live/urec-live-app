@@ -7,11 +7,10 @@ import { useWorkout } from "@/contexts/WorkoutContext";
 import { machineAPI } from "@/services/machineAPI";
 import { patchCachedMachine } from "@/services/resourceCache";
 import { confirmAsync } from "@/utils/confirm";
-import { toHelpRequestError } from "@/utils/helpRequestErrors";
 import { emptySessionPrompt, sessionWillBeSaved } from "@/utils/workoutSession";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -34,8 +33,7 @@ export default function ActiveExerciseTracker() {
     useWorkout();
   const router = useRouter();
   const pathname = usePathname();
-  const { activeRequest, callStaff } = useHelpRequest();
-  const [callingStaff, setCallingStaff] = useState(false);
+  const { activeRequest } = useHelpRequest();
   const [helpError, setHelpError] = useState<string | null>(null);
 
   // --- Restored State ---
@@ -141,19 +139,7 @@ export default function ActiveExerciseTracker() {
       router.push("/help-request");
       return;
     }
-    setCallingStaff(true);
-    setHelpError(null);
-    try {
-      // machineId holds the QR code; the server ignores an exercise name that is really the code
-      await callStaff({ equipmentCode: currentSession.machineCode || "", exerciseName: currentSession.exerciseName });
-      router.push("/help-request");
-    } catch (e) {
-      const { message, alreadyOpen } = toHelpRequestError(e, "call");
-      if (alreadyOpen) router.push("/help-request");
-      else setHelpError(message);
-    } finally {
-      setCallingStaff(false);
-    }
+    router.push({ pathname: "/help-request", params: { equipmentCode: currentSession.machineCode, exerciseName: currentSession.exerciseName } });
   };
 
   return (
@@ -166,7 +152,6 @@ export default function ActiveExerciseTracker() {
         <TouchableOpacity
           style={styles.helpPill}
           onPress={handleHelp}
-          disabled={callingStaff}
           accessibilityRole="button"
           accessibilityLabel={activeRequest ? "View your help request" : "Call staff for help"}
         >
