@@ -326,8 +326,9 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
 
 
   return (
-    <View style={styles.demoCarousel} onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}>
+    <View style={styles.demoCarousel}>
       <ScrollView
+        onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
