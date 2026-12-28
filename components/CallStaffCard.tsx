@@ -99,6 +99,8 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 12,
     backgroundColor: themeColors.infoFill,
+    borderWidth: 1,
+    borderColor: `${themeColors.info}40`,
   },
   buttonText: { flexShrink: 1, color: themeColors.info, fontWeight: "600", fontSize: 13 },
   disabled: { opacity: 0.5 },

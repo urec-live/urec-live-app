@@ -548,6 +548,8 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     borderRadius: 12,
     backgroundColor: themeColors.pale,
     maxWidth: "100%",
+    borderWidth: 1,
+    borderColor: `${themeColors.green}40`,
   },
   reportButtonText: {
     flexShrink: 1,
