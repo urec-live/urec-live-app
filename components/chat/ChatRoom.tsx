@@ -256,7 +256,7 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
   return (
     <View ref={rootRef} style={styles.root} onLayout={measureWindowTop}>
       {community && <StatusBar style={dark ? "light" : "dark"} />}
-      <LinearGradient colors={community ? [themeColors.canvas, themeColors.canvas] : [themeColors.paper, themeColors.canvas, themeColors.paper]} style={styles.root}>
+      <LinearGradient colors={community ? ["transparent", "transparent"] : [themeColors.paper, themeColors.canvas, themeColors.paper]} style={styles.root}>
         <View style={[styles.header, community && styles.communityHeader]}>
           <Pressable onPress={() => router.back()} style={[styles.backBtn, community && styles.communityBack]} accessibilityRole="button" accessibilityLabel="Back">
             <MaterialCommunityIcons name={community ? "chevron-left" : "arrow-left"} size={community ? 26 : 24} color={community ? themeColors.green : themeColors.forest} />
