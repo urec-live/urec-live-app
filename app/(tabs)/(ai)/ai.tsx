@@ -7,13 +7,14 @@ import { guestAiAPI, guestAiError, type GuestAiUsage } from "@/services/guestAiA
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useIsFocused } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Linking,
   FlatList,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -29,6 +30,12 @@ import { useGym } from "@/contexts/GymContext";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { confirmAssistantSharing } from "@/services/aiConsent";
 import { ChatMessage, ChatSource, chatAPI } from "@/services/chatAPI";
+import AssistantMessage from "@/components/assistant/AssistantMessage";
+import { useCachedResource } from "@/hooks/useCachedResource";
+import { cacheKeys, fetchPlanCatalog, STALE_MS } from "@/services/cachedResources";
+import { useGuestCatalog } from "@/services/guestWorkouts";
+import { machineAPI } from "@/services/machineAPI";
+import type { AssistantEntity } from "@/utils/assistantEntities";
 
 interface DisplayMessage {
   id: string;
@@ -85,6 +92,23 @@ function ChatScreen({ gymName }: { gymName?: string }) {
   }, []);
   const { user } = useAuth();
   const { currentSession } = useWorkout();
+  const { gym } = useGym();
+  const memberCatalog = useCachedResource(user ? cacheKeys.planCatalog(user.username) : null,
+    fetchPlanCatalog, { staleTime: STALE_MS.catalog });
+  const guestCatalog = useGuestCatalog(!user);
+  const machines = useCachedResource(user && gym ? cacheKeys.machines : null,
+    machineAPI.listAll, { staleTime: STALE_MS.catalog });
+  const catalog = user ? memberCatalog.data : guestCatalog.data;
+  const entities = useMemo<AssistantEntity[]>(() => [
+    ...(catalog ?? []).map(exercise => ({ id: exercise.id, kind: "exercise" as const,
+      name: exercise.name, aliases: exercise.catalog?.aliases })),
+    ...(machines.data ?? []).map(machine => ({ id: machine.id, kind: "machine" as const, name: machine.name })),
+  ], [catalog, machines.data]);
+  const explore = useCallback((entity: AssistantEntity) => {
+    Keyboard.dismiss();
+    router.push({ pathname: entity.kind === "exercise"
+      ? "/(tabs)/(ai)/explore/exercise/[id]" : "/(tabs)/(ai)/explore/machine/[id]", params: { id: String(entity.id) } });
+  }, [router]);
   const liveSession = useRef(currentSession);
   liveSession.current = currentSession;
   const focused = useIsFocused();
@@ -246,14 +270,14 @@ function ChatScreen({ gymName }: { gymName?: string }) {
             isUser ? styles.userBubble : styles.assistantBubble,
           ]}
         >
-          <Text
+          {isUser ? <Text
             style={[
               styles.messageText,
               isUser ? styles.userText : styles.assistantText,
             ]}
           >
             {item.content}
-          </Text>
+          </Text> : <AssistantMessage content={item.content} entities={entities} onExplore={explore} />}
           {!isUser && item.sources?.map((source) => (
             <Pressable
               key={source.id}
@@ -268,9 +292,6 @@ function ChatScreen({ gymName }: { gymName?: string }) {
             >
               <Text style={{ color: c.green, textDecorationLine: "underline" }}>
                 [{source.id}] {source.title}
-              </Text>
-              <Text style={{ color: c.muted, fontSize: 11, marginTop: 3 }}>
-                Checked at {new Date(source.fetchedAt).toLocaleString()}
               </Text>
             </Pressable>
           ))}
@@ -353,6 +374,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
           </ScrollView>
         ) : (
           <FlatList
+            keyboardShouldPersistTaps="handled"
             ref={flatListRef}
             data={messages}
             keyExtractor={(item) => item.id}
