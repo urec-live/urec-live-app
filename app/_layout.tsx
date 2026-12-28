@@ -80,6 +80,10 @@ function RootLayoutNav() {
           <Stack.Screen name="matt" options={{ headerShown: false }} />
           <Stack.Screen name="summary" options={{ headerShown: false }} />
           <Stack.Screen name="users/[username]" options={{ headerShown: false }} />
+          {/* Opened from Settings and from Today's workout's swap icon, so Back returns to either */}
+          <Stack.Screen name="workout-splits/index" options={{ headerShown: false }} />
+          <Stack.Screen name="workout-splits/new" options={{ headerShown: false }} />
+          <Stack.Screen name="workout-splits/draft" options={{ headerShown: false }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
         </Stack.Protected>
         <Stack.Screen name="privacy-policy" />

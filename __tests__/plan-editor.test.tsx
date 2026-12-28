@@ -4,7 +4,7 @@ import { Modal } from "react-native";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import PlanEditor from "@/app/settings/plan";
 import DraftPlanEditor from "@/components/workout/PlanEditor";
-import ProfileSplitDraft from "@/app/(tabs)/profile/split-draft";
+import SplitDraft from "@/app/workout-splits/draft";
 
 const mockBack = jest.fn();
 const mockDismiss = jest.fn();
@@ -178,13 +178,26 @@ it("keeps onboarding edits local, then saves the edited week on Finalize and all
     days: [{ dayOfWeek: 1, label: "Upper Body", items: [
       { exerciseId: 12, muscleGroup: "Chest", targetCount: 1, sortOrder: 0 },
     ] }],
-  });
+  }, { makeCurrent: true });
   expect(mockUpdate).not.toHaveBeenCalled();
 });
 
-it("uses a new split draft from Profile without editing the active plan, then returns to Settings", async () => {
+it("keeps the draft and says why when the member already has 10 splits", async () => {
+  const { AxiosError, AxiosHeaders } = jest.requireActual("axios");
+  const config = { headers: new AxiosHeaders() };
+  mockCreate.mockRejectedValueOnce(new AxiosError("Conflict", "ERR_BAD_REQUEST", config, null,
+    { status: 409, statusText: "", headers: {}, config, data: { code: "SPLIT_LIMIT", limit: 10 } }));
+  render(<SplitDraft />);
+  fireEvent.changeText(screen.getByLabelText("Plan name"), "Eleventh split");
+  fireEvent.press(screen.getByRole("button", { name: "Finalize plan" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/^You already have 10 splits, so this draft can’t be saved\./);
+  expect(mockDismiss).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Plan name")).toHaveDisplayValue("Eleventh split");
+});
+
+it("adds a new split from Workout Splits without editing or replacing the current one, then returns there", async () => {
   mockActivePlan = { id: 7, name: "Existing plan", days: [{ dayOfWeek: 2, label: "Original day", items: [] }] };
-  render(<ProfileSplitDraft />);
+  render(<SplitDraft />);
 
   expect(screen.getByLabelText("Plan name")).toHaveDisplayValue("Full Body");
   expect(screen.queryByText("Original day")).toBeNull();
@@ -194,14 +207,15 @@ it("uses a new split draft from Profile without editing the active plan, then re
   expect(mockUpdate).not.toHaveBeenCalled();
 
   fireEvent.press(screen.getByRole("button", { name: "Finalize plan" }));
-  await waitFor(() => expect(mockDismiss).toHaveBeenCalledWith("/profile/settings"));
+  await waitFor(() => expect(mockDismiss).toHaveBeenCalledWith("/workout-splits"));
   expect(mockCreate).toHaveBeenCalledTimes(1);
+  // Saved to the list, not switched to (the member taps it there to switch)
   expect(mockCreate).toHaveBeenCalledWith({
     name: "Next training block",
     days: [1, 3, 5].map(dayOfWeek => ({
       dayOfWeek, label: "Full Body",
       items: [{ exerciseId: 31, muscleGroup: "Quads", targetCount: 1, sortOrder: 0, plannedSets: 3 }],
     })),
-  });
+  }, { makeCurrent: false });
   expect(mockUpdate).not.toHaveBeenCalled();
 });

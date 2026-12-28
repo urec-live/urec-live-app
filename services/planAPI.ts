@@ -62,6 +62,21 @@ export interface WorkoutPlanResponse {
   updatedAt: string;
 }
 
+/** One change of the current split. Either id can be empty: no split before, or the current one deleted. */
+export interface SplitSwitch {
+  fromPlanId: number | null;
+  toPlanId: number | null;
+  /** When it happened, as an ISO time from the server */
+  at: string;
+}
+
+/** The Workout Splits page: the most splits a member can keep, theirs oldest first, and recent switches */
+export interface SplitList {
+  limit: number;
+  splits: WorkoutPlanResponse[];
+  switches: SplitSwitch[];
+}
+
 export interface TodayGoalItem {
   exerciseId?: number | null;
   exerciseName?: string | null;
@@ -84,8 +99,23 @@ export const planAPI = {
   importGuestPlan: async (id: string, plan: WorkoutPlanRequest, ownerUsername: string, replacePlanId?: number) => {
     await api.put(`/plans/me/imports/${id}`, { plan, ownerUsername, replacePlanId });
   },
-  createPlan: async (plan: WorkoutPlanRequest): Promise<WorkoutPlanResponse> => {
-    const response = await api.post('/plans', plan);
+  // A new split becomes the current one, unless makeCurrent is false (Finalize on the Workout Splits
+  // page). Even then it does when the member has none. An 11th split is refused (isSplitLimit in planErrors.ts).
+  createPlan: async (plan: WorkoutPlanRequest, { makeCurrent = true }: { makeCurrent?: boolean } = {}): Promise<WorkoutPlanResponse> => {
+    const response = await api.post('/plans', plan, makeCurrent ? undefined : { params: { makeCurrent: false } });
+    return response.data;
+  },
+
+  // The member's splits, and the switches since `since` (the start of the week), so earlier days can
+  // show the split they had
+  getSplits: async (since: Date): Promise<SplitList> => {
+    const response = await api.get('/plans/splits', { params: { since: since.getTime() } });
+    return response.data;
+  },
+
+  // Makes one of the member's splits the current one. 404 when it's been deleted (on another phone).
+  activatePlan: async (id: number): Promise<WorkoutPlanResponse> => {
+    const response = await api.post(`/plans/${id}/activate`);
     return response.data;
   },
 

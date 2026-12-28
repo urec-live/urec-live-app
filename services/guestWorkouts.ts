@@ -9,10 +9,14 @@ import type { CreateSessionRequest, SessionResponse } from "./sessionAPI";
 
 // A rest timer sits between two exercises, keyed by the exercise above it
 export type RestSetting = { enabled: boolean; seconds: number };
-export type ActiveRest = { key: string; startedAt: number; deadline: number };
+// The rest counting down after a logged set. While it's paused, pausedAt holds when it was paused and
+// the time left (deadline - pausedAt) stands still; see utils/restTimer.ts.
+export type ActiveRest = { key: string; startedAt: number; deadline: number; pausedAt?: number | null };
 
 export type GuestDraft = {
   id: string;
+  // The plan weekday (1 = Monday … 7 = Sunday) this workout is for; drafts saved before the weekday strip have none
+  dayOfWeek?: number;
   blocks: LoggerExercise[];
   startedAt: number | null;
   // Only timers that were changed; the rest use the default (on, 2 minutes). Drafts saved before
@@ -162,6 +166,47 @@ export function finishGuestWorkout(requests: CreateSessionRequest[]) {
       await put(transaction, "draft", null);
     });
     update({ draft: null, sessions: [...added, ...state.sessions] });
+  });
+}
+
+// Reset on Today's workout: removes a guest workout's saved sets, whose ids all start with `prefix`.
+// Rows already handed to an account by the sign-up backup belong to that account and stay.
+export function deleteGuestSessions(prefix: string) {
+  return write(async db => {
+    await db.runAsync(
+      "DELETE FROM guest_sessions WHERE owner IS NULL AND substr(client_id, 1, ?) = ?",
+      prefix.length, prefix,
+    );
+    update({
+      sessions: state.sessions.filter(row => row.owner !== null || !(row.request.clientSessionId ?? "").startsWith(prefix)),
+    });
+  });
+}
+
+// Finish after Resume on Today's workout: a guest workout's saved sets (ids starting with `prefix`,
+// from the first Finish) are swapped for `requests`, the whole workout, in one transaction, so
+// History never shows neither or both. Rows already handed to an account by the sign-up backup
+// belong to that account and stay.
+export function replaceGuestWorkout(prefix: string, requests: CreateSessionRequest[]) {
+  return write(async db => {
+    const added: StoredSession[] = [];
+    await db.withExclusiveTransactionAsync(async transaction => {
+      await transaction.runAsync(
+        "DELETE FROM guest_sessions WHERE owner IS NULL AND substr(client_id, 1, ?) = ?",
+        prefix.length, prefix,
+      );
+      for (const request of requests) {
+        if (!request.clientSessionId?.startsWith(prefix)) throw new Error("Missing local session identifier");
+        const result = await transaction.runAsync(
+          "INSERT OR IGNORE INTO guest_sessions (client_id, payload) VALUES (?, ?)",
+          request.clientSessionId, JSON.stringify(request),
+        );
+        if (result.changes) added.push({ id: result.lastInsertRowId, owner: null, request });
+      }
+    });
+    const replaced = (row: StoredSession) =>
+      row.owner === null && (row.request.clientSessionId ?? "").startsWith(prefix);
+    update({ sessions: [...added, ...state.sessions.filter(row => !replaced(row))] });
   });
 }
 

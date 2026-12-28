@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { socialAPI, PublicProfileResponse } from "@/services/socialAPI";
 import { planAPI, WorkoutPlanResponse } from "@/services/planAPI";
+import { isSplitLimit } from "@/services/planErrors";
 import { usePlan } from "@/contexts/PlanContext";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -50,9 +51,11 @@ export default function PublicProfile() {
     try {
       await planAPI.copyPlan(planId);
       await refreshActivePlan();
-      Alert.alert("Plan Copied", `"${planName}" has been added to your plans.`);
-    } catch {
-      Alert.alert("Error", "Could not copy plan. Please try again.");
+      Alert.alert("Plan Copied", `"${planName}" has been added to your Workout Splits.`);
+    } catch (error) {
+      Alert.alert("Error", isSplitLimit(error)
+        ? "You already have 10 workout splits. Delete one on the Workout Splits page to copy this plan."
+        : "Could not copy plan. Please try again.");
     }
   };
 

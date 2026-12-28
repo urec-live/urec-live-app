@@ -1,7 +1,9 @@
 import { exerciseAPI, Exercise } from "./exerciseAPI";
 import { FloorPlanResponse, machineAPI } from "./machineAPI";
+import { planAPI, type SplitList } from "./planAPI";
 import { invalidateCached, USER_PREFIX } from "./resourceCache";
 import { SessionResponse, sessionAPI } from "./sessionAPI";
+import { weekDates } from "@/utils/weekdays";
 
 /**
  * The backend data the app keeps saved copies of (see resourceCache.ts): their keys, how long each
@@ -59,7 +61,7 @@ export const cacheKeys = {
   },
   /** Everything for one member starts with this */
   userPrefix: (username: string) => `${USER_PREFIX}${username}:`,
-  user: (username: string, name: "history" | "profile" | "league" | "dm-conversations" | "weekly-goal" | "profile-visibility") =>
+  user: (username: string, name: "history" | "profile" | "league" | "dm-conversations" | "weekly-goal" | "profile-visibility" | "splits") =>
     `${USER_PREFIX}${username}:${name}`,
 };
 
@@ -70,6 +72,14 @@ export async function fetchFloorPlans(): Promise<FloorPlanResponse[]> {
   } catch {
     return [await machineAPI.getFloorPlan()];
   }
+}
+
+/**
+ * The member's splits, and every switch since this week's Monday (on the phone's calendar), which is
+ * as far back as Today's workout's weekday strip goes
+ */
+export async function fetchSplits(): Promise<SplitList> {
+  return planAPI.getSplits(weekDates(new Date())[0]);
 }
 
 /** The member's latest 100 sessions, newest first */

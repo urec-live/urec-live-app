@@ -38,13 +38,20 @@ it("puts Next above Back and marks the current page dot", () => {
   expect(screen.getByLabelText("Page 1 of 5")).toBeTruthy();
 });
 
-it("goals page needs a choice for Next and its Back returns to the sign-up form", () => {
+it("goals page is optional, and its Back returns to the sign-up form", () => {
   render(<OnboardingGoals />);
+  expect(screen.getByText("Optional. Pick one, or tap Next to skip.")).toBeTruthy();
+  // Nothing picked: Next still works and carries no goal
+  expect(screen.getByRole("button", { name: "Next" })).not.toBeDisabled();
   fireEvent.press(screen.getByText("Next"));
-  expect(mockRouter.push).not.toHaveBeenCalled();
+  expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/onboarding/experience", params: { goal: "" } });
   fireEvent.press(screen.getByRole("radio", { name: "Build strength" }));
   fireEvent.press(screen.getByText("Next"));
-  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/onboarding/experience", params: { goal: "Build strength" } });
+  expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/onboarding/experience", params: { goal: "Build strength" } });
+  // Tapping the picked answer again clears it
+  fireEvent.press(screen.getByRole("radio", { name: "Build strength" }));
+  fireEvent.press(screen.getByText("Next"));
+  expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/onboarding/experience", params: { goal: "" } });
   fireEvent.press(screen.getByText("Back"));
   expect(mockRouter.back).toHaveBeenCalled();
   expect(mockRouter.replace).not.toHaveBeenCalled();
@@ -54,6 +61,7 @@ it("experience page carries the goal forward and goes back", () => {
   mockParams = { goal: "Lose weight" };
   render(<OnboardingExperience />);
   expect(screen.getByLabelText("Page 2 of 5")).toBeTruthy();
+  expect(screen.getByText("Optional. Pick one, or tap Next to skip.")).toBeTruthy();
   fireEvent.press(screen.getByRole("radio", { name: "Experienced" }));
   fireEvent.press(screen.getByText("Next"));
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/onboarding/about-you", params: { goal: "Lose weight", experience: "Experienced" } });
@@ -71,6 +79,22 @@ it("about-you page creates the account on Next, even with everything blank", asy
   expect(getPendingSignUp()).toBeNull();
   expect(await readOnboardingAnswers("sam")).toEqual({ goal: "Lose weight", experience: "Experienced" });
   expect(await readMeasurements("sam")).toMatchObject({ weightKg: null, heightCm: null, gender: null, ageYears: null });
+});
+
+it("experience page is optional: Next works with nothing picked", () => {
+  mockParams = { goal: "" };
+  render(<OnboardingExperience />);
+  expect(screen.getByRole("button", { name: "Next" })).not.toBeDisabled();
+  fireEvent.press(screen.getByText("Next"));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/onboarding/about-you", params: { goal: "", experience: "" } });
+});
+
+it("about-you page saves no goal or experience when both pages were skipped", async () => {
+  mockParams = { goal: "", experience: "" };
+  render(<OnboardingAboutYou />);
+  fireEvent.press(screen.getByText("Next"));
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/onboarding/training-mode"));
+  expect(await readOnboardingAnswers("sam")).toEqual({ goal: null, experience: null });
 });
 
 it("about-you page saves what was filled in and rejects impossible values", async () => {

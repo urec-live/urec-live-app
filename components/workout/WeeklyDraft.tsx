@@ -9,10 +9,13 @@ import { useCachedResource } from "@/hooks/useCachedResource";
 import { cacheKeys, fetchPlanCatalog, STALE_MS } from "@/services/cachedResources";
 import { buildWeeklyDraft, SPLITS } from "@/services/splits";
 
-export default function WeeklyDraft({ source }: { source: "onboarding" | "profile" }) {
+// The editable week a split template starts. From onboarding, Finalize saves it as the member's
+// split and goes on to the Workout tab. From the Workout Splits page it's only added to the list
+// (Mario's pick: the member taps it there to switch), unless they have no split yet.
+export default function WeeklyDraft({ source }: { source: "onboarding" | "splits" }) {
   const router = useRouter();
   const finish = useCallback(() => {
-    router.dismissTo(source === "onboarding" ? "/workout" : "/profile/settings");
+    router.dismissTo(source === "onboarding" ? "/workout" : "/workout-splits");
   }, [router, source]);
   const { user } = useAuth();
   const { split: splitId } = useLocalSearchParams<{ split?: string }>();
@@ -25,7 +28,7 @@ export default function WeeklyDraft({ source }: { source: "onboarding" | "profil
 
   if (user && split && (catalog.data || split.id === "custom")) {
     return <PlanEditor key={`${user.username}:${split.id}`}
-      draftSetup={{ plan: buildWeeklyDraft(split, catalog.data ?? []), onFinalized: finish }} />;
+      draftSetup={{ plan: buildWeeklyDraft(split, catalog.data ?? []), onFinalized: finish, makeCurrent: source === "onboarding" }} />;
   }
 
   const canRetry = !!catalog.error && !!user && !!split;

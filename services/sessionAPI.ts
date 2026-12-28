@@ -84,6 +84,13 @@ export const sessionAPI = {
     return response.data;
   },
 
+  // Finish after Resume on Today's workout: swaps every History row of that workout (clientSessionId
+  // "<workoutId>-…") for these, in one go on the backend. A backend from before Resume answers 404.
+  replaceWorkoutSessions: async (workoutId: string, sessions: CreateSessionRequest[]): Promise<SessionResponse[]> => {
+    const response = await api.put(`/day-sessions/me/${encodeURIComponent(workoutId)}/history`, sessions);
+    return response.data;
+  },
+
   getMyHistory: async (page = 0, size = 20): Promise<SessionPage> => {
     const response = await api.get(`/sessions/me?page=${page}&size=${size}`);
     return response.data;

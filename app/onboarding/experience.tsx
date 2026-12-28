@@ -9,7 +9,8 @@ export default function OnboardingExperience() {
   const [experience, setExperience] = useState<string | null>(null);
 
   return (
-    <OnboardingFrame step={2} title="How experienced are you?" nextDisabled={!experience}
+    // Optional, like the goals page: Next works with nothing picked
+    <OnboardingFrame step={2} title="How experienced are you?" hint="Optional. Pick one, or tap Next to skip."
       onNext={() => router.push({ pathname: "/onboarding/about-you", params: { goal: goal ?? "", experience: experience ?? "" } })}
       onBack={() => router.back()}>
       {EXPERIENCE_LEVELS.map(option => (

@@ -20,6 +20,7 @@ import {
 } from "react-native";
 import { usePlan } from "@/contexts/PlanContext";
 import { planAPI, DayPlanItemDto, WorkoutPlanRequest } from "@/services/planAPI";
+import { isSplitLimit } from "@/services/planErrors";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SortablePlanExercise } from "@/components/matt/SortablePlanExercise";
@@ -62,11 +63,14 @@ function toPlanRequest(planName: string, weekPlan: WeekPlan): WorkoutPlanRequest
 }
 
 export default function PlanEditor({ draftSetup }: {
-  draftSetup?: { plan: WorkoutPlanRequest; onFinalized: () => void };
+  // makeCurrent: whether Finalize switches to the new split (onboarding) or only adds it to the
+  // Workout Splits list. The backend makes it current anyway when the member has none.
+  draftSetup?: { plan: WorkoutPlanRequest; onFinalized: () => void; makeCurrent?: boolean };
 } = {}) {
   const router = useRouter();
   const initialDraft = draftSetup?.plan;
   const onFinalized = draftSetup?.onFinalized;
+  const makeCurrent = draftSetup?.makeCurrent ?? true;
   const { user } = useAuth();
   const guest = useGuestData(!user);
   const { addExerciseId } = useLocalSearchParams<{ addExerciseId?: string }>();
@@ -86,6 +90,8 @@ export default function PlanEditor({ draftSetup }: {
   const pendingNavigation = useRef<NavigationAction | null>(null);
   const [savedDraft, setSavedDraft] = useState("");
   const [failedDraft, setFailedDraft] = useState<string | null>(null);
+  // The last save was refused because the member already has 10 splits
+  const [atSplitLimit, setAtSplitLimit] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState(false);
   const initialized = useRef(false);
@@ -192,8 +198,9 @@ export default function PlanEditor({ draftSetup }: {
         setFailedDraft(null);
         await Promise.all([refreshActivePlan(), refreshTodayPlan()]);
         setSavedDraft(draft);
-      } catch {
+      } catch (error) {
         pendingNavigation.current = null;
+        setAtSplitLimit(isSplitLimit(error));
         setFailedDraft(draft);
       } finally {
         setSaving(false);
@@ -210,8 +217,10 @@ export default function PlanEditor({ draftSetup }: {
     setSaving(true);
     setFailedDraft(null);
     try {
-      await planAPI.createPlan(request);
-    } catch {
+      await planAPI.createPlan(request, { makeCurrent });
+    } catch (error) {
+      // At 10 splits (reached on another phone while this draft was open) the draft stays on screen
+      setAtSplitLimit(isSplitLimit(error));
       setFailedDraft(draft);
       setSaving(false);
       finalizing.current = false;
@@ -427,12 +436,16 @@ export default function PlanEditor({ draftSetup }: {
           );
         })}
 
-        {!initialDraft && saveFailed && <Text accessibilityRole="alert" style={styles.saveError}>Your changes are still here. Use Retry at the top to save them.</Text>}
+        {!initialDraft && saveFailed && <Text accessibilityRole="alert" style={styles.saveError}>{atSplitLimit
+          ? "You already have 10 splits, so this can’t be saved as a new one. Delete one on the Workout Splits page, then use Retry at the top."
+          : "Your changes are still here. Use Retry at the top to save them."}</Text>}
       </Animated.ScrollView>
       </GestureHandlerRootView>
       {initialDraft && (
         <View style={styles.finalizeFooter}>
-          {saveFailed && <Text accessibilityRole="alert" style={styles.saveError}>Couldn’t save your plan. Your draft is still here. Try again.</Text>}
+          {saveFailed && <Text accessibilityRole="alert" style={styles.saveError}>{atSplitLimit
+            ? "You already have 10 splits, so this draft can’t be saved. Your draft is still here. Delete a split on the Workout Splits page first."
+            : "Couldn’t save your plan. Your draft is still here. Try again."}</Text>}
           {!canFinalize && (
             <Text style={styles.saveStatus}>{!request.name ? "Enter a plan name to continue." : "Add an exercise to at least one day to continue."}</Text>
           )}

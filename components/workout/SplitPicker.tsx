@@ -17,9 +17,9 @@ export default function SplitPicker({ step, onSelect, onBack, onSkip }: {
   const splits = searchSplits(query);
 
   return (
-    <OnboardingFrame step={step} title={isOnboarding ? "Choose your split" : "Change workout split"}
+    <OnboardingFrame step={step} title={isOnboarding ? "Choose your split" : "Add a split"}
       hint={isOnboarding ? "We recommend Push Pull Legs to start. You can change your plan any time."
-        : "Choose a split to preview an editable weekly plan. Your current plan stays active until you finalize the draft."}
+        : "Choose a split to preview an editable weekly plan. Finalize adds it to your Workout Splits, and your current split stays until you switch."}
       nextLabel={isOnboarding ? "Next" : "Preview weekly draft"} nextDisabled={selected === null}
       onNext={() => { if (selected) onSelect(selected); }} onBack={onBack} onSkip={onSkip}>
       <View style={styles.search}>
