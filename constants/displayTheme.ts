@@ -1,13 +1,23 @@
 /** Color roles derived from the Railform theme rules; layout and typography stay screen-owned. */
 export type ThemeSource = 'gym' | 'original' | 'custom';
 export type AppearancePreference = 'light' | 'dark' | 'system';
+export const BACKGROUND_OPTIONS = [
+  { value: 'none', title: 'None', description: 'Just your theme' },
+  { value: 'soft', title: 'Soft shapes', description: 'Airy, rounded forms' },
+  { value: 'geometry', title: 'Geometry', description: 'Clean lines and angles' },
+  { value: 'stars', title: 'Hazy stars', description: 'A quiet celestial glow' },
+  { value: 'petals', title: 'Petals', description: 'Soft, flowing blooms' },
+  { value: 'contours', title: 'Contours', description: 'Sculpted, layered lines' },
+] as const;
+export type BackgroundPattern = typeof BACKGROUND_OPTIONS[number]['value'];
 export interface DisplayPreferences {
+  background: BackgroundPattern;
   source: ThemeSource;
   appearance: AppearancePreference;
   customAccent: string | null;
 }
 export const DISPLAY_STORAGE_KEY = 'rackhaven:display:v1';
-export const DEFAULT_DISPLAY: DisplayPreferences = { source: 'gym', appearance: 'system', customAccent: null };
+export const DEFAULT_DISPLAY: DisplayPreferences = { source: 'gym', appearance: 'system', customAccent: null, background: 'none' };
 export const ORIGINAL_ACCENT = '#CCFF35';
 export const ORIGINAL_LIGHT_ACCENT = '#31594B';
 export const DEFAULT_CUSTOM_ACCENT = '#2D63FF';
@@ -23,6 +33,7 @@ export function parseDisplayPreferences(raw: string | null): DisplayPreferences 
       source: ['gym', 'original', 'custom'].includes(value?.source) ? value.source : 'gym',
       appearance: ['light', 'dark', 'system'].includes(value?.appearance) ? value.appearance : 'system',
       customAccent: normalizeAccent(value?.customAccent),
+      background: BACKGROUND_OPTIONS.some(option => option.value === value?.background) ? value.background : 'none',
     };
   } catch { return { ...DEFAULT_DISPLAY }; }
 }
@@ -60,7 +71,13 @@ export function createDisplayColors(seed: string, dark: boolean, palette?: { sec
   const forest = dark ? '#FAFAF2' : '#151715';
   const pale = seed === ORIGINAL_ACCENT ? (dark ? '#2B2B2B' : '#F0F0F0') : mixColor(paper, seed, dark ? 0.13 : 0.09);
   const accent = seed === ORIGINAL_ACCENT && !dark ? ORIGINAL_LIGHT_ACCENT : seed;
-  const green = readable(accent, [canvas, paper, pale], dark);
+  // A restrained brand wash keeps the canvas tied to the active theme.
+  const canvasGradient = [
+    mixColor(canvas, accent, dark ? 0.10 : 0.09),
+    mixColor(canvas, accent, dark ? 0.035 : 0.025),
+    canvas,
+  ] as const;
+  const green = readable(accent, [canvas, paper, pale, ...canvasGradient], dark);
   let primary = dark ? readable(accent, [paper], true, 3) : accent;
   const onPrimary = contrastRatio(primary, '#151715') >= contrastRatio(primary, '#FAFAF2') ? '#151715' : '#FAFAF2';
   // Mid-luminance seeds can fail with both off-white and charcoal text.
@@ -69,7 +86,7 @@ export function createDisplayColors(seed: string, dark: boolean, palette?: { sec
     primary = readable(primary, [onPrimary], onPrimary === '#151715');
   }
   return {
-    canvas, paper, forest, green, pale,
+    canvas, canvasGradient, paper, forest, green, pale,
     onPale: dark ? '#FFFFFF' : green,
     muted: dark ? '#B6C0B2' : '#4D564E',
     line: dark ? '#414B3D' : '#D7DED4',

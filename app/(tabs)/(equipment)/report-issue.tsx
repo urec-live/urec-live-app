@@ -231,7 +231,7 @@ function ReportIssueContent() {
 const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   screen: {
     flexShrink: 1,
-    backgroundColor: themeColors.canvas,
+    backgroundColor: "transparent",
   },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: {
@@ -240,7 +240,7 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     paddingBottom: 40,
   },
   centered: {
-    backgroundColor: themeColors.canvas,
+    backgroundColor: "transparent",
     justifyContent: "center",
     alignItems: "center",
     padding: 20,

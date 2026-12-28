@@ -153,7 +153,7 @@ export default function WorkoutScreen() {
 }
 
 const createS = (themeColors: AppColors) => (StyleSheet.create({
-  page: { flex: 1, backgroundColor: themeColors.canvas },
+  page: { flex: 1, backgroundColor: "transparent" },
   signInActions: { gap: 8, marginTop: 24 },
   dismissSignIn: { minHeight: 48, alignItems: "center", justifyContent: "center" },
   content: { padding: 20, paddingTop: 18, gap: 16 },

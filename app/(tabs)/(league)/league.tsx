@@ -150,7 +150,7 @@ function LeagueContent() {
 }
 
 const createStyles = (themeColors: AppColors) => (StyleSheet.create({
-  page: { flex: 1, backgroundColor: themeColors.canvas },
+  page: { flex: 1, backgroundColor: "transparent" },
   header: {
     flexDirection: "row",
     alignItems: "center",

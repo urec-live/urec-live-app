@@ -6,7 +6,7 @@ describe('display color roles', () => {
       expect(parseDisplayPreferences(raw)).toEqual(DEFAULT_DISPLAY);
     }
     expect(parseDisplayPreferences('{"source":"custom","appearance":"dark","customAccent":"2d63ff"}'))
-      .toEqual({ source: 'custom', appearance: 'dark', customAccent: '#2D63FF' });
+      .toEqual({ source: 'custom', appearance: 'dark', customAccent: '#2D63FF', background: 'none' });
     expect(normalizeAccent(' #cCfF35 ')).toBe(ORIGINAL_ACCENT);
     for (const bad of ['#fff', '#GG0000', '#12345678', 'transparent', null, 123456]) expect(normalizeAccent(bad)).toBeNull();
   });
@@ -17,7 +17,7 @@ describe('display color roles', () => {
     for (let i = 0; i <= 0xFFFFFF; i += 0x061337) seeds.push('#' + i.toString(16).padStart(6, '0'));
     for (const seed of seeds) for (const dark of [false, true]) {
       const c = createDisplayColors(seed, dark);
-      for (const surface of [c.canvas, c.paper, c.pale]) {
+      for (const surface of [c.canvas, c.paper, c.pale, ...c.canvasGradient]) {
         expect(contrastRatio(c.green, surface)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(c.forest, surface)).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(c.muted, surface)).toBeGreaterThanOrEqual(4.5);

@@ -639,7 +639,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
 }
 const createS = (themeColors: AppColors) => (StyleSheet.create({
   // Clips the panels as they slide off the top and bottom.
-  page: { flex: 1, backgroundColor: themeColors.canvas, overflow: "hidden" },
+  page: { flex: 1, backgroundColor: "transparent", overflow: "hidden" },
   center: {
     flex: 1,
     alignItems: "center",

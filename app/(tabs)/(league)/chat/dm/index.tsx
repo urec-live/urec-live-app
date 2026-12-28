@@ -64,7 +64,7 @@ export default function DMInboxScreen() {
   );
 
   return (
-    <LinearGradient colors={[themeColors.paper, themeColors.canvas, themeColors.paper]} style={{ flex: 1 }}>
+    <LinearGradient colors={themeColors.canvasGradient} style={{ flex: 1 }}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={themeColors.forest} />

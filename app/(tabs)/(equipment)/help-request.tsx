@@ -181,8 +181,8 @@ function HelpRequestContent() {
 }
 
 const createStyles = (themeColors: AppColors) => (StyleSheet.create({
-  screen: { flexGrow: 0, flexShrink: 1, backgroundColor: themeColors.canvas },
-  container: { backgroundColor: themeColors.canvas, padding: 20, paddingTop: 4, paddingBottom: 40 },
+  screen: { flexGrow: 0, flexShrink: 1, backgroundColor: "transparent" },
+  container: { backgroundColor: "transparent", padding: 20, paddingTop: 4, paddingBottom: 40 },
   centered: { justifyContent: "center", alignItems: "center" },
   title: { color: themeColors.forest, fontSize: 26, fontWeight: "800", textAlign: "center" },
   subtitle: { color: themeColors.muted, fontSize: 15, textAlign: "center", marginTop: 4, marginBottom: 20 },

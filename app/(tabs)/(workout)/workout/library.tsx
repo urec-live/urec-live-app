@@ -749,7 +749,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
 }
 
 const createStyles = (themeColors: AppColors) => (StyleSheet.create({
-  page: { flex: 1, backgroundColor: themeColors.canvas },
+  page: { flex: 1, backgroundColor: "transparent" },
   shell: {
     width: "100%",
     maxWidth: 1240,

@@ -75,13 +75,10 @@ function suggestionsForGym(gymName?: string) {
 }
 
 export default function AiTab() {
-  const themeColors = useAppColors();
-
-
   const { gym } = useGym();
   const { user } = useAuth();
   return (
-    <View style={{ flex: 1, backgroundColor: themeColors.canvas }}>
+    <View style={{ flex: 1, backgroundColor: "transparent" }}>
       <ChatScreen key={JSON.stringify([user?.username, gym?.id])} gymName={user ? gym?.name : undefined} />
     </View>
   );
@@ -483,7 +480,7 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   previewLink: { color: themeColors.green, fontWeight: "700", paddingVertical: 10 },
   container: {
     flex: 1,
-    backgroundColor: themeColors.canvas,
+    backgroundColor: "transparent",
   },
 
   body: { flex: 1 },

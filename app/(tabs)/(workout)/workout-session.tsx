@@ -995,8 +995,8 @@ function SetTable({ block, started, saving, onAdd, onRemove, onPatch, onComplete
 const createS = (themeColors: AppColors) => {
   const restColors = createRestColors(themeColors);
   return StyleSheet.create({
-  page: { flex: 1, backgroundColor: themeColors.canvas },
-  header: { backgroundColor: themeColors.canvas, paddingHorizontal: 20, paddingTop: 18, alignItems: "center", flexDirection: "row", gap: 12 },
+  page: { flex: 1, backgroundColor: "transparent" },
+  header: { backgroundColor: "transparent", paddingHorizontal: 20, paddingTop: 18, alignItems: "center", flexDirection: "row", gap: 12 },
   back: { minWidth: 30, minHeight: 44, justifyContent: "center", alignItems: "flex-start" },
   headerTitle: { flex: 1, color: themeColors.forest, fontSize: 29, fontWeight: "800" },
   finish: { paddingHorizontal: 16, minHeight: 44, justifyContent: "center", borderRadius: 13, backgroundColor: themeColors.primary },

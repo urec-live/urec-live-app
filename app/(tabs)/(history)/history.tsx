@@ -268,7 +268,7 @@ export default function HistoryScreen() {
 }
 
 const createStyles = (themeColors: AppColors) => (StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 20, paddingTop: 18, backgroundColor: themeColors.canvas },
+  container: { flex: 1, paddingHorizontal: 20, paddingTop: 18, backgroundColor: "transparent" },
   calendarPage: { paddingBottom: 16 },
   summary: { paddingTop: 12, paddingBottom: 24, gap: 14 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },

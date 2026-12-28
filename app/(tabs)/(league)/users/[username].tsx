@@ -62,7 +62,7 @@ export default function PublicProfile() {
   };
 
   return (
-    <LinearGradient colors={[themeColors.paper, themeColors.canvas, themeColors.paper]} style={{ flex: 1 }}>
+    <LinearGradient colors={themeColors.canvasGradient} style={{ flex: 1 }}>
       {/* Header */}
       <View style={styles.navHeader}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>

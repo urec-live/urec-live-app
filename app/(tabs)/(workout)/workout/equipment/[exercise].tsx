@@ -184,7 +184,7 @@ export default function EquipmentAvailability() {
   };
 
   return (
-    <LinearGradient colors={[themeColors.paper, themeColors.canvas, themeColors.paper]} style={{ flex: 1 }}>
+    <LinearGradient colors={themeColors.canvasGradient} style={{ flex: 1 }}>
       <View style={styles.container}>
         <View style={styles.navigationRow}>
           <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} style={styles.navigationButton}>

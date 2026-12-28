@@ -182,7 +182,7 @@ export default function GymSettings() {
 
 
 const createS = (themeColors: AppColors) => (StyleSheet.create({
-  page: { flex: 1, backgroundColor: themeColors.canvas },
+  page: { flex: 1, backgroundColor: "transparent" },
   content: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 28 },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
   back: { width: 28, minHeight: 44, justifyContent: "center" },

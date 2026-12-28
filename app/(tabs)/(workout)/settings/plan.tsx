@@ -430,7 +430,7 @@ export default function PlanEditor() {
 const createStyles = (themeColors: AppColors) => {
   const destructive = createDestructive(themeColors);
   return StyleSheet.create({
-  page: { flex: 1, backgroundColor: themeColors.canvas },
+  page: { flex: 1, backgroundColor: "transparent" },
   addDays: { gap: 8, marginTop: 16 },
   loadingContainer: {
     flex: 1,

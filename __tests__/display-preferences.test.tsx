@@ -32,7 +32,7 @@ it('persists source, explicit appearance and custom hex across remounts', async 
   fireEvent.changeText(screen.getByLabelText('Custom accent hex color'), 'CE4778');
   fireEvent.press(screen.getByRole('button', { name: 'Save accent' }));
   await waitFor(() => expect(JSON.parse((AsyncStorage.setItem as jest.Mock).mock.calls.at(-1)[1]))
-    .toEqual({ source: 'custom', appearance: 'dark', customAccent: '#CE4778' }));
+    .toEqual({ source: 'custom', appearance: 'dark', customAccent: '#CE4778', background: 'none' }));
   expect(resolved()).toMatchObject({ seed: '#CE4778', dark: true });
   view.unmount(); await mount();
   expect(resolved()).toMatchObject({ seed: '#CE4778', dark: true });
@@ -106,4 +106,19 @@ it('applies the database-supplied green/gold/white palette only in Match my gym'
   expect(resolved()).toMatchObject({ seed: '#2D63FF', secondarySeed: null });
   fireEvent.press(screen.getByRole('radio', { name: 'Match my gym' }));
   expect(resolved()).toMatchObject({ seed: '#005035', secondarySeed: '#B47D0A' });
+});
+
+it('persists a background across remounts and resets it with the theme', async () => {
+  const view = await mount();
+  expect(screen.queryByRole('radio', { name: 'Hazy stars' })).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Background' }));
+  fireEvent.press(screen.getByRole('radio', { name: 'Hazy stars' }));
+  expect(resolved().preferences.background).toBe('stars');
+  await waitFor(() => expect(JSON.parse((AsyncStorage.setItem as jest.Mock).mock.calls.at(-1)[1]).background).toBe('stars'));
+  view.unmount(); await mount();
+  expect(screen.getByRole('button', { name: 'Background' }).props.accessibilityState).toEqual({ expanded: false });
+  fireEvent.press(screen.getByRole('button', { name: 'Background' }));
+  expect(screen.getByRole('radio', { name: 'Hazy stars' })).toBeChecked();
+  fireEvent.press(screen.getByRole('button', { name: 'Reset to default' }));
+  expect(screen.getByRole('radio', { name: 'None' })).toBeChecked();
 });
