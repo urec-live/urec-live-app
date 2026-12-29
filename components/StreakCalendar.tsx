@@ -1,5 +1,5 @@
 import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
-import type { AppColors } from '@/constants/displayTheme';
+import { type AppColors } from '@/constants/displayTheme';
 import React, { useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -14,25 +14,12 @@ const DAY_GAP = 2;
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 function activityColors(themeColors: AppColors): string[] {
-  const channels = [1, 3, 5].map(index => parseInt(themeColors.seed.slice(index, index + 2), 16) / 255);
-  const [r, g, b] = channels;
-  const high = Math.max(...channels), low = Math.min(...channels), delta = high - low;
-  const rawHue = delta === 0 ? 0 : high === r ? (g - b) / delta : high === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
-  const hue = (rawHue + 6) % 6;
-  const saturation = high === 0 ? 0 : delta / high;
-  // Increase brightness in HSV to retain the accent's hue and rich color, rather than mixing in white.
-  // Neutral custom themes stay neutral; chromatic themes grow distinctly more saturated.
-  const activeSaturation = saturation > 0.08 ? Math.max(saturation, 0.8) : saturation;
-  const activeValue = Math.max(high, 0.78);
-  const shade = (intensity: number, brightness: number) => {
-    const value = activeValue * brightness;
-    const chroma = value * activeSaturation * intensity;
-    const x = chroma * (1 - Math.abs(hue % 2 - 1));
-    const lift = value - chroma;
-    const sectors = [[chroma, x, 0], [x, chroma, 0], [0, chroma, x], [0, x, chroma], [x, 0, chroma], [chroma, 0, x]];
-    return '#' + sectors[Math.floor(hue)].map(channel => Math.round((channel + lift) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
-  };
-  return ['#555B55', shade(0.4, 0.65), shade(0.72, 0.82), shade(1, 1)];
+  // Use resolved theme roles so Original light mode, gym colors and custom
+  // accents share the same ramp as the rest of the interface.
+  return [
+    themeColors.activityEmpty,
+    ...themeColors.activityRamp,
+  ];
 }
 
 function getMonday(d: Date): Date {
@@ -123,7 +110,7 @@ export default function StreakCalendar({ workoutDates }: Props) {
 const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: {
     borderTopWidth: 1,
-    borderTopColor: themeColors.muted,
+    borderTopColor: themeColors.line,
     paddingTop: 14,
   },
   title: {

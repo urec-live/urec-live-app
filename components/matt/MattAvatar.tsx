@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { useDisplay } from "@/contexts/DisplayContext";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 const colors = { ink: "#163D34", border: "#D7E7DC", blue: "#377E71" };
 
@@ -11,6 +12,8 @@ export function MattAvatar({
   speaking?: boolean;
   celebrating?: boolean;
 }) {
+  const { dark } = useDisplay();
+  const headphones = dark ? "#F3F7EE" : colors.ink;
   return (
     <View accessible accessibilityLabel={`Matt, your workout trainer`}>
       <Svg width={size} height={size} viewBox="0 0 160 160">
@@ -71,17 +74,17 @@ export function MattAvatar({
           <Path
             d="M33 83 V64 Q33 20 80 20 Q127 20 127 64 V83"
             fill="none"
-            stroke={colors.ink}
+            stroke={headphones}
             strokeWidth="8"
           />
-          <Rect x="26" y="65" width="16" height="30" rx="8" fill={colors.ink} />
+          <Rect x="26" y="65" width="16" height="30" rx="8" fill={headphones} />
           <Rect
             x="118"
             y="65"
             width="16"
             height="30"
             rx="8"
-            fill={colors.ink}
+            fill={headphones}
           />
         </>
         {celebrating && (

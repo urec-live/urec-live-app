@@ -290,7 +290,7 @@ function LocateMachine({ machine }: { machine: MachineDto }) {
       onPress={() => setOpen(true)}
       style={styles.locateButton}
     >
-      <MaterialCommunityIcons name="map-marker-outline" size={22} color={themeColors.green} />
+      <MaterialCommunityIcons name="map-marker-outline" size={22} color={themeColors.onPrimary} />
     </TouchableOpacity>
     {open && <MapModal visible onClose={() => setOpen(false)} floors={floors.data ?? []} allMachines={[machine]} targetEquipment={machine} />}
   </>;
