@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
+import { guestWorkoutStorage } from "./guestWorkoutStorage";
+import type { GuestWorkoutSnapshot, GuestWorkoutWriter, StoredSession } from "./guestWorkoutStorage.types";
 import { randomUUID } from "expo-crypto";
 
 import type { Exercise } from "./exerciseAPI";
@@ -17,7 +18,6 @@ export type GuestDraft = {
 };
 
 export type GuestRoutine = { id: string; plan: WorkoutPlanRequest };
-type StoredSession = { id: number; owner: string | null; request: CreateSessionRequest };
 type Backup = { owner: string; routine?: GuestRoutine; replacePlanId?: number };
 type GuestData = {
   ready: boolean;
@@ -46,68 +46,47 @@ function update(patch: Partial<GuestData>) {
   listeners.forEach(listener => listener());
 }
 
-let database: Promise<SQLiteDatabase> | undefined;
 let initializing: Promise<void> | undefined;
 let tail: Promise<unknown> = Promise.resolve();
 
-function open() {
-  database ??= openDatabaseAsync("urec-guest-v1.db").then(async db => {
-    await db.execAsync(`
-      PRAGMA journal_mode = WAL;
-      CREATE TABLE IF NOT EXISTS guest_values (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS guest_sessions (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        client_id TEXT NOT NULL UNIQUE,
-        owner TEXT,
-        payload TEXT NOT NULL
-      );
-    `);
-    return db;
-  }).catch(error => {
-    database = undefined;
-    throw error;
-  });
-  return database;
+function readState({ values, sessions }: GuestWorkoutSnapshot): GuestData {
+  return {
+    ready: true,
+    error: false,
+    draft: (values.get("draft") as GuestDraft | null) ?? null,
+    catalog: (values.get("catalog") as Exercise[] | null) ?? null,
+    routine: (values.get("routine") as GuestRoutine | null) ?? null,
+    backup: (values.get("backup") as Backup | null) ?? null,
+    declined: (values.get("declined") as string[]) ?? [],
+    backedUp: (values.get("backedUp") as string[]) ?? [],
+    sessions,
+  };
 }
 
 async function initialize() {
   if (state.ready) return;
-  initializing ??= (async () => {
-    const db = await open();
-    const values = await db.getAllAsync<{ key: string; value: string }>("SELECT key, value FROM guest_values");
-    const entries = new Map(values.map(row => [row.key, JSON.parse(row.value)]));
-    const rows = await db.getAllAsync<{ id: number; owner: string | null; payload: string }>(
-      "SELECT id, owner, payload FROM guest_sessions ORDER BY id DESC",
-    );
-    update({
-      ready: true, error: false,
-      draft: entries.get("draft") ?? null,
-      catalog: entries.get("catalog") ?? null,
-      routine: entries.get("routine") ?? null,
-      backup: entries.get("backup") ?? null,
-      declined: entries.get("declined") ?? [],
-      backedUp: entries.get("backedUp") ?? [],
-      sessions: rows.map(row => ({ id: row.id, owner: row.owner, request: JSON.parse(row.payload) })),
-    });
-  })().catch(error => {
+  initializing ??= guestWorkoutStorage.read().then(snapshot => {
+    update(readState(snapshot));
+  }).catch(error => {
     update({ error: true });
     throw error;
   }).finally(() => { initializing = undefined; });
   await initializing;
 }
 
-function write<T>(operation: (db: SQLiteDatabase) => Promise<T>): Promise<T> {
+function write(operation: (db: GuestWorkoutWriter, current: GuestData) => Promise<Partial<GuestData> | void>) {
   const pending = tail.then(async () => {
     await initialize();
-    return operation(await open());
+    const next = await guestWorkoutStorage.write(async db => {
+      const current = readState(await db.read());
+      const patch = await operation(db, current);
+      return { ...current, ...patch };
+    });
+    update(next);
   });
   tail = pending.catch(() => {});
   return pending;
 }
-
-type SqlWriter = Pick<SQLiteDatabase, "runAsync">;
-const put = (db: SqlWriter, key: string, value: unknown) =>
-  db.runAsync("INSERT OR REPLACE INTO guest_values (key, value) VALUES (?, ?)", key, JSON.stringify(value));
 
 export function useGuestData(enabled = true) {
   const data = useSyncExternalStore(subscribe, snapshot);
@@ -126,8 +105,8 @@ export function refreshGuestCatalog(force = false) {
     const { fetchPlanCatalog } = await import("./cachedResources");
     const catalog = (await fetchPlanCatalog()).filter(exercise => !exercise.custom);
     await write(async db => {
-      await put(db, "catalog", catalog);
-      update({ catalog });
+      await db.put("catalog", catalog);
+      return { catalog };
     });
     catalogRefreshedAt = Date.now();
   })().finally(() => { catalogRefresh = undefined; });
@@ -136,35 +115,29 @@ export function refreshGuestCatalog(force = false) {
 
 export function saveGuestDraft(draft: GuestDraft | null) {
   return write(async db => {
-    await put(db, "draft", draft);
-    update({ draft });
+    await db.put("draft", draft);
+    return { draft };
   });
 }
 
 export function finishGuestWorkout(requests: CreateSessionRequest[]) {
-  return write(async db => {
+  return write(async (db, current) => {
     const added: StoredSession[] = [];
-    await db.withExclusiveTransactionAsync(async transaction => {
-      for (const request of requests) {
-        if (!request.clientSessionId) throw new Error("Missing local session identifier");
-        const result = await transaction.runAsync(
-          "INSERT OR IGNORE INTO guest_sessions (client_id, payload) VALUES (?, ?)",
-          request.clientSessionId, JSON.stringify(request),
-        );
-        if (result.changes) added.push({ id: result.lastInsertRowId, owner: null, request });
-      }
-      await put(transaction, "draft", null);
-    });
-    update({ draft: null, sessions: [...added, ...state.sessions] });
+    for (const request of requests) {
+      const row = await db.addSession(request);
+      if (row) added.push(row);
+    }
+    await db.put("draft", null);
+    return { draft: null, sessions: [...added, ...current.sessions] };
   });
 }
 
 export function saveGuestRoutine(plan: WorkoutPlanRequest) {
-  return write(async db => {
-    const current = state.routine?.id;
-    const routine = { id: current && current !== state.backup?.routine?.id ? current : randomUUID(), plan };
-    await put(db, "routine", routine);
-    update({ routine });
+  return write(async (db, data) => {
+    const current = data.routine?.id;
+    const routine = { id: current && current !== data.backup?.routine?.id ? current : randomUUID(), plan };
+    await db.put("routine", routine);
+    return { routine };
   });
 }
 
@@ -193,59 +166,51 @@ export function mergeLocalSessions(remote: SessionResponse[], local: SessionResp
 }
 
 export function beginGuestBackup(owner: string, includeRoutine: boolean, replacePlanId?: number, skipRoutine = false) {
-  return write(async db => {
-    if (state.backup && state.backup.owner !== owner) return;
-    const routine = skipRoutine ? undefined : includeRoutine ? state.routine ?? state.backup?.routine : state.backup?.routine;
-    if (!routine && !state.backup && !state.sessions.some(row => row.owner === null || row.owner === owner)) return;
-    const backup = { owner, routine, replacePlanId: replacePlanId ?? state.backup?.replacePlanId };
-    await db.withExclusiveTransactionAsync(async transaction => {
-      await transaction.runAsync("UPDATE guest_sessions SET owner = ? WHERE owner IS NULL", owner);
-      await put(transaction, "backup", backup);
-    });
-    update({ backup, sessions: state.sessions.map(row => row.owner === null ? { ...row, owner } : row) });
+  return write(async (db, current) => {
+    if (current.backup && current.backup.owner !== owner) return;
+    const routine = skipRoutine ? undefined : includeRoutine ? current.routine ?? current.backup?.routine : current.backup?.routine;
+    if (!routine && !current.backup && !current.sessions.some(row => row.owner === null || row.owner === owner)) return;
+    const backup = { owner, routine, replacePlanId: replacePlanId ?? current.backup?.replacePlanId };
+    await db.assignSessions(owner);
+    await db.put("backup", backup);
+    return { backup, sessions: current.sessions.map(row => row.owner === null ? { ...row, owner } : row) };
   });
 }
 
 export function declineGuestBackup(owner: string) {
-  return write(async db => {
-    const declined = [...new Set([...state.declined, owner])];
-    await put(db, "declined", declined);
-    update({ declined });
+  return write(async (db, current) => {
+    const declined = [...new Set([...current.declined, owner])];
+    await db.put("declined", declined);
+    return { declined };
   });
 }
 
 export const guestBackupSnapshot = () => ({ backup: state.backup, sessions: state.sessions });
 
 export function completeGuestBackup(owner: string, sessionIds: string[], routineId?: string) {
-  return write(async db => {
-    if (state.backup?.owner !== owner) return;
-    const backedUp = [...new Set([...state.backedUp, owner])];
-    const routine = state.routine?.id === routineId ? null : state.routine;
+  return write(async (db, current) => {
+    if (current.backup?.owner !== owner) return;
+    const backedUp = [...new Set([...current.backedUp, owner])];
+    const routine = current.routine?.id === routineId ? null : current.routine;
     const acknowledged = new Set(sessionIds);
-    const pending = state.sessions.filter(row => row.owner !== owner || !acknowledged.has(row.request.clientSessionId ?? ""));
-    const pendingRoutine = state.backup.routine?.id === routineId ? undefined : state.backup.routine;
+    const pending = current.sessions.filter(row => row.owner !== owner || !acknowledged.has(row.request.clientSessionId ?? ""));
+    const pendingRoutine = current.backup.routine?.id === routineId ? undefined : current.backup.routine;
     const backup = pendingRoutine || pending.some(row => row.owner === owner)
-      ? { ...state.backup, routine: pendingRoutine } : null;
-    await db.withExclusiveTransactionAsync(async transaction => {
-      for (const id of sessionIds) {
-        await transaction.runAsync("DELETE FROM guest_sessions WHERE owner = ? AND client_id = ?", owner, id);
-      }
-      await put(transaction, "backup", backup);
-      await put(transaction, "routine", routine);
-      await put(transaction, "backedUp", backedUp);
-    });
-    update({ backup, routine, backedUp, sessions: pending });
+      ? { ...current.backup, routine: pendingRoutine } : null;
+    await db.deleteSessions(owner, sessionIds);
+    await db.put("backup", backup);
+    await db.put("routine", routine);
+    await db.put("backedUp", backedUp);
+    return { backup, routine, backedUp, sessions: pending };
   });
 }
 
 export function discardGuestBackup(owner: string) {
-  return write(async db => {
-    if (state.backup?.owner !== owner) return;
-    await db.withExclusiveTransactionAsync(async transaction => {
-      await transaction.runAsync("DELETE FROM guest_sessions WHERE owner = ?", owner);
-      await put(transaction, "backup", null);
-    });
-    update({ backup: null, sessions: state.sessions.filter(row => row.owner !== owner) });
+  return write(async (db, current) => {
+    if (current.backup?.owner !== owner) return;
+    await db.deleteSessions(owner);
+    await db.put("backup", null);
+    return { backup: null, sessions: current.sessions.filter(row => row.owner !== owner) };
   });
 }
 
