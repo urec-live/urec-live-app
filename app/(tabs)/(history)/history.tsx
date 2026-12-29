@@ -5,7 +5,7 @@ import { localSessionResponses, mergeLocalSessions, useGuestData } from "@/servi
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCachedResource } from "@/hooks/useCachedResource";
 import { cacheKeys, fetchHistory, STALE_MS } from "@/services/cachedResources";
@@ -84,6 +84,7 @@ export default function HistoryScreen() {
   );
 
   useFocusEffect(useCallback(() => {
+    if (Platform.OS === "web") return;
     const entry = StatusBar.pushStackEntry({ barStyle: dark ? "light-content" : "dark-content" });
     return () => StatusBar.popStackEntry(entry);
   }, [dark]));
