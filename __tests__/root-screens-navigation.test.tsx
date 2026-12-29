@@ -90,6 +90,35 @@ it("opens Workout Splits from Settings and comes back to Settings", async () => 
   await expectAt(result, "/profile/settings", ["(tabs)", "(profile)"]);
 });
 
+it("opens one split's plan from Workout Splits and comes back to the list", async () => {
+  const result = start("/profile/settings");
+  await go(() => router.push("/workout-splits"));
+  await go(() => router.push({ pathname: "/workout-splits/[id]", params: { id: "2" } }));
+  await expectAt(result, "/workout-splits/2", ["workout-splits", "[id]"]);
+  await go(() => router.back());
+  await expectAt(result, "/workout-splits", ["workout-splits"]);
+  await go(() => router.back());
+  await expectAt(result, "/profile/settings", ["(tabs)", "(profile)"]);
+});
+
+it.each(["/profile/plan", "/profile/sessions"] as const)("opens %s from Settings and comes back to Settings", async (page) => {
+  const result = start("/profile");
+  await go(() => router.push("/profile/settings"));
+  await go(() => router.push(page));
+  await expectAt(result, page, ["(tabs)", "(profile)"]);
+  await go(() => router.back());
+  await expectAt(result, "/profile/settings", ["(tabs)", "(profile)"]);
+});
+
+it("opens a guest's workout plan from Profile and comes back to Profile", async () => {
+  mockUser = null;
+  const result = start("/profile");
+  await go(() => router.push("/profile/plan"));
+  await expectAt(result, "/profile/plan", ["(tabs)", "(profile)"]);
+  await go(() => router.back());
+  await expectAt(result, "/profile", ["(tabs)", "(profile)"]);
+});
+
 it("opens Workout Splits from Today's workout, and Finalize then Back returns to the workout", async () => {
   const result = start("/workout");
   await go(() => router.push("/workout-session"));
@@ -109,6 +138,8 @@ it("keeps Workout Splits for members", async () => {
   const result = start("/workout");
   await go(() => router.push("/workout-splits"));
   expect(result.getPathname()).not.toBe("/workout-splits");
+  await go(() => router.push({ pathname: "/workout-splits/[id]", params: { id: "2" } }));
+  expect(result.getPathname()).not.toBe("/workout-splits/2");
 });
 
 it.each([

@@ -5,6 +5,7 @@ import { ProfileGroup, ProfilePage, ProfileRow } from "@/components/profile/Prof
 import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
+import { usePlan } from "@/contexts/PlanContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { cacheKeys } from "@/services/cachedResources";
 import { peekCached, writeCached } from "@/services/resourceCache";
@@ -15,6 +16,7 @@ import { socialAPI } from "@/services/socialAPI";
 export default function ProfileSettings() {
   const router = useRouter();
   const { gym } = useGym();
+  const { activePlan } = usePlan();
   const { signOut, user } = useAuth();
   const { resetWorkout } = useWorkout();
   const privacyKey = user ? cacheKeys.user(user.username, "profile-visibility") : null;
@@ -112,8 +114,12 @@ export default function ProfileSettings() {
       <ProfileGroup title="Training">
         <ProfileRow icon="home-outline" title="My gym" description={gym?.name ?? "Independent training · Optional"} separator
           onPress={() => router.push("/settings/gym")} />
-        <ProfileRow icon="swap-horizontal" title="Workout splits" description="Switch, add or delete your weekly splits"
+        <ProfileRow icon="swap-horizontal" title="Workout splits" description="Switch, add or delete your weekly splits" separator
           onPress={() => router.push("/workout-splits")} />
+        <ProfileRow icon="calendar-check-outline" title="Workout plan" description={activePlan?.name ?? "Set your weekly workout schedule"} separator
+          onPress={() => router.push("/profile/plan")} />
+        <ProfileRow icon="timer-outline" title="Sessions" description="Coming soon"
+          onPress={() => router.push("/profile/sessions")} />
       </ProfileGroup>
       <ProfileGroup title="Privacy">
         <ProfileRow icon="shield-account-outline" title="Privacy policy" description="How UREC Live uses your information"

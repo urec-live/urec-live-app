@@ -90,7 +90,7 @@ describe("Root layout", () => {
 
   it("puts only onboarding and Workout Splits above the tabs, and Workout Splits only for members", () => {
     render(<RootLayout />);
-    const splits = ["screen:workout-splits/index", "screen:workout-splits/new", "screen:workout-splits/draft"];
+    const splits = ["screen:workout-splits/index", "screen:workout-splits/new", "screen:workout-splits/draft", "screen:workout-splits/[id]"];
     expect(screen.getAllByText(/^screen:/).map(node => node.props.children)).toEqual(["screen:(tabs)", "screen:onboarding", ...splits]);
 
     mockUser = null;

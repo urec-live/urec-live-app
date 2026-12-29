@@ -81,7 +81,8 @@ export function ProfileRow({ icon, title, description, separator, danger, extern
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: c.canvas },
-  content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20, gap: 20 },
+  // flexGrow: at least as tall as the screen, so a page can centre something in the space left
+  content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20, gap: 20 },
   heading: { gap: 10 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: { flex: 1, fontSize: 34, fontWeight: "800", color: c.forest },

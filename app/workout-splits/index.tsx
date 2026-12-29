@@ -19,6 +19,11 @@ import { updateCached } from "@/services/resourceCache";
 import { splitDayLabels } from "@/utils/splitDays";
 
 const DANGER = "#AD2C2C";
+// The hollow circle of a split that isn't the current one (the tab bar's inactive grey)
+const GREY = "#839088";
+// How much of a split's box the list icon takes on the right. Remove mode leaves it empty, so the
+// names keep their width and the boxes their height.
+const PLAN_BUTTON_WIDTH = 52;
 // The limit notice: on screen this long, fading out over the last part
 const NOTICE_MS = 3000;
 const NOTICE_FADE_MS = 400;
@@ -30,10 +35,12 @@ function failure(error: unknown, otherwise: string) {
 }
 
 /**
- * The member's saved splits (weekly plans), up to 10, with a green dot on the current one. Tapping
- * another asks, then switches to it: today and the days after use it, earlier days keep theirs. +
- * opens the split picker; the trash icon turns on remove mode, where splits are ticked and deleted
- * together. Opened from Settings and from Today's workout's swap icon, so Back returns to either.
+ * The member's saved splits (weekly plans), up to 10: a green dot on the current one, a grey hollow
+ * circle on the others. Tapping another asks, then switches to it: today and the days after use it,
+ * earlier days keep theirs. The list icon on the right opens that split's plan. + opens the split
+ * picker; the trash icon turns on remove mode, where splits are ticked and deleted together (no
+ * circles or list icons then). Opened from Settings and from Today's workout's swap icon, so Back
+ * returns to either.
  * Everything is on the backend, so nothing changes without a connection.
  */
 export default function WorkoutSplits() {
@@ -210,12 +217,14 @@ export default function WorkoutSplits() {
             </View>
           ) : !saved.length ? <Text style={s.empty}>No splits yet. Tap + to add one.</Text>
           : <>
-            <Text style={s.detail}>{removeMode ? "Tick the splits you want to delete."
+            {/* Two lines each, so the boxes don't move when the trash icon is tapped */}
+            <Text style={s.detail}>{removeMode ? "Tick the splits you want to delete, then tap Delete split drafts at the bottom."
               : "The green dot marks your current split. Tap another one to switch to it."}</Text>
             {saved.map((split) => (
               <SplitRow key={split.id} split={split} removing={removeMode} ticked={ticked.includes(split.id)}
                 switching={typeof busy === "object" && busy?.switching === split.id} disabled={!!busy}
-                onPress={() => pressSplit(split)} />
+                onPress={() => pressSplit(split)}
+                onOpenPlan={() => router.push({ pathname: "/workout-splits/[id]", params: { id: String(split.id) } })} />
             ))}
           </>}
         {!!list && !!splits.error && <Text style={s.detail}>Showing your saved list. {failure(splits.error, "Couldn’t refresh it.")}</Text>}
@@ -240,34 +249,47 @@ export default function WorkoutSplits() {
   );
 }
 
-// One split: its name and the day names the member gave it. In remove mode a tick box comes first.
-function SplitRow({ split, removing, ticked, switching, disabled, onPress }: {
+// One split: its circle, its name with the day names the member gave it, and the icon that opens its
+// plan. In remove mode a tick box takes the circle's place and the icon goes. The icon sits beside
+// the main button, not inside it: VoiceOver can't reach a button within a button.
+function SplitRow({ split, removing, ticked, switching, disabled, onPress, onOpenPlan }: {
   split: WorkoutPlanResponse;
   removing: boolean;
   ticked: boolean;
   switching: boolean;
   disabled: boolean;
   onPress: () => void;
+  onOpenPlan: () => void;
 }) {
   const labels = splitDayLabels(split);
   return (
-    <Pressable accessibilityRole={removing ? "checkbox" : "button"}
-      accessibilityLabel={[split.name, split.active && "current split", labels].filter(Boolean).join(", ")}
-      accessibilityHint={!removing && !split.active ? "Asks before switching to this split" : undefined}
-      accessibilityState={removing ? { checked: ticked, disabled } : { selected: split.active, disabled }}
-      disabled={disabled} onPress={onPress} style={({ pressed }) => [s.row, ticked && s.rowTicked, pressed && s.pressed]}>
-      {removing && (
-        <MaterialCommunityIcons name={ticked ? "checkbox-marked" : "checkbox-blank-outline"} size={24}
-          color={ticked ? c.green : c.muted} />
+    <View style={[s.row, ticked && s.rowTicked]}>
+      <Pressable accessibilityRole={removing ? "checkbox" : "button"}
+        accessibilityLabel={[split.name, split.active && "current split", labels].filter(Boolean).join(", ")}
+        accessibilityHint={!removing && !split.active ? "Asks before switching to this split" : undefined}
+        accessibilityState={removing ? { checked: ticked, disabled } : { selected: split.active, disabled }}
+        disabled={disabled} onPress={onPress}
+        style={({ pressed }) => [s.rowMain, removing && s.rowMainRemoving, pressed && s.pressed]}>
+        <View style={s.markSlot}>
+          {removing ? (
+            <MaterialCommunityIcons name={ticked ? "checkbox-marked" : "checkbox-blank-outline"} size={24}
+              color={ticked ? c.green : c.muted} />
+          ) : switching ? <ActivityIndicator size="small" color={c.green} />
+            : <View testID={split.active ? "current-circle" : "hollow-circle"} style={[s.circle, split.active && s.circleCurrent]} />}
+        </View>
+        <View style={s.rowCopy}>
+          <Text style={s.rowName} numberOfLines={2}>{split.name}</Text>
+          {!!labels && <Text style={s.rowLabels} numberOfLines={2}>{labels}</Text>}
+        </View>
+      </Pressable>
+      {!removing && (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Open the plan of ${split.name}`}
+          accessibilityState={{ disabled }} disabled={disabled} onPress={onOpenPlan}
+          style={({ pressed }) => [s.planButton, pressed && s.pressed]}>
+          <MaterialCommunityIcons name="list-box-outline" size={24} color={c.green} />
+        </Pressable>
       )}
-      <View style={s.dotSlot}>
-        {switching ? <ActivityIndicator size="small" color={c.green} /> : split.active ? <View style={s.dot} /> : null}
-      </View>
-      <View style={s.rowCopy}>
-        <Text style={s.rowName} numberOfLines={2}>{split.name}</Text>
-        {!!labels && <Text style={s.rowLabels} numberOfLines={2}>{labels}</Text>}
-      </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -309,12 +331,17 @@ const s = StyleSheet.create({
   retryText: { color: c.green, fontWeight: "700" },
   error: { color: "#922C2C" },
   row: {
-    flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 12,
+    flexDirection: "row", minHeight: 64,
     borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper,
   },
   rowTicked: { borderColor: c.green, backgroundColor: c.pale },
-  dotSlot: { width: 20, alignItems: "center", justifyContent: "center" },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.green },
+  rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14, paddingVertical: 12 },
+  rowMainRemoving: { paddingRight: PLAN_BUTTON_WIDTH },
+  // As wide as the tick box, so the names don't move when remove mode swaps one for the other
+  markSlot: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
+  circle: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: GREY },
+  circleCurrent: { borderColor: c.green, backgroundColor: c.green },
+  planButton: { width: PLAN_BUTTON_WIDTH, alignItems: "center", justifyContent: "center" },
   rowCopy: { flex: 1, gap: 3 },
   rowName: { fontSize: 16, fontWeight: "700", color: c.forest },
   rowLabels: { fontSize: 13, color: c.muted },

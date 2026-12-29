@@ -19,7 +19,7 @@ import {
   View,
 } from "react-native";
 import { usePlan } from "@/contexts/PlanContext";
-import { planAPI, DayPlanItemDto, WorkoutPlanRequest } from "@/services/planAPI";
+import { planAPI, DayPlanItemDto, WorkoutPlanRequest, WorkoutPlanResponse } from "@/services/planAPI";
 import { isSplitLimit } from "@/services/planErrors";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
@@ -62,10 +62,15 @@ function toPlanRequest(planName: string, weekPlan: WeekPlan): WorkoutPlanRequest
   return { name: planName.trim(), days };
 }
 
-export default function PlanEditor({ draftSetup }: {
+export default function PlanEditor({ draftSetup, savedSplit, onSaved }: {
   // makeCurrent: whether Finalize switches to the new split (onboarding) or only adds it to the
   // Workout Splits list. The backend makes it current anyway when the member has none.
   draftSetup?: { plan: WorkoutPlanRequest; onFinalized: () => void; makeCurrent?: boolean };
+  // One saved split to edit, current or not (the Workout Splits page's list icon). Without it, the
+  // editor opens the current split.
+  savedSplit?: WorkoutPlanResponse;
+  // Gets the server's copy after each save of an existing split
+  onSaved?: (split: WorkoutPlanResponse) => void;
 } = {}) {
   const router = useRouter();
   const initialDraft = draftSetup?.plan;
@@ -109,23 +114,24 @@ export default function PlanEditor({ draftSetup }: {
   const [planPublic, setPlanPublic] = useState(false);
 
   useEffect(() => {
-    if (initialized.current || (!initialDraft && planLoading)) return;
+    if (initialized.current || (!initialDraft && !savedSplit && planLoading)) return;
     initialized.current = true;
-    const initialName = initialDraft?.name ?? activePlan?.name ?? "My Plan";
-    const initialWeek = Object.fromEntries((initialDraft?.days ?? activePlan?.days ?? []).map(day => [
+    const saved = savedSplit ?? activePlan;
+    const initialName = initialDraft?.name ?? saved?.name ?? "My Plan";
+    const initialWeek = Object.fromEntries((initialDraft?.days ?? saved?.days ?? []).map(day => [
       day.dayOfWeek, {
         label: day.label || "",
         restSeconds: day.restSeconds ?? day.items.find(item => item.restSeconds != null)?.restSeconds,
         items: day.items.map(item => ({ ...item })),
       },
     ]));
-    planId.current = initialDraft ? null : activePlan?.id ?? null;
+    planId.current = initialDraft ? null : saved?.id ?? null;
     setPlanName(initialName);
-    setPlanPublic(activePlan?.visibility === "PUBLIC");
+    setPlanPublic(saved?.visibility === "PUBLIC");
     setWeekPlan(initialWeek);
     setSavedDraft(JSON.stringify(toPlanRequest(initialName, initialWeek)));
     setLoading(false);
-  }, [activePlan, planLoading, initialDraft]);
+  }, [activePlan, planLoading, initialDraft, savedSplit]);
 
   useEffect(() => {
     if (!choosingDay || !Number.isSafeInteger(exerciseId) || exerciseId <= 0) return;
@@ -193,7 +199,9 @@ export default function PlanEditor({ draftSetup }: {
           const created = await planAPI.createPlan(request);
           planId.current = created.id;
         } else {
-          await planAPI.updatePlan(id, request);
+          // Two steps on purpose: onSaved?.(await …) wouldn't save at all when there's no onSaved
+          const saved = await planAPI.updatePlan(id, request);
+          onSaved?.(saved);
         }
         setFailedDraft(null);
         await Promise.all([refreshActivePlan(), refreshTodayPlan()]);
@@ -207,7 +215,7 @@ export default function PlanEditor({ draftSetup }: {
       }
     }, AUTOSAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [dirty, needsName, saving, sharing, saveFailed, request, draft, refreshActivePlan, refreshTodayPlan, signedIn, initialDraft]);
+  }, [dirty, needsName, saving, sharing, saveFailed, request, draft, refreshActivePlan, refreshTodayPlan, signedIn, initialDraft, onSaved]);
 
   const canFinalize = signedIn && request.name.length > 0 && request.days.some(day => day.items.length > 0);
   const finalize = async () => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 import { Alert, type AlertButton } from "react-native";
@@ -72,10 +72,44 @@ it("lists the splits with a dot on the current one, and the day names only where
   // Every visit fetches this week's switches too
   expect(mockGetSplits).toHaveBeenCalledTimes(1);
 
+  // A green circle on the current one, a grey hollow one on each of the others
+  expect(screen.getAllByTestId("current-circle")).toHaveLength(1);
+  expect(within(screen.getByRole("button", { name: /^Push Pull Legs, current split/ })).getByTestId("current-circle")).toBeTruthy();
+  expect(screen.getAllByTestId("hollow-circle")).toHaveLength(2);
+
   fireEvent.press(screen.getByRole("button", { name: "Add a split" }));
   expect(mockRouter.push).toHaveBeenCalledWith("/workout-splits/new");
   fireEvent.press(screen.getByRole("button", { name: "Go back" }));
   expect(mockRouter.back).toHaveBeenCalled();
+});
+
+it("opens the plan of the split whose list icon is tapped, without switching to it", async () => {
+  const prompt = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  render(<WorkoutSplits />);
+  fireEvent.press(await screen.findByRole("button", { name: "Open the plan of Upper Lower" }));
+  expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/workout-splits/[id]", params: { id: "2" } });
+  fireEvent.press(screen.getByRole("button", { name: "Open the plan of Push Pull Legs" }));
+  expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/workout-splits/[id]", params: { id: "1" } });
+  expect(prompt).not.toHaveBeenCalled();
+  expect(mockActivate).not.toHaveBeenCalled();
+  prompt.mockRestore();
+});
+
+it("hides the circles and the list icons in remove mode, and brings them back after", async () => {
+  render(<WorkoutSplits />);
+  fireEvent.press(await screen.findByRole("button", { name: "Remove splits" }));
+  expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+  expect(screen.queryByTestId("current-circle")).toBeNull();
+  expect(screen.queryByTestId("hollow-circle")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Open the plan of/ })).toBeNull();
+  // The icon's room stays empty, so the names keep their width and the boxes their height
+  expect(screen.getAllByRole("checkbox")[0]).toHaveStyle({ paddingRight: 52 });
+
+  fireEvent.press(screen.getByRole("button", { name: "Stop removing splits" }));
+  expect(screen.getAllByTestId("current-circle")).toHaveLength(1);
+  expect(screen.getAllByTestId("hollow-circle")).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: /^Open the plan of/ })).toHaveLength(3);
+  expect(screen.getByRole("button", { name: "Open the plan of Upper Lower" })).toHaveStyle({ width: 52 });
 });
 
 it("asks before switching, then switches and moves the dot", async () => {
@@ -97,7 +131,8 @@ it("asks before switching, then switches and moves the dot", async () => {
   await press(lastButtons(prompt), "Switch");
   expect(mockActivate).toHaveBeenCalledWith(2);
   expect(await screen.findByRole("button", { name: "Upper Lower, current split, Upper · Lower" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Push Pull Legs, Push · Pull · Legs" })).toBeTruthy();
+  const old = screen.getByRole("button", { name: "Push Pull Legs, Push · Pull · Legs" });
+  expect(within(old).getByTestId("hollow-circle")).toBeTruthy();
   // The week and the Workout tab pick up the new split
   expect(mockRefreshPlan).toHaveBeenCalled();
   prompt.mockRestore();

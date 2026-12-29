@@ -9,7 +9,7 @@ The root Stack contains `(tabs)` and two flows that cover the tab bar (see Above
 | `(history)` | `/history` | Exercise progression, session summary |
 | `(league)` | `/league` | Community chat, direct messages, member profiles |
 | `(ai)` | `/ai` | Matt |
-| `(profile)` | `/profile` | Profile settings, measurements/progress, gym connection, reports, privacy/support, sign-in |
+| `(profile)` | `/profile` | Profile settings, measurements/progress, plan editor (`/profile/plan`), Sessions (placeholder), gym connection, reports, privacy/support, sign-in |
 
 Parenthesized groups do not change public URLs. Existing links such as `/machine/12`, `/report-issue`, and `/settings/plan` continue to resolve. Shared screens have thin route files that import one implementation from `screens/`; do not restore duplicate routes at the root.
 
@@ -27,7 +27,7 @@ Each stack declares its landing screen with `unstable_settings.initialRouteName`
 Only these sit in the root Stack, declared in `app/_layout.tsx`. Everything else belongs in a tab's stack.
 
 - `onboarding/*`: opened from the sign-up form inside Profile's stack and finished on the Workout tab. It spans signing up, so it's outside the auth guards, and there are no tabs to wander off to halfway. Leave it with `router.dismissTo("/workout")`, or `router.dismissTo("/login")` to go back to the filled form; `router.replace` would stack a second tabs navigator.
-- `workout-splits/*` (members): opened from both Profile (Settings) and Workout (Today's workout's swap icon). One set of routes above the tabs means Back returns to whichever tab opened it.
+- `workout-splits/*` (members; the list, the picker, its draft, and one split's plan at `/workout-splits/[id]`): opened from both Profile (Settings) and Workout (Today's workout's swap icon). One set of routes above the tabs means Back returns to whichever tab opened it.
 
 `__tests__/root-screens-navigation.test.tsx` checks both with the real root layout.
 

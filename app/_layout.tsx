@@ -57,6 +57,7 @@ function RootLayoutNav() {
           <Stack.Screen name="workout-splits/index" options={{ headerShown: false }} />
           <Stack.Screen name="workout-splits/new" options={{ headerShown: false }} />
           <Stack.Screen name="workout-splits/draft" options={{ headerShown: false }} />
+          <Stack.Screen name="workout-splits/[id]" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>
       {user ? <ActiveExerciseTracker /> : null}
