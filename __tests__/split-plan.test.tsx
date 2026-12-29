@@ -94,7 +94,7 @@ it("waits for the server's copy instead of opening an older saved one", async ()
 it("says it can't reach the server, and opens the split on Try again", async () => {
   mockGetSplits.mockRejectedValueOnce(offline());
   render(<SplitPlan />);
-  expect(await screen.findByRole("alert")).toHaveTextContent(/^Couldn’t load this split\. Can't reach UREC Live right now/);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/^Couldn’t load this split\. Can't reach RackHaven right now/);
   fireEvent.press(screen.getByRole("button", { name: "Go back" }));
   expect(mockRouter.back).toHaveBeenCalled();
   fireEvent.press(screen.getByRole("button", { name: "Try again" }));

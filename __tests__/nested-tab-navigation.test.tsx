@@ -36,9 +36,13 @@ function FixtureScreen() {
     <Pressable accessibilityRole="button" accessibilityLabel="Open machine" onPress={() => router.push({ pathname: "/machine/[id]", params: { id: 12 } })}><Text>Machine</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open equipment exercise" onPress={() => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 3 } })}><Text>Exercise</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open workout exercise" onPress={() => router.push({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 3 } })}><Text>Workout exercise</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Explore AI exercise" onPress={() => router.push({ pathname: "/(tabs)/(ai)/explore/exercise/[id]", params: { id: 3 } })}><Text>AI exercise</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Explore AI equipment" onPress={() => router.push({ pathname: "/(tabs)/(ai)/explore/machine/[id]", params: { id: 12 } })}><Text>AI equipment</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Call staff" onPress={() => router.push("/help-request")}><Text>Help</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Report problem" onPress={() => router.push("/report-issue")}><Text>Report</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open profile settings" onPress={() => router.push("/profile/settings")}><Text>Settings</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open workout gym" onPress={() => router.push("/(tabs)/(workout)/settings/gym")}><Text>Gym</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open profile gym" onPress={() => router.push("/(tabs)/(profile)/settings/gym")}><Text>Profile gym</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()}><Text>Back</Text></Pressable>
   </View>;
   return pathname === "/help-request" || pathname === "/report-issue"
@@ -93,9 +97,9 @@ beforeEach(() => { mockUser = { username: "sam" }; mockGym = { id: 7, name: "URE
 
 it("switches all six native tabs with no separate navigation bar", async () => {
   const result = start("/workout");
-  for (const tab of ["Equipment", "History", "League", "AI", "Profile", "Workout"]) {
+  for (const tab of ["Explore", "History", "League", "AI", "Profile", "Workout"]) {
     fireEvent.press(screen.getByText(tab));
-    await expectTab(result, tab.toLowerCase());
+    await expectTab(result, tab === "Explore" ? "equipment" : tab.toLowerCase());
   }
 });
 
@@ -109,7 +113,7 @@ it("keeps machine and exercise details in Equipment and returns to the machine",
   await expectPath(result, "/machine/12", "equipment");
   fireEvent.press(screen.getByText("History"));
   await expectTab(result, "history");
-  fireEvent.press(screen.getByText("Equipment"));
+  fireEvent.press(screen.getByText("Explore"));
   await expectPath(result, "/machine/12", "equipment");
 });
 
@@ -128,6 +132,37 @@ it("keeps Workout exercise details in Workout", async () => {
   await expectPath(result, "/exercise/3", "workout");
   press("Go back");
   await expectPath(result, "/workout/library", "workout");
+});
+
+it.each(["/workout/library", "/workout/equipment/3", "/workout-session"])("returns to Workout home when its tab is pressed from %s", async (path) => {
+  const result = start(path);
+  fireEvent.press(screen.getByText("Workout"));
+  await expectPath(result, "/workout", "workout");
+});
+
+it("returns to Workout home from exercise details and after switching tabs", async () => {
+  const result = start("/workout/library");
+  press("Open workout exercise");
+  await expectPath(result, "/exercise/3", "workout");
+  fireEvent.press(screen.getByText("Workout"));
+  await expectPath(result, "/workout", "workout");
+  press("Open workout exercise");
+  fireEvent.press(screen.getByText("History"));
+  await expectTab(result, "history");
+  fireEvent.press(screen.getByText("Workout"));
+  await expectPath(result, "/workout", "workout");
+});
+
+it("explores exercises and equipment inside AI and returns to the chat", async () => {
+  const result = start("/ai");
+  press("Explore AI exercise");
+  await expectPath(result, "/explore/exercise/3", "ai");
+  press("Go back");
+  await expectPath(result, "/ai", "ai");
+  press("Explore AI equipment");
+  await expectPath(result, "/explore/machine/12", "ai");
+  press("Go back");
+  await expectPath(result, "/ai", "ai");
 });
 
 it("resets Profile's nested stack when its tab is pressed", async () => {
@@ -152,4 +187,20 @@ it("keeps guest sign-in inside Profile's stack with tabs available", async () =>
   await expectPath(result, "/login", "profile");
   fireEvent.press(screen.getByText("Workout"));
   await expectTab(result, "workout");
+});
+
+it.each(["/workout", "/workout-session"])("returns from gym settings to %s inside Workout", async (path) => {
+  const result = start(path);
+  press("Open workout gym");
+  await expectPath(result, "/settings/gym", "workout");
+  press("Go back");
+  await expectPath(result, path, "workout");
+});
+
+it("returns from gym settings to Profile when opened there", async () => {
+  const result = start("/profile/settings");
+  press("Open profile gym");
+  await expectPath(result, "/settings/gym", "profile");
+  press("Go back");
+  await expectPath(result, "/profile/settings", "profile");
 });

@@ -1,3 +1,5 @@
+import { useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -11,6 +13,8 @@ interface ReactionsRowProps {
 
 /** Reaction chips under a message: each emoji with how many people used it, mine highlighted. */
 export default function ReactionsRow({ reactions, me, alignRight, onToggle }: ReactionsRowProps) {
+  const styles = useThemedStyles(createStyles);
+
   const entries = Object.entries(reactions).filter(([, users]) => users.length > 0);
   if (entries.length === 0) return null;
 
@@ -37,7 +41,7 @@ export default function ReactionsRow({ reactions, me, alignRight, onToggle }: Re
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 3 },
   left: { alignSelf: "flex-start" },
   right: { alignSelf: "flex-end" },
@@ -48,12 +52,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 12,
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderWidth: 1,
-    borderColor: "#e8e8e8",
+    borderColor: themeColors.line,
   },
-  chipMine: { backgroundColor: "#E8F5E9", borderColor: "#4CAF50" },
+  chipMine: { backgroundColor: themeColors.pale, borderColor: themeColors.green },
   emoji: { fontSize: 13 },
-  count: { fontSize: 12, fontWeight: "700", color: "#666" },
-  countMine: { color: "#2E7D32" },
-});
+  count: { fontSize: 12, fontWeight: "700", color: themeColors.muted },
+  countMine: { color: themeColors.green },
+}));

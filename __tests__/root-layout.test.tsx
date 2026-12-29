@@ -74,17 +74,20 @@ describe("Root layout", () => {
     setCacheGymScope(null);
   });
 
-  it("keys saved machine data by the member's gym", () => {
+  it("keys saved machine data by the member's gym", async () => {
     render(<RootLayout />);
+    await act(async () => {});
     expect(cacheKeys.machines).toBe("machines@7");
 
     mockGym = null;
     render(<RootLayout />);
+    await act(async () => {});
     expect(cacheKeys.machines).toBe("machines@none");
   });
 
-  it("keeps machine statuses live for a signed-in member", () => {
+  it("keeps machine statuses live for a signed-in member", async () => {
     render(<RootLayout />);
+    await act(async () => {});
     expect(mockLiveUpdates).toHaveBeenLastCalledWith(true);
   });
 
@@ -102,6 +105,7 @@ describe("Root layout", () => {
     await AsyncStorage.setItem("matt:enabled:sam", "true");
     try {
       render(<RootLayout />);
+    await act(async () => {});
       await act(async () => {});
       expect(screen.getByText("screen:(tabs)")).toBeTruthy();
       expect(screen.queryByText("screen:matt")).toBeNull();
@@ -111,29 +115,32 @@ describe("Root layout", () => {
     }
   });
 
-  it("shows the unreachable notice on the sign-in screen", () => {
+  it("shows the unreachable notice on the sign-in screen", async () => {
     mockUser = null;
     render(<RootLayout />);
+    await act(async () => {});
 
     expect(screen.getByText("backend notice")).toBeTruthy();
     expect(screen.getByText("screen:(tabs)")).toBeTruthy();
     expect(mockLiveUpdates).toHaveBeenLastCalledWith(false);
   });
 
-  it("keeps the tab navigator mounted when a gym is missing", () => {
+  it("keeps the tab navigator mounted when a gym is missing", async () => {
     mockGym = null;
     mockPathname = "/equipment";
     render(<RootLayout />);
+    await act(async () => {});
 
     expect(screen.getByText("screen:(tabs)")).toBeTruthy();
     expect(screen.getByText("backend notice")).toBeTruthy();
   });
 
-  it("keeps the tab navigator mounted while a gym loads", () => {
+  it("keeps the tab navigator mounted while a gym loads", async () => {
     mockGym = null;
     mockGymLoading = true;
     mockPathname = "/machine/12";
     render(<RootLayout />);
+    await act(async () => {});
 
     expect(screen.getByText("screen:(tabs)")).toBeTruthy();
   });

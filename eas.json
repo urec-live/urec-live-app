@@ -19,10 +19,18 @@
     },
     "production": {
       "environment": "production",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "ios": {
+        "scheme": "urecliveapp"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6849714897",
+        "appleTeamId": "KRBV7RCV35"
+      }
+    }
   }
 }

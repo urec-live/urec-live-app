@@ -144,7 +144,7 @@ it("leaves everything as it was when the switch can't reach the server", async (
   render(<WorkoutSplits />);
   fireEvent.press(await screen.findByRole("button", { name: /^Upper Lower/ }));
   await press(lastButtons(prompt), "Switch");
-  expect(await screen.findByRole("alert")).toHaveTextContent(/Can't reach UREC Live right now/);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/Can't reach RackHaven right now/);
   expect(screen.getByRole("button", { name: /^Push Pull Legs, current split/ })).toBeTruthy();
   prompt.mockRestore();
 });
@@ -191,7 +191,7 @@ it("keeps a split that couldn't be deleted ticked, and counts one deleted elsewh
   fireEvent.press(screen.getByRole("button", { name: "Delete split drafts (2)" }));
   await press(lastButtons(prompt), "Confirm");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(/^Couldn’t delete 1 split\. Can't reach UREC Live right now/);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/^Couldn’t delete 1 split\. Can't reach RackHaven right now/);
   expect(screen.queryByText("Upper Lower")).toBeNull();
   expect(screen.getByRole("checkbox", { name: /^My summer split/ })).toBeChecked();
   expect(screen.getByRole("button", { name: "Delete split drafts (1)" })).toBeEnabled();
@@ -239,7 +239,7 @@ it("shows how to start when there are no splits, without the trash icon", async 
 it("says it can't reach the server, and loads the list on Try again", async () => {
   mockGetSplits.mockRejectedValueOnce(offline());
   render(<WorkoutSplits />);
-  expect(await screen.findByText(/^Couldn’t load your splits\. Can't reach UREC Live right now/)).toBeTruthy();
+  expect(await screen.findByText(/^Couldn’t load your splits\. Can't reach RackHaven right now/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Add a split" })).toBeDisabled();
   fireEvent.press(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("button", { name: /^Push Pull Legs, current split/ })).toBeTruthy();

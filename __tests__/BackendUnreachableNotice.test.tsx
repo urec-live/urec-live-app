@@ -19,8 +19,8 @@ const answeredError = (status: number) =>
     config: { headers: new AxiosHeaders() },
   });
 
-const NETWORK_TITLE = "Can't reach UREC Live";
-const SERVER_TITLE = "UREC Live isn't responding";
+const NETWORK_TITLE = "Can't reach RackHaven";
+const SERVER_TITLE = "RackHaven isn't responding";
 const NETWORK_STEPS =
   "Check your Wi-Fi or mobile data, then try again. If your connection is fine, the server may be down for a moment. If it keeps happening, close and reopen the app.";
 
@@ -248,10 +248,10 @@ describe("BackendUnreachableNotice", () => {
       fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     });
 
-    expect(screen.getByText("Still can't reach UREC Live")).toBeTruthy();
+    expect(screen.getByText("Still can't reach RackHaven")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).not.toBeDisabled();
     wait(9_999);
-    expect(screen.getByText("Still can't reach UREC Live")).toBeTruthy();
+    expect(screen.getByText("Still can't reach RackHaven")).toBeTruthy();
     wait(1);
     expect(screen.toJSON()).toBeNull();
   });

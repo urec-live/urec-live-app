@@ -1,3 +1,4 @@
+import { useThemedStyles } from '@/contexts/DisplayContext';
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
@@ -6,8 +7,10 @@ import {
   ExerciseInput,
   LoggingMode,
 } from "@/services/exerciseAPI";
-import { catalogStyles as s } from "@/constants/catalogStyles";
+import { createCatalogStyles } from "@/constants/catalogStyles";
 export default function CustomExercise() {
+  const s = useThemedStyles(createCatalogStyles);
+
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const [form, setForm] = useState<ExerciseInput>({

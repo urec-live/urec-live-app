@@ -1,3 +1,5 @@
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { localSessionResponses, mergeLocalSessions, saveGuestRoutine, useGuestCatalog, useGuestData, type RestSetting } from "@/services/guestWorkouts";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
@@ -21,7 +23,6 @@ import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSh
 import EditToggle from "@/components/workout/EditToggle";
 import SessionTimerBox from "@/components/workout/SessionTimer";
 import WeekdayStrip from "@/components/workout/WeekdayStrip";
-import { workoutColors as c } from "@/components/workout/palette";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlan } from "@/contexts/PlanContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
@@ -46,14 +47,14 @@ import {
 import type { MattAction } from "@/services/mattWorkout";
 
 const EXERCISE_NOTE_MAX_LENGTH = 1000;
-const restColors = {
-  ink: "#153F35",
-  muted: "#597269",
-  green: "#007D5A",
-  trackOff: "#DCE5E0",
-  control: "#EEF6F1",
-  border: "#D9E6DE",
-};
+const createRestColors = (themeColors: AppColors) => ({
+  ink: themeColors.forest,
+  muted: themeColors.muted,
+  green: themeColors.green,
+  trackOff: themeColors.line,
+  control: themeColors.pale,
+  border: themeColors.line,
+});
 
 const REST_STEP_SECONDS = 15;
 const MAX_REST_SECONDS = 300;
@@ -239,12 +240,15 @@ function Header({ title, action, label, disabled, extra, busy, splits = true }: 
   splits?: boolean;
 }) {
   const { user } = useAuth();
+  const { dark } = useDisplay();
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
   return (
     <View style={s.header}>
-      <StatusBar style="dark" />
+      <StatusBar style={dark ? "light" : "dark"} />
       <Pressable accessibilityRole="button" accessibilityLabel="Back to Workout"
         style={s.back} onPress={() => router.canGoBack() ? router.back() : router.replace("/workout")}>
-        <MaterialCommunityIcons name="chevron-left" size={26} color={c.green} />
+        <MaterialCommunityIcons name="chevron-left" size={26} color={themeColors.green} />
       </Pressable>
       {/* "Wednesday" shrinks rather than wrapping next to the buttons, a bit more when all three show */}
       <Text style={s.headerTitle} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{title}</Text>
@@ -254,7 +258,7 @@ function Header({ title, action, label, disabled, extra, busy, splits = true }: 
           accessibilityHint="Opens your splits, where you can switch, add or delete one"
           disabled={busy} accessibilityState={{ disabled: !!busy }} onPress={() => router.push("/workout-splits")}
           style={({ pressed }) => [s.reset, (pressed || busy) && s.disabled]}>
-          <MaterialCommunityIcons name="swap-horizontal" size={24} color={c.green} />
+          <MaterialCommunityIcons name="swap-horizontal" size={24} color={themeColors.green} />
         </Pressable>
       )}
       {extra}
@@ -270,13 +274,15 @@ function Header({ title, action, label, disabled, extra, busy, splits = true }: 
 
 // Loading and error states. The weekday strip stays usable, so a slow or broken day never traps the member.
 function Message({ days, detail, busy, retry }: { days: DayNav; detail: string; busy?: boolean; retry?: () => void }) {
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
   return (
     <View style={s.page}>
       <Header title={workoutTitle(days.selected, days.today)} />
       <WeekdayStrip selected={days.selected} today={days.today} live={days.live} onSelect={days.onSelect} />
       <View style={s.content}>
         <Text style={s.detail}>{detail}</Text>
-        {busy ? <ActivityIndicator color={c.green} /> : !!retry && (
+        {busy ? <ActivityIndicator color={themeColors.green} /> : !!retry && (
           <Pressable accessibilityRole="button" style={s.link} onPress={retry}>
             <Text style={s.linkText}>Try again</Text>
           </Pressable>
@@ -292,6 +298,9 @@ function Message({ days, detail, busy, retry }: { days: DayNav; detail: string; 
 // An earlier day that follows another split than the current one (see splitOnDay) only says why
 // it's empty: exercises added here would go to the current split, which that day doesn't show.
 function EmptyDay({ days, split }: { days: DayNav; split: DaySplit }) {
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   const { user } = useAuth();
   const { activePlan, refreshActivePlan, refreshTodayPlan } = usePlan();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -353,7 +362,7 @@ function EmptyDay({ days, split }: { days: DayNav; split: DaySplit }) {
           {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
           <Pressable accessibilityRole="button" disabled={saving} accessibilityState={{ disabled: saving }}
             style={[s.addExercise, saving && s.disabled]} onPress={() => setPickerOpen(true)}>
-            {saving ? <ActivityIndicator accessibilityLabel="Saving to your plan" color={c.green} />
+            {saving ? <ActivityIndicator accessibilityLabel="Saving to your plan" color={themeColors.green} />
               : <Text style={s.linkText}>+ Add Exercises</Text>}
           </Pressable>
         </>}
@@ -387,6 +396,8 @@ function Logger({ days, date, day, session, sessionId, live, actions, catalog, h
   guest: boolean;
   syncTo: SyncTarget;
 }) {
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
   const { currentSession } = useWorkout();
   const { refreshActivePlan, refreshTodayPlan } = usePlan();
   const { gym } = useGym();
@@ -1113,7 +1124,7 @@ function Logger({ days, date, day, session, sessionId, live, actions, catalog, h
               accessibilityHint="Asks first, then clears this day's workout and its sets in History"
               disabled={saving} accessibilityState={{ disabled: saving }} onPress={confirmReset}
               style={({ pressed }) => [s.reset, (pressed || saving) && s.disabled]}>
-              <MaterialCommunityIcons name="autorenew" size={24} color={c.green} />
+              <MaterialCommunityIcons name="autorenew" size={24} color={themeColors.green} />
             </Pressable>
           )}
           label={editable ? "Finish" : session?.status === "COMPLETE" ? "Resume" : "Start"}
@@ -1134,7 +1145,7 @@ function Logger({ days, date, day, session, sessionId, live, actions, catalog, h
                 accessibilityHint="Asks first, then makes this day of your split match this workout"
                 disabled={saving} accessibilityState={{ disabled: saving }} onPress={confirmSync}
                 style={({ pressed }) => [s.sync, (pressed || saving) && s.disabled]}>
-                <MaterialCommunityIcons name="calendar-sync" size={22} color={c.green} />
+                <MaterialCommunityIcons name="calendar-sync" size={22} color={themeColors.green} />
               </Pressable>
             )}
             <EditToggle on={editing} onToggle={toggleEdit} disabled={saving} />
@@ -1182,7 +1193,7 @@ function Logger({ days, date, day, session, sessionId, live, actions, catalog, h
                 {/* The card and the rest timer under it are one piece, so a dragged card takes its timer along */}
                 <View style={[s.card, activeKey === block.key && s.activeCard]}>
                   <View style={s.exerciseHeading}>
-                    {handle || <View style={s.icon}><MaterialCommunityIcons name="dumbbell" size={22} color={c.green} /></View>}
+                    {handle || <View style={s.icon}><MaterialCommunityIcons name="dumbbell" size={22} color={themeColors.green} /></View>}
                     <View style={s.exerciseInfo}>
                       <Text accessibilityRole="header" style={s.exercise}>{block.name}</Text>
                       <Text style={s.detail}>{[block.muscle, block.equipment].filter(Boolean).join(" · ")}</Text>
@@ -1196,7 +1207,7 @@ function Logger({ days, date, day, session, sessionId, live, actions, catalog, h
                             Keyboard.dismiss();
                             setReplacementKey(block.key);
                           }}>
-                          <MaterialCommunityIcons name="swap-horizontal" size={23} color={c.green} />
+                          <MaterialCommunityIcons name="swap-horizontal" size={23} color={themeColors.green} />
                         </Pressable>
                       )}
                     {/* While editing, the trash icon takes the info icon's place */}
@@ -1206,7 +1217,7 @@ function Logger({ days, date, day, session, sessionId, live, actions, catalog, h
                           Keyboard.dismiss();
                           confirmRemoveExercise(block.key);
                         }}>
-                        <MaterialCommunityIcons name="trash-can-outline" size={23} color={c.green} />
+                        <MaterialCommunityIcons name="trash-can-outline" size={23} color={themeColors.green} />
                       </Pressable>
                     )}
                     {!tools && <Pressable accessibilityRole="button" accessibilityLabel={`About ${block.name}`}
@@ -1214,7 +1225,7 @@ function Logger({ days, date, day, session, sessionId, live, actions, catalog, h
                         Keyboard.dismiss();
                         setExerciseMenuKey(block.key);
                       }}>
-                      <MaterialCommunityIcons name="information-outline" size={23} color={c.green} />
+                      <MaterialCommunityIcons name="information-outline" size={23} color={themeColors.green} />
                     </Pressable>}
                   </View>
                   {!!block.notes && <Text style={s.detail}>{block.notes}</Text>}
@@ -1277,7 +1288,7 @@ function Logger({ days, date, day, session, sessionId, live, actions, catalog, h
                       if (gym) openEquipment(menuBlock);
                       else {
                         closeExerciseMenu();
-                        router.push("/settings/gym");
+                        router.push("/(tabs)/(workout)/settings/gym");
                       }
                     }} />
                   {/* Notes are part of the workout, so they can be added while it's live */}
@@ -1289,7 +1300,7 @@ function Logger({ days, date, day, session, sessionId, live, actions, catalog, h
                   <Text style={s.detail}>Log at least one set to save this note in History.</Text>
                   <TextInput accessibilityLabel="Exercise note" multiline maxLength={EXERCISE_NOTE_MAX_LENGTH}
                     style={s.noteInput} value={noteDraft} onChangeText={setNoteDraft}
-                    placeholder="e.g. Use seat position 4" placeholderTextColor={c.muted} />
+                    placeholder="e.g. Use seat position 4" placeholderTextColor={themeColors.muted} />
                   <WorkoutSheetButton label="Save note" disabled={saving}
                     onPress={() => saveNote(menuBlock, noteDraft)} />
                 </>
@@ -1339,6 +1350,8 @@ function reorder<T>(items: T[], from: number, to: number): T[] {
 function CoachButton({ label, block, primary, disabled, onPress }: {
   label: string; block: ExerciseBlock; primary?: boolean; disabled: boolean; onPress: () => void;
 }) {
+  const s = useThemedStyles(createS);
+
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${block.name}`}
       disabled={disabled} onPress={onPress} style={({ pressed }) => [
@@ -1374,6 +1387,8 @@ function RestGap({ exercise, setting, running, paused, remaining, fraction, disa
   onContinue: () => void;
   onEnd: () => void;
 }) {
+  const s = useThemedStyles(createS);
+  const restColors = useThemedStyles(createRestColors);
   const resting = running && remaining > 0;
   const adjustable = resting ? remaining : setting.seconds;
   return (
@@ -1457,6 +1472,9 @@ function SetTable({ block, editable, tools, saving, onAdd, onRemove, onPatch, on
   onPatch: (key: number, change: Partial<Row>) => void;
   onComplete: (row: Row) => void;
 }) {
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   const columns = fields[block.mode];
   const locked = saving || !editable;
 
@@ -1498,12 +1516,12 @@ function SetTable({ block, editable, tools, saving, onAdd, onRemove, onPatch, on
                 accessibilityState={{ checked: row.loggedAt != null, disabled: locked }}
                 disabled={locked} style={[s.check, row.loggedAt != null && s.checkSelected, !editable && s.disabled]}
                 onPress={() => toggle(row)}>
-                <MaterialCommunityIcons name="check" size={21} color={row.loggedAt != null ? c.paper : c.green} />
+                <MaterialCommunityIcons name="check" size={21} color={row.loggedAt != null ? themeColors.paper : themeColors.green} />
               </Pressable>
               {tools && (
                 <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${block.name} set ${index + 1}`}
                   disabled={saving} style={s.info} onPress={() => onRemove(row.key)}>
-                  <MaterialCommunityIcons name="minus-circle-outline" size={20} color={c.muted} />
+                  <MaterialCommunityIcons name="minus-circle-outline" size={20} color={themeColors.muted} />
                 </Pressable>
               )}
             </View>
@@ -1514,7 +1532,7 @@ function SetTable({ block, editable, tools, saving, onAdd, onRemove, onPatch, on
         <Pressable accessibilityRole="button" accessibilityLabel={`Add set to ${block.name}`}
           disabled={saving || block.rows.length >= 100} onPress={onAdd}
           style={[s.add, block.rows.length >= 100 && s.disabled]}>
-          <MaterialCommunityIcons name="plus" size={20} color={c.green} />
+          <MaterialCommunityIcons name="plus" size={20} color={themeColors.green} />
           <Text style={s.linkText}>Add set</Text>
         </Pressable>
       )}
@@ -1522,21 +1540,23 @@ function SetTable({ block, editable, tools, saving, onAdd, onRemove, onPatch, on
   );
 }
 
-const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: c.canvas },
-  header: { backgroundColor: c.canvas, paddingHorizontal: 20, paddingTop: 18, alignItems: "center", flexDirection: "row", gap: 12 },
+const createS = (themeColors: AppColors) => {
+  const restColors = createRestColors(themeColors);
+  return StyleSheet.create({
+  page: { flex: 1, backgroundColor: "transparent" },
+  header: { backgroundColor: "transparent", paddingHorizontal: 20, paddingTop: 18, alignItems: "center", flexDirection: "row", gap: 12 },
   back: { minWidth: 30, minHeight: 44, justifyContent: "center", alignItems: "flex-start" },
-  headerTitle: { flex: 1, color: c.forest, fontSize: 29, fontWeight: "800" },
-  finish: { paddingHorizontal: 16, minHeight: 44, justifyContent: "center", borderRadius: 13, backgroundColor: c.lime },
-  reset: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 13, backgroundColor: c.pale },
-  finishText: { color: c.forest, fontWeight: "800" },
+  headerTitle: { flex: 1, color: themeColors.forest, fontSize: 29, fontWeight: "800" },
+  finish: { paddingHorizontal: 16, minHeight: 44, justifyContent: "center", borderRadius: 13, backgroundColor: themeColors.primary },
+  reset: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 13, backgroundColor: themeColors.pale },
+  finishText: { color: themeColors.onPrimary, fontWeight: "800" },
   disabled: { opacity: 0.45 },
   content: { padding: 20, gap: 12, paddingBottom: 36 },
-  detail: { color: c.muted, fontSize: 14 },
-  emptyTitle: { color: c.forest, fontSize: 20, fontWeight: "800" },
+  detail: { color: themeColors.muted, fontSize: 14 },
+  emptyTitle: { color: themeColors.forest, fontSize: 20, fontWeight: "800" },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  addExercise: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: c.pale },
-  linkText: { color: c.green, fontWeight: "700" },
+  addExercise: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: themeColors.pale },
+  linkText: { color: themeColors.green, fontWeight: "700" },
   // The timer on the left; Sync (when it shows), the Edit toggle and Matt on the right. On a narrow phone,
   // or with Sync beside a paused timer, the right side drops below the timer instead of squeezing it.
   planHeading: {
@@ -1544,13 +1564,13 @@ const s = StyleSheet.create({
     rowGap: 8, columnGap: 8, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4,
   },
   headingEnd: { flexDirection: "row", alignItems: "center", gap: 8, marginLeft: "auto" },
-  mattButton: { minHeight: 44, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 12, backgroundColor: c.pale },
-  mattRunning: { backgroundColor: c.green },
+  mattButton: { minHeight: 44, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 12, backgroundColor: themeColors.pale },
+  mattRunning: { backgroundColor: themeColors.green },
   // Sync, left of Edit: a pale 44-point square like it
-  sync: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: c.pale },
+  sync: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: themeColors.pale },
   restGap: {
     marginHorizontal: 12, paddingHorizontal: 10, paddingVertical: 2,
-    borderRadius: 12, borderWidth: 1, borderColor: restColors.border, backgroundColor: c.paper,
+    borderRadius: 12, borderWidth: 1, borderColor: restColors.border, backgroundColor: themeColors.paper,
   },
   restGapActive: { paddingBottom: 8, borderColor: restColors.green },
   restGapCountdown: { color: restColors.ink, fontSize: 22, fontWeight: "800", fontVariant: ["tabular-nums"] },
@@ -1563,7 +1583,7 @@ const s = StyleSheet.create({
   restToggle: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
   restToggleTrack: { width: 44, height: 28, borderRadius: 14, padding: 3, backgroundColor: restColors.trackOff },
   restToggleOn: { alignItems: "flex-end", backgroundColor: restColors.green },
-  restToggleThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: c.paper },
+  restToggleThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: themeColors.paper },
   restStatus: { color: restColors.muted, fontSize: 14, fontWeight: "500" },
   restDuration: { color: restColors.ink, fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
   restActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
@@ -1573,31 +1593,31 @@ const s = StyleSheet.create({
   },
   restButtonText: { color: restColors.green, fontSize: 14, fontWeight: "700" },
   restEnd: { backgroundColor: restColors.green },
-  restEndText: { color: c.paper, fontSize: 14, fontWeight: "700" },
+  restEndText: { color: themeColors.paper, fontSize: 14, fontWeight: "700" },
   restTrack: { height: 4, marginTop: 8, backgroundColor: restColors.control, borderRadius: 2, overflow: "hidden" },
   restFill: { height: "100%", backgroundColor: restColors.green },
   restFillPaused: { backgroundColor: restColors.muted },
   exerciseMenu: { marginTop: 12, gap: 10 },
   noteInput: {
-    minHeight: 100, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 12,
-    color: c.forest, fontSize: 16, textAlignVertical: "top",
+    minHeight: 100, borderWidth: 1, borderColor: themeColors.line, borderRadius: 12, padding: 12,
+    color: themeColors.forest, fontSize: 16, textAlignVertical: "top",
   },
-  voicePanel: { padding: 12, backgroundColor: c.pale, borderRadius: 12 },
-  activeCard: { borderWidth: 2, borderColor: c.green },
+  voicePanel: { padding: 12, backgroundColor: themeColors.pale, borderRadius: 12 },
+  activeCard: { borderWidth: 2, borderColor: themeColors.green },
   mattActions: { gap: 6, marginTop: 4 },
-  mattAction: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: c.pale },
-  mattActionPrimary: { backgroundColor: c.green },
-  mattActionText: { color: c.paper },
-  card: { backgroundColor: c.paper, borderColor: c.line, borderWidth: 1, borderRadius: 20, padding: 14, gap: 8 },
+  mattAction: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: themeColors.pale },
+  mattActionPrimary: { backgroundColor: themeColors.primary },
+  mattActionText: { color: themeColors.onPrimary },
+  card: { backgroundColor: themeColors.paper, borderColor: themeColors.line, borderWidth: 1, borderRadius: 20, padding: 14, gap: 8 },
   exerciseHeading: { flexDirection: "row", alignItems: "center", gap: 11, marginBottom: 4 },
   exerciseInfo: { flex: 1, gap: 3 },
-  icon: { backgroundColor: c.pale, borderRadius: 12, width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  exercise: { color: c.green, fontSize: 18, fontWeight: "800" },
+  icon: { backgroundColor: themeColors.pale, borderRadius: 12, width: 42, height: 42, alignItems: "center", justifyContent: "center" },
+  exercise: { color: themeColors.green, fontSize: 18, fontWeight: "800" },
   setRow: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10 },
-  checkedRow: { backgroundColor: c.pale },
-  column: { color: c.muted, fontSize: 12, textAlign: "center", fontWeight: "700" },
+  checkedRow: { backgroundColor: themeColors.pale },
+  column: { color: themeColors.muted, fontSize: 12, textAlign: "center", fontWeight: "700" },
   setNumber: { width: 32, textAlign: "center" },
-  number: { color: c.forest, fontWeight: "700" },
+  number: { color: themeColors.forest, fontWeight: "700" },
   field: { flex: 1, minWidth: 0 },
   // The tick, and while editing the minus beside it
   rowActions: { width: 44, flexDirection: "row", alignItems: "center" },
@@ -1608,8 +1628,9 @@ const s = StyleSheet.create({
   // One exercise in the list: its card, then its rest timer
   exerciseUnit: { gap: 12 },
   setList: { gap: 6 },
-  add: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: c.canvas, borderRadius: 10 },
-  check: { width: 44, height: 44, borderRadius: 10, backgroundColor: c.canvas, justifyContent: "center", alignItems: "center" },
-  checkSelected: { backgroundColor: c.green },
-  error: { color: "#922C2C" },
+  add: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: themeColors.canvas, borderRadius: 10 },
+  check: { width: 44, height: 44, borderRadius: 10, backgroundColor: themeColors.canvas, justifyContent: "center", alignItems: "center" },
+  checkSelected: { backgroundColor: themeColors.primary },
+  error: { color: themeColors.error },
 });
+};

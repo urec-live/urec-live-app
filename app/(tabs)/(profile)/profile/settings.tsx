@@ -1,8 +1,10 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, TextInput } from "react-native";
 import { ProfileGroup, ProfilePage, ProfileRow } from "@/components/profile/ProfilePage";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
 import { usePlan } from "@/contexts/PlanContext";
@@ -14,6 +16,9 @@ import { messagingAPI } from "@/services/messagingAPI";
 import { socialAPI } from "@/services/socialAPI";
 
 export default function ProfileSettings() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const { gym } = useGym();
   const { activePlan } = usePlan();
@@ -90,7 +95,7 @@ export default function ProfileSettings() {
     resetWorkout();
     await signOut({ deletedAccount: true });
     router.replace("/workout");
-    Alert.alert("Account deleted", "Your UREC Live account has been deleted.");
+    Alert.alert("Account deleted", "Your RackHaven account has been deleted.");
   }
 
   function handleLogoutPress() {
@@ -121,8 +126,12 @@ export default function ProfileSettings() {
         <ProfileRow icon="timer-outline" title="Sessions" description="Coming soon"
           onPress={() => router.push("/profile/sessions")} />
       </ProfileGroup>
+      <ProfileGroup title="Preferences">
+        <ProfileRow icon="palette-outline" title="Display" description="Theme colors and appearance"
+          onPress={() => router.push("/profile/display")} />
+      </ProfileGroup>
       <ProfileGroup title="Privacy">
-        <ProfileRow icon="shield-account-outline" title="Privacy policy" description="How UREC Live uses your information"
+        <ProfileRow icon="shield-account-outline" title="Privacy policy" description="How RackHaven uses your information"
           onPress={() => router.push("/privacy-policy")} />
         <ProfileRow icon="block-helper" title="Blocked members" description={blocksBusy ? "Updating…" : "Manage who can interact with you in chat"}
           onPress={blocksBusy ? undefined : loadBlockedUsers} />
@@ -135,13 +144,13 @@ export default function ProfileSettings() {
         <ProfileRow icon="account-outline" title="Public profile" description="Let others see your stats and PRs"
           trailing={
             <Switch accessibilityLabel="Public profile" value={isPublic} disabled={savingPrivacy}
-              ios_backgroundColor="#D3DDD1" trackColor={{ false: "#D3DDD1", true: c.green }}
+              ios_backgroundColor={themeColors.line} trackColor={{ false: themeColors.line, true: themeColors.green }}
               onValueChange={handlePublicToggle} />
           } />
         {privacyError && <Text accessibilityRole="alert" style={styles.error}>Couldn’t save your privacy preference. Try again.</Text>}
       </ProfileGroup>
       <ProfileGroup title="Support">
-        <ProfileRow icon="lifebuoy" title="Help & support" description="Contact UREC Live or report a chat message"
+        <ProfileRow icon="lifebuoy" title="Help & support" description="Contact RackHaven or report a chat message"
           onPress={() => router.push("/support")} />
         <ProfileRow icon="clipboard-check-outline" title="My equipment reports" description="Track repairs on reported machines"
           onPress={() => router.push("/(tabs)/(profile)/my-reports")} />
@@ -177,10 +186,10 @@ export default function ProfileSettings() {
   );
 }
 
-const styles = StyleSheet.create({
-  confirmation: { color: c.forest, paddingHorizontal: 15, paddingBottom: 8 },
-  input: { marginHorizontal: 15, padding: 12, minHeight: 44, borderWidth: 1, borderColor: c.green, color: c.forest, borderRadius: 8 },
-  error: { color: "#AD2C2C", paddingHorizontal: 15, paddingBottom: 12, fontSize: 13 },
-  logout: { minHeight: 44, padding: 10, alignItems: "center", justifyContent: "center", backgroundColor: c.pale, borderRadius: 14 },
-  logoutLabel: { color: c.forest, fontSize: 15, fontWeight: "700" },
-});
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  confirmation: { color: themeColors.forest, paddingHorizontal: 15, paddingBottom: 8 },
+  input: { marginHorizontal: 15, padding: 12, minHeight: 44, borderWidth: 1, borderColor: themeColors.green, color: themeColors.forest, borderRadius: 8 },
+  error: { color: themeColors.error, paddingHorizontal: 15, paddingBottom: 12, fontSize: 13 },
+  logout: { minHeight: 44, padding: 10, alignItems: "center", justifyContent: "center", backgroundColor: themeColors.pale, borderRadius: 14 },
+  logoutLabel: { color: themeColors.forest, fontSize: 15, fontWeight: "700" },
+}));

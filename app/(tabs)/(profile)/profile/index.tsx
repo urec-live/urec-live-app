@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import GuestSignIn from "@/components/GuestSignIn";
 import { GuestBackupStatus } from "@/components/profile/GuestBackup";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -6,7 +8,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import BadgeGrid from "@/components/BadgeGrid";
 import StreakCalendar from "@/components/StreakCalendar";
 import { ProfileGroup, ProfilePage, ProfileRow } from "@/components/profile/ProfilePage";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useBodyMeasurements } from "@/hooks/useBodyMeasurements";
 import { useWeeklyWorkoutGoal } from "@/hooks/useWeeklyWorkoutGoal";
@@ -17,7 +19,7 @@ export default function Profile() {
   const { user } = useAuth();
   const router = useRouter();
   if (!user) return (
-    <ProfilePage title="Profile">
+    <ProfilePage branded title="Profile">
       <GuestSignIn embedded title="Saved on this device"
         description="Deleting the app or losing this device can erase your local workouts. Create an account to back them up." />
       <ProfileGroup title="Your progress">
@@ -33,6 +35,9 @@ export default function Profile() {
 }
 
 function MemberProfile() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const { user } = useAuth();
   const { data: profile, error, refresh } = useMemberProfile(user?.username);
@@ -45,10 +50,10 @@ function MemberProfile() {
     : "View your weight history";
 
   return (
-    <ProfilePage title="Profile" action={
+    <ProfilePage branded title="Profile" action={
       <Pressable accessibilityRole="button" accessibilityLabel="Settings" style={styles.settings}
         onPress={() => router.push("/profile/settings")}>
-        <MaterialCommunityIcons name="cog-outline" size={23} color={c.green} />
+        <MaterialCommunityIcons name="cog-outline" size={23} color={themeColors.green} />
       </Pressable>
     }>
       <View style={styles.identity}>
@@ -96,15 +101,15 @@ function MemberProfile() {
   );
 }
 
-const styles = StyleSheet.create({
-  settings: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: c.pale },
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  settings: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: themeColors.pale },
   identity: { gap: 6 },
-  username: { fontSize: 24, fontWeight: "800", color: c.forest },
-  email: { fontSize: 13, color: c.muted },
-  streak: { backgroundColor: c.forest, borderRadius: 21, padding: 20, gap: 16 },
+  username: { fontSize: 24, fontWeight: "800", color: themeColors.forest },
+  email: { fontSize: 13, color: themeColors.muted },
+  streak: { borderWidth: 1, borderColor: themeColors.cardOutline, backgroundColor: themeColors.hero, borderRadius: 21, padding: 20, gap: 16 },
   metrics: { flexDirection: "row", alignItems: "center", gap: 22 },
   metric: { flex: 1, gap: 5 },
-  count: { color: c.amber, fontSize: 31, fontWeight: "800", fontVariant: ["tabular-nums"] },
-  metricLabel: { color: c.pale, fontSize: 13, fontWeight: "500" },
-  divider: { width: 1, alignSelf: "stretch", marginVertical: 3, backgroundColor: "#466457" },
-});
+  count: { color: themeColors.amber, fontSize: 31, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  metricLabel: { color: themeColors.muted, fontSize: 13, fontWeight: "500" },
+  divider: { width: 1, alignSelf: "stretch", marginVertical: 3, backgroundColor: themeColors.muted },
+}));

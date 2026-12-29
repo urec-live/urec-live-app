@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -9,6 +11,9 @@ interface TodayGoalCardProps {
 }
 
 export default function TodayGoalCard({ item }: TodayGoalCardProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const progress = Math.min(item.completedCount / item.targetCount, 1);
   const progressPercent = Math.round(progress * 100);
@@ -28,7 +33,7 @@ export default function TodayGoalCard({ item }: TodayGoalCardProps) {
           <MaterialCommunityIcons
             name={item.completed ? "check-circle" : "target"}
             size={24}
-            color={item.completed ? "#4CAF50" : "#FF9800"}
+            color={item.completed ? themeColors.green : "#FF9800"}
           />
         </View>
         <View style={styles.info}>
@@ -46,7 +51,7 @@ export default function TodayGoalCard({ item }: TodayGoalCardProps) {
                 styles.progressFill,
                 {
                   width: `${progressPercent}%`,
-                  backgroundColor: item.completed ? "#4CAF50" : "#FF9800",
+                  backgroundColor: item.completed ? themeColors.green : "#FF9800",
                 },
               ]}
             />
@@ -58,14 +63,14 @@ export default function TodayGoalCard({ item }: TodayGoalCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: themeColors.paper,
     borderRadius: 12,
     padding: 14,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: themeColors.line,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
@@ -73,8 +78,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   cardCompleted: {
-    borderColor: "#C8E6C9",
-    backgroundColor: "#f9fdf9",
+    borderColor: themeColors.line,
+    backgroundColor: themeColors.paper,
   },
   row: {
     flexDirection: "row",
@@ -89,14 +94,14 @@ const styles = StyleSheet.create({
   muscleGroup: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#1a1a1a",
+    color: themeColors.forest,
   },
   textCompleted: {
-    color: "#4CAF50",
+    color: themeColors.green,
   },
   progress: {
     fontSize: 13,
-    color: "#888",
+    color: themeColors.muted,
     marginTop: 2,
   },
   progressBar: {
@@ -106,7 +111,7 @@ const styles = StyleSheet.create({
   progressTrack: {
     width: 60,
     height: 6,
-    backgroundColor: "#e0e0e0",
+    backgroundColor: themeColors.line,
     borderRadius: 3,
     overflow: "hidden",
   },
@@ -116,7 +121,7 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: 11,
-    color: "#888",
+    color: themeColors.muted,
     marginTop: 3,
   },
-});
+}));

@@ -2,11 +2,14 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { ProgressButton, ProgressSegments } from "@/components/profile/ProgressControls";
-import { workoutColors as c } from "@/components/workout/palette";
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useBodyMeasurements } from "@/hooks/useBodyMeasurements";
 import { BodyMeasurements, GENDERS, saveMeasurements, validateMeasurements } from "@/services/bodyMeasurements";
 
 export default function BodyMeasurementsCard({ username, hideTitle = false }: { username: string; hideTitle?: boolean }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
   const { data, loading, error, refresh } = useBodyMeasurements(username);
   return (
     <View style={styles.content}>
@@ -16,7 +19,7 @@ export default function BodyMeasurementsCard({ username, hideTitle = false }: { 
         <Text style={styles.description}>Weight helps estimate calories burned. Height, gender and age are saved for future calculations.</Text>
       </View>
       {data ? <MeasurementsForm key={username} username={username} initial={data} />
-        : loading ? <ActivityIndicator accessibilityLabel="Loading measurements" color={c.green} />
+        : loading ? <ActivityIndicator accessibilityLabel="Loading measurements" color={themeColors.green} />
         : error ? (
           <View style={styles.feedback}>
             <Text accessibilityRole="alert" style={styles.error}>Couldn’t load your measurements.</Text>
@@ -24,7 +27,7 @@ export default function BodyMeasurementsCard({ username, hideTitle = false }: { 
           </View>
         ) : null}
       <View style={styles.privacy}>
-        <MaterialCommunityIcons name="lock-outline" size={17} color={c.muted} />
+        <MaterialCommunityIcons name="lock-outline" size={17} color={themeColors.muted} />
         <Text style={styles.description}>Weight and height are saved privately to your account. Gender and age stay on this device.</Text>
       </View>
     </View>
@@ -37,6 +40,8 @@ function formatInput(value: number | null, unitFactor: number): string {
 }
 
 function MeasurementsForm({ username, initial }: { username: string; initial: BodyMeasurements }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
   const [weightDraft, setWeight] = useState<string | null>(null);
   const [heightDraft, setHeight] = useState<string | null>(null);
   const [weightUnit, setWeightUnit] = useState<"kg" | "lb">("kg");
@@ -110,7 +115,7 @@ function MeasurementsForm({ username, initial }: { username: string; initial: Bo
           <Text style={styles.label}>Age</Text>
           <View style={styles.inputBox}>
             <TextInput accessibilityLabel="Age (years)" value={age} onChangeText={value => edit(setAge, value)}
-              keyboardType="number-pad" editable={!saving} placeholder="e.g. 21" placeholderTextColor={c.muted}
+              keyboardType="number-pad" editable={!saving} placeholder="e.g. 21" placeholderTextColor={themeColors.muted}
               style={[styles.input, !age && styles.inputEmpty]} />
             <Text style={styles.suffix} accessible={false}>years</Text>
           </View>
@@ -135,6 +140,8 @@ function MeasurementField({ label, value, unit, units, placeholder, disabled, on
   onEdit: (value: string) => void;
   onSwitch: () => void;
 }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.field}>
       <View style={styles.fieldHeader}>
@@ -146,7 +153,7 @@ function MeasurementField({ label, value, unit, units, placeholder, disabled, on
       </View>
       <View style={styles.inputBox}>
         <TextInput accessibilityLabel={`${label} (${unit})`} value={value} onChangeText={onEdit}
-          keyboardType="decimal-pad" editable={!disabled} placeholder={placeholder} placeholderTextColor={c.muted}
+          keyboardType="decimal-pad" editable={!disabled} placeholder={placeholder} placeholderTextColor={themeColors.muted}
           style={[styles.input, !value && styles.inputEmpty]} />
         <Text style={styles.suffix} accessible={false}>{unit}</Text>
       </View>
@@ -154,28 +161,28 @@ function MeasurementField({ label, value, unit, units, placeholder, disabled, on
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   content: { gap: 24 },
-  notice: { backgroundColor: c.pale, borderRadius: 21, padding: 16, gap: 10 },
-  title: { color: c.forest, fontSize: 16, fontWeight: "700" },
-  description: { flexShrink: 1, color: c.muted, fontSize: 13, lineHeight: 19 },
-  fields: { backgroundColor: c.paper, borderRadius: 21, borderWidth: 1, borderColor: c.line, padding: 17, gap: 20 },
+  notice: { backgroundColor: themeColors.pale, borderRadius: 21, padding: 16, gap: 10 },
+  title: { color: themeColors.forest, fontSize: 16, fontWeight: "700" },
+  description: { flexShrink: 1, color: themeColors.muted, fontSize: 13, lineHeight: 19 },
+  fields: { backgroundColor: themeColors.paper, borderRadius: 21, borderWidth: 1, borderColor: themeColors.line, padding: 17, gap: 20 },
   field: { gap: 14 },
   fieldHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  label: { fontSize: 15, fontWeight: "700", color: c.forest },
+  label: { fontSize: 15, fontWeight: "700", color: themeColors.forest },
   unitControl: { width: 108 },
-  inputBox: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#B4C7B6",
-    borderRadius: 12, paddingRight: 23, backgroundColor: c.canvas },
-  input: { flex: 1, minHeight: 47, paddingHorizontal: 14, paddingVertical: 10, fontSize: 24, color: c.forest },
+  inputBox: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: themeColors.line,
+    borderRadius: 12, paddingRight: 23, backgroundColor: themeColors.canvas },
+  input: { flex: 1, minHeight: 47, paddingHorizontal: 14, paddingVertical: 10, fontSize: 24, color: themeColors.forest },
   inputEmpty: { fontSize: 16 },
-  suffix: { color: c.muted, fontSize: 13, fontWeight: "600" },
+  suffix: { color: themeColors.muted, fontSize: 13, fontWeight: "600" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: "#B4C7B6", backgroundColor: c.canvas },
-  chipSelected: { borderColor: c.green, backgroundColor: c.green },
-  chipText: { fontSize: 14, fontWeight: "600", color: c.forest },
-  chipTextSelected: { color: c.paper },
+  chip: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.canvas },
+  chipSelected: { borderColor: themeColors.green, backgroundColor: themeColors.green },
+  chipText: { fontSize: 14, fontWeight: "600", color: themeColors.forest },
+  chipTextSelected: { color: themeColors.paper },
   feedback: { gap: 10 },
-  error: { color: "#B3261E", fontSize: 13, lineHeight: 19 },
-  success: { color: c.green, fontSize: 13 },
+  error: { color: themeColors.error, fontSize: 13, lineHeight: 19 },
+  success: { color: themeColors.green, fontSize: 13 },
   privacy: { flexDirection: "row", gap: 8, alignItems: "center", marginTop: 5 },
-});
+}));

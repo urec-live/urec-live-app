@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import EquipmentActionSheet from "@/components/equipment/EquipmentActionSheet";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -29,6 +31,9 @@ interface ReportTarget {
 
 // Errors and success are shown inline rather than with Alert, whose buttons don't work on web
 function ReportIssueContent() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   // Opened with the machine's numeric id (machine page) or its QR code (scanner, workout tracker)
   const { id, code } = useLocalSearchParams<{ id?: string; code?: string }>();
   const router = useRouter();
@@ -94,7 +99,7 @@ function ReportIssueContent() {
     return (
       <View style={styles.centered}>
         <View style={styles.successIcon}>
-          <MaterialCommunityIcons name="check" size={44} color="#fff" />
+          <MaterialCommunityIcons name="check" size={44} color={themeColors.onInfo} />
         </View>
         <Text style={styles.successTitle}>Thanks, staff have been notified</Text>
         <Text style={styles.successText}>
@@ -121,7 +126,7 @@ function ReportIssueContent() {
             </Pressable>
           </>
         ) : (
-          <ActivityIndicator size="large" color="#1976D2" accessibilityLabel="Loading machine" />
+          <ActivityIndicator size="large" color={themeColors.info} accessibilityLabel="Loading machine" />
         )}
       </View>
     );
@@ -134,7 +139,7 @@ function ReportIssueContent() {
 
         <Text accessibilityRole="header" style={styles.title}>Report a problem</Text>
         <View style={styles.machineRow}>
-          <MaterialCommunityIcons name="dumbbell" size={18} color="#666" />
+          <MaterialCommunityIcons name="dumbbell" size={18} color={themeColors.muted} />
           <Text style={styles.machineName}>{machine.name}</Text>
         </View>
 
@@ -164,7 +169,7 @@ function ReportIssueContent() {
               <MaterialCommunityIcons
                 name={selected ? "radiobox-marked" : "radiobox-blank"}
                 size={22}
-                color={selected ? display.color : "#bbb"}
+                color={selected ? display.color : themeColors.muted}
               />
             </Pressable>
           );
@@ -177,7 +182,7 @@ function ReportIssueContent() {
           onChangeText={setDescription}
           accessibilityLabel="Problem description"
           placeholder="e.g. The cable is loose and the weight stack doesn't move when I push"
-          placeholderTextColor="#aaa"
+          placeholderTextColor={themeColors.muted}
           multiline
           maxLength={MAX_DESCRIPTION_LENGTH}
           textAlignVertical="top"
@@ -210,7 +215,7 @@ function ReportIssueContent() {
           accessibilityState={{ disabled: !canSubmit }}
         >
           {submitting ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={themeColors.onInfo} />
           ) : (
             <Text style={styles.primaryButtonText}>Send report</Text>
           )}
@@ -223,10 +228,10 @@ function ReportIssueContent() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   screen: {
     flexShrink: 1,
-    backgroundColor: "#FAFBFC",
+    backgroundColor: "transparent",
   },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: {
@@ -235,13 +240,13 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   centered: {
-    backgroundColor: "#FAFBFC",
+    backgroundColor: "transparent",
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
   },
   title: {
-    color: "#203449",
+    color: themeColors.forest,
     fontSize: 25,
     fontWeight: "800",
     textAlign: "center",
@@ -262,12 +267,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "600",
-    color: "#666",
+    color: themeColors.muted,
   },
   sectionLabel: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#666",
+    color: themeColors.muted,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: 10,
@@ -276,10 +281,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: themeColors.line,
     padding: 14,
     marginBottom: 12,
   },
@@ -296,23 +301,23 @@ const styles = StyleSheet.create({
   severityLabel: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#203449",
+    color: themeColors.forest,
     marginBottom: 2,
   },
   severityHint: {
     fontSize: 13,
-    color: "#777",
+    color: themeColors.muted,
     lineHeight: 18,
   },
   input: {
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: themeColors.line,
     padding: 14,
     minHeight: 120,
     fontSize: 15,
-    color: "#203449",
+    color: themeColors.forest,
     marginTop: 12,
   },
   inputFooter: {
@@ -323,28 +328,28 @@ const styles = StyleSheet.create({
   },
   inputHint: {
     fontSize: 12,
-    color: "#999",
+    color: themeColors.muted,
   },
   errorBox: {
-    backgroundColor: "#FDECEA",
-    borderColor: "#F5C2C0",
+    backgroundColor: themeColors.errorFill,
+    borderColor: themeColors.errorFill,
     borderWidth: 1,
     borderRadius: 10,
     padding: 12,
     marginBottom: 16,
   },
   errorText: {
-    color: "#B71C1C",
+    color: themeColors.error,
     fontSize: 14,
   },
   errorLink: {
-    color: "#B71C1C",
+    color: themeColors.error,
     fontWeight: "800",
     marginTop: 6,
     textDecorationLine: "underline",
   },
   primaryButton: {
-    backgroundColor: "#1976D2",
+    backgroundColor: themeColors.info,
     borderRadius: 14,
     paddingVertical: 15,
     paddingHorizontal: 30,
@@ -357,7 +362,7 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
   },
   primaryButtonText: {
-    color: "#fff",
+    color: themeColors.onInfo,
     fontWeight: "800",
     fontSize: 16,
     letterSpacing: 0.5,
@@ -371,13 +376,13 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   secondaryButtonText: {
-    color: "#1976D2",
+    color: themeColors.info,
     fontWeight: "800",
     fontSize: 16,
   },
   footnote: {
     fontSize: 12,
-    color: "#999",
+    color: themeColors.muted,
     textAlign: "center",
     marginTop: 14,
   },
@@ -385,7 +390,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "#1976D2",
+    backgroundColor: themeColors.info,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
@@ -393,24 +398,24 @@ const styles = StyleSheet.create({
   successTitle: {
     fontSize: 22,
     fontWeight: "700",
-    color: "#203449",
+    color: themeColors.forest,
     textAlign: "center",
     marginBottom: 8,
   },
   successText: {
     fontSize: 15,
-    color: "#666",
+    color: themeColors.muted,
     textAlign: "center",
     lineHeight: 21,
     marginBottom: 20,
   },
   loadErrorText: {
-    color: "#FF3B30",
+    color: themeColors.error,
     fontSize: 18,
     marginBottom: 20,
     textAlign: "center",
   },
-});
+}));
 
 export default function ReportIssueScreen() {
   return <EquipmentActionSheet label="report a problem"><ReportIssueContent /></EquipmentActionSheet>;

@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -58,11 +60,13 @@ export function AreaDrawing({
   matching?: boolean;
   onPress?: () => void;
 }) {
+  const themeColors = useAppColors();
+
   const b = areaBounds(area),
     cx = b.x + b.width / 2,
     cy = b.y + b.height / 2;
-  const fill = areaColors[area.kind] ?? "#EDF1EF",
-    stroke = selected ? "#193D75" : matching ? "#216C50" : "#C5D0CA";
+  const fill = areaColors[area.kind] ?? themeColors.pale,
+    stroke = selected ? "#193D75" : matching ? themeColors.green : themeColors.line;
   return (
     <AreaPressTarget onPress={onPress} label={area.name}>
       {area.shape === "polygon" ? (
@@ -145,7 +149,7 @@ export function AreaDrawing({
         fontFamily="Arial"
         fontSize={area.kind === "stairs" || area.kind === "elevator" ? 17 : 24}
         fontWeight="600"
-        fill={selected ? "#193D75" : "#4A5D53"}
+        fill={selected ? "#193D75" : themeColors.muted}
       >
         {area.name}
       </SvgText>
@@ -153,6 +157,9 @@ export function AreaDrawing({
   );
 }
 export default function FloorMap(p: FloorMapProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const floors = useMemo(
     () =>
@@ -220,7 +227,7 @@ export default function FloorMap(p: FloorMapProps) {
               }}
               style={[styles.floor, f.id === floor.id && styles.active]}
             >
-              <Text style={{ color: f.id === floor.id ? "white" : "#216C50" }}>
+              <Text style={{ color: f.id === floor.id ? themeColors.onPrimary : themeColors.green }}>
                 {f.name}
               </Text>
             </Pressable>
@@ -246,7 +253,7 @@ export default function FloorMap(p: FloorMapProps) {
             height={floor.height}
             rx={18}
             fill="white"
-            stroke="#CDD6D1"
+            stroke={themeColors.line}
             strokeWidth={3}
           />
           {(floor.layout?.areas ?? []).map((a) => (
@@ -294,19 +301,19 @@ export default function FloorMap(p: FloorMapProps) {
     </GestureHandlerRootView>
   );
 }
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   wrapper: { flex: 1, minHeight: 120, gap: 8 },
-  floor: { padding: 10, borderRadius: 10, backgroundColor: "#E9F1EC" },
-  active: { backgroundColor: "#216C50" },
+  floor: { padding: 10, borderRadius: 10, backgroundColor: themeColors.pale },
+  active: { backgroundColor: themeColors.primary },
   empty: {
     flex: 1,
     minHeight: 120,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EFF3F0",
+    backgroundColor: themeColors.pale,
     borderRadius: 14,
     padding: 24,
   },
-  emptyTitle: { fontSize: 18, fontWeight: "700", color: "#213C2D" },
-  hint: { fontSize: 13, color: "#66796D", marginTop: 8, textAlign: "center" },
-});
+  emptyTitle: { fontSize: 18, fontWeight: "700", color: themeColors.forest },
+  hint: { fontSize: 13, color: themeColors.muted, marginTop: 8, textAlign: "center" },
+}));

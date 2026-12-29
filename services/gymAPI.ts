@@ -3,6 +3,10 @@ import api from "./authAPI";
 export interface Gym {
   id: number;
   name: string;
+  /** Optional palette supplied by a gym; absent palettes use RackHaven Original. */
+  brandColor?: string | null;
+  brandSecondaryColor?: string | null;
+  brandSurfaceColor?: string | null;
 }
 // Onboarding's UREC option connects this gym without showing a gym list, since UREC is the only gym for now.
 // Matches the gym named "UREC" (any letter case), or the only gym if a server names it differently.

@@ -1,3 +1,4 @@
+import { useAppColors } from '@/contexts/DisplayContext';
 import React, { useRef, useState } from "react";
 import { View, Text } from "react-native";
 import { GoogleSigninButton } from "@react-native-google-signin/google-signin";
@@ -10,6 +11,8 @@ interface GoogleSignInButtonProps {
 }
 
 export function GoogleSignInButton({ disabled = false, onToken, onBusyChange }: GoogleSignInButtonProps) {
+  const themeColors = useAppColors();
+
   const pending = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const start = async () => {
@@ -30,6 +33,6 @@ export function GoogleSignInButton({ disabled = false, onToken, onBusyChange }: 
   return <View style={{ width: "100%" }}>
     <GoogleSigninButton accessibilityLabel="Continue with Google" size={GoogleSigninButton.Size.Wide}
       color={GoogleSigninButton.Color.Light} disabled={disabled} onPress={start} style={{ width: "100%", height: 52 }} />
-    {error ? <Text accessibilityRole="alert" style={{ color: "#b42318", textAlign: "center" }}>{error}</Text> : null}
+    {error ? <Text accessibilityRole="alert" style={{ color: themeColors.error, textAlign: "center" }}>{error}</Text> : null}
   </View>;
 }
