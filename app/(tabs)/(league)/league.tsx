@@ -8,6 +8,7 @@ import React, { useCallback } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -57,6 +58,7 @@ function LeagueContent() {
   );
   useFocusEffect(
     useCallback(() => {
+      if (Platform.OS === "web") return;
       const entry = StatusBar.pushStackEntry({ barStyle: dark ? "light-content" : "dark-content" });
       return () => StatusBar.popStackEntry(entry);
     }, [dark])
