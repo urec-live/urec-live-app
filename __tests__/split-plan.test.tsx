@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 
-import SplitPlan from "@/app/workout-splits/[id]";
+import SplitPlan from "@/screens/workout-splits/[id]";
 import type { SplitList, WorkoutPlanResponse } from "@/services/planAPI";
 import { clearCache, peekCached, writeCached } from "@/services/resourceCache";
 

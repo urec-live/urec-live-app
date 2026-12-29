@@ -27,9 +27,9 @@ import { SortablePlanExercise } from "@/components/matt/SortablePlanExercise";
 import PlanExercisePicker from "@/components/PlanExercisePicker";
 import { exerciseAPI, type Exercise } from "@/services/exerciseAPI";
 import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
-import { workoutColors as c } from "@/components/workout/palette";
+import { useAppColors, useDisplay, useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
 
-const destructive = "#B3261E";
 const AUTOSAVE_DELAY_MS = 450;
 
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -72,6 +72,9 @@ export default function PlanEditor({ draftSetup, savedSplit, onSaved }: {
   // Gets the server's copy after each save of an existing split
   onSaved?: (split: WorkoutPlanResponse) => void;
 } = {}) {
+  const c = useAppColors();
+  const styles = useThemedStyles(createStyles);
+  const { dark } = useDisplay();
   const router = useRouter();
   const initialDraft = draftSetup?.plan;
   const onFinalized = draftSetup?.onFinalized;
@@ -292,7 +295,13 @@ export default function PlanEditor({ draftSetup, savedSplit, onSaved }: {
   if (loading) {
     return (
       <View style={styles.page}>
-      {focused && <StatusBar style="dark" />}
+      {focused && <StatusBar style={dark ? "light" : "dark"} />}
+        <View style={styles.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
+            <MaterialCommunityIcons name="chevron-left" size={26} color={c.green} />
+          </Pressable>
+          <Text accessibilityRole="header" style={styles.title}>Workout Plan</Text>
+        </View>
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={c.green} />
         </View>
@@ -302,25 +311,27 @@ export default function PlanEditor({ draftSetup, savedSplit, onSaved }: {
 
   return (
     <KeyboardAvoidingView style={styles.page} behavior={initialDraft && Platform.OS === "ios" ? "padding" : undefined}>
-      {focused && <StatusBar style="dark" />}
+      {focused && <StatusBar style={dark ? "light" : "dark"} />}
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" disabled={!!initialDraft && saving} onPress={() => router.back()} style={styles.backButton}>
-          <MaterialCommunityIcons name="chevron-left" size={28} color={c.forest} />
+          <MaterialCommunityIcons name="chevron-left" size={26} color={c.green} />
         </Pressable>
         <View style={styles.headerCopy}>
           <Text accessibilityRole="header" style={styles.title}>{initialDraft ? "Your weekly draft" : "Workout Plan"}</Text>
-          {initialDraft ? (
-            <Text style={styles.saveStatus}>Tap a day to edit its exercises before you finalize.</Text>
-          ) : saveFailed ? (
-            <Pressable accessibilityRole="button" onPress={() => setFailedDraft(null)}>
-              <Text style={styles.saveError}>Couldn’t save · Tap to retry</Text>
-            </Pressable>
-          ) : (
-            <Text accessibilityLiveRegion="polite" style={styles.saveStatus}>
-              {needsName ? "Enter a plan name to save." : dirty || saving ? "Saving changes…" : "Changes save automatically"}
-            </Text>
-          )}
         </View>
+      </View>
+      <View style={styles.headerStatus}>
+        {initialDraft ? (
+          <Text style={styles.subtitle}>Tap a day to edit its exercises before you finalize.</Text>
+        ) : saveFailed ? (
+          <Pressable accessibilityRole="button" onPress={() => setFailedDraft(null)}>
+            <Text style={styles.saveError}>Couldn’t save · Tap to retry</Text>
+          </Pressable>
+        ) : (
+          <Text accessibilityLiveRegion="polite" style={styles.saveStatus}>
+            {needsName ? "Enter a plan name to save." : dirty || saving ? "Saving changes…" : "Changes save automatically"}
+          </Text>
+        )}
       </View>
       <GestureHandlerRootView style={{ flex: 1 }}>
       <Animated.ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16}
@@ -361,7 +372,7 @@ export default function PlanEditor({ draftSetup, savedSplit, onSaved }: {
         </View>
 
         {/* Week Grid */}
-        <Text style={styles.label}>Weekly Schedule</Text>
+        <Text style={styles.sectionLabel}>Weekly Schedule</Text>
         {DAY_NAMES.map((dayName, idx) => {
           const dow = idx + 1;
           const dayConfig = weekPlan[dow];
@@ -425,7 +436,7 @@ export default function PlanEditor({ draftSetup, savedSplit, onSaved }: {
                                 </View>
                                 <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${name}`}
                                   style={{ padding: 11 }} onPress={() => removeItem(dow, index)}>
-                                  <MaterialCommunityIcons name="close-circle-outline" size={22} color={destructive} />
+                                  <MaterialCommunityIcons name="close-circle-outline" size={22} color={c.error} />
                                 </Pressable>
                               </View>
                             </>
@@ -496,13 +507,13 @@ export default function PlanEditor({ draftSetup, savedSplit, onSaved }: {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: c.canvas },
+const createStyles = (c: AppColors) => StyleSheet.create({
+  page: { flex: 1, backgroundColor: "transparent" },
   dayCopy: { flex: 1, gap: 2 },
   finalizeFooter: { paddingHorizontal: 20, paddingVertical: 12, gap: 8, borderTopWidth: 1, borderColor: c.line },
-  finalizeButton: { alignItems: "center", padding: 16, borderRadius: 14, backgroundColor: c.green },
+  finalizeButton: { minHeight: 48, justifyContent: "center", alignItems: "center", padding: 10, borderRadius: 14, backgroundColor: c.primary },
   finalizeDisabled: { opacity: 0.4 },
-  finalizeText: { fontSize: 16, fontWeight: "700", color: c.paper },
+  finalizeText: { fontSize: 14, fontWeight: "700", color: c.onPrimary },
   addDays: { gap: 8, marginTop: 16 },
   loadingContainer: {
     flex: 1,
@@ -512,30 +523,25 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 40,
+    paddingBottom: 20,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: c.canvas,
+    paddingTop: 18,
+    backgroundColor: "transparent",
   },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: c.paper,
-    borderColor: c.line,
-    borderWidth: 1,
+    minWidth: 30,
+    minHeight: 44,
     justifyContent: "center",
-    alignItems: "center",
+    alignItems: "flex-start",
   },
   title: {
-    fontSize: 27,
+    fontSize: 29,
     fontWeight: "800",
-    letterSpacing: -0.7,
     color: c.forest,
   },
   nameSection: {
@@ -544,7 +550,7 @@ const styles = StyleSheet.create({
     backgroundColor: c.paper,
     borderWidth: 1,
     borderColor: c.line,
-    borderRadius: 20,
+    borderRadius: 21,
   },
   visibilityRow: {
     flexDirection: "row",
@@ -562,20 +568,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   visibilityLabel: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
     color: c.forest,
   },
   visibilityDesc: {
-    fontSize: 12,
+    fontSize: 13,
+    lineHeight: 19,
     color: c.muted,
     marginTop: 1,
   },
   label: {
-    fontSize: 16,
+    fontSize: 11,
+    textTransform: "uppercase",
     fontWeight: "700",
-    color: c.forest,
-    marginBottom: 8,
+    color: c.muted,
+    marginBottom: 10,
   },
   nameInput: {
     backgroundColor: c.canvas,
@@ -589,10 +597,10 @@ const styles = StyleSheet.create({
   },
   dayCard: {
     backgroundColor: c.paper,
-    borderRadius: 16,
+    borderRadius: 21,
     borderWidth: 1,
     borderColor: c.line,
-    marginBottom: 8,
+    marginBottom: 12,
     overflow: "hidden",
   },
   dayCardExpanded: { borderColor: c.green },
@@ -600,8 +608,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: 14,
-    minHeight: 56,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    minHeight: 64,
   },
   dayHeaderLeft: {
     flexDirection: "row",
@@ -651,7 +660,7 @@ const styles = StyleSheet.create({
     borderBottomColor: c.line,
   },
   itemMuscle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "600",
     color: c.forest,
     flex: 1,
@@ -677,7 +686,10 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: c.green,
   },
-  headerCopy: { flex: 1, gap: 3 },
-  saveStatus: { color: c.muted, fontSize: 12 },
-  saveError: { color: destructive, fontSize: 13, fontWeight: "600" },
+  sectionLabel: { fontSize: 11, fontWeight: "700", textTransform: "uppercase", color: c.muted, marginBottom: 10 },
+  headerStatus: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8 },
+  subtitle: { color: c.muted, fontSize: 15, lineHeight: 21 },
+  headerCopy: { flex: 1 },
+  saveStatus: { color: c.muted, fontSize: 13, lineHeight: 19 },
+  saveError: { color: c.error, fontSize: 13, fontWeight: "600" },
 });

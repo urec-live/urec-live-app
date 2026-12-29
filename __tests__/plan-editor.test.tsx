@@ -4,7 +4,7 @@ import { Modal } from "react-native";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import PlanEditor from "@/app/(tabs)/(workout)/settings/plan";
 import DraftPlanEditor from "@/components/workout/PlanEditor";
-import SplitDraft from "@/app/workout-splits/draft";
+import SplitDraft from "@/screens/workout-splits/draft";
 
 const mockBack = jest.fn();
 const mockDismiss = jest.fn();
@@ -207,7 +207,7 @@ it("adds a new split from Workout Splits without editing or replacing the curren
   expect(mockUpdate).not.toHaveBeenCalled();
 
   fireEvent.press(screen.getByRole("button", { name: "Finalize plan" }));
-  await waitFor(() => expect(mockDismiss).toHaveBeenCalledWith("/workout-splits"));
+  await waitFor(() => expect(mockDismiss).toHaveBeenCalledWith("/(tabs)/(workout)/workout-splits"));
   expect(mockCreate).toHaveBeenCalledTimes(1);
   // Saved to the list, not switched to (the member taps it there to switch)
   expect(mockCreate).toHaveBeenCalledWith({

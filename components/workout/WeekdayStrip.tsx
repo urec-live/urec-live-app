@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { workoutColors as c } from "@/components/workout/palette";
+import { useThemedStyles } from "@/contexts/DisplayContext";
+import { mixColor } from "@/constants/displayTheme";
+import type { AppColors } from "@/constants/displayTheme";
 import { DAY_NAMES, monthDay, weekDates } from "@/utils/weekdays";
 
-// The day being shown gets a light, partly see-through green fill. Today gets a green outline instead,
-// so the two never look alike; when today is the day being shown, it gets both.
-const SELECTED_FILL = "rgba(33, 108, 80, 0.16)";
+// The selected day gets a theme-tinted fill; today gets an accent outline.
+// When today is selected, it gets both.
 
 // Monday to Sunday of the current week across the top of the workout page. Tapping a day shows that
 // day's workout. Nothing is lost by switching: a started workout is saved as it's changed.
@@ -18,6 +19,7 @@ export default function WeekdayStrip({ selected, today, live, onSelect, disabled
   onSelect: (dayOfWeek: number) => void;
   disabled?: boolean;
 }) {
+  const s = useThemedStyles(createStyles);
   const dates = weekDates(new Date());
   return (
     <View accessibilityRole="tablist" style={s.strip}>
@@ -43,14 +45,14 @@ export default function WeekdayStrip({ selected, today, live, onSelect, disabled
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (c: AppColors) => StyleSheet.create({
   strip: { flexDirection: "row", gap: 6, paddingHorizontal: 20, paddingTop: 12 },
   // Every tile has a 2 pt border (transparent unless it's today), so the outline never shifts the layout
   day: {
     flex: 1, minHeight: 58, borderRadius: 14, borderWidth: 2, borderColor: "transparent",
     backgroundColor: c.paper, alignItems: "center", justifyContent: "center", gap: 2,
   },
-  selected: { backgroundColor: SELECTED_FILL },
+  selected: { backgroundColor: mixColor(c.paper, c.green, 0.16) },
   today: { borderColor: c.green },
   letter: { color: c.muted, fontSize: 13, fontWeight: "600" },
   date: { color: c.forest, fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },

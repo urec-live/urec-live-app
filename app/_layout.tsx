@@ -55,16 +55,9 @@ function RootLayoutNav() {
       {user ? <AssistantWorkoutPublisher username={user.username} /> : null}
       <Stack key={gym?.id ?? "independent"} screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        {/* Everything else lives in a tab's own stack (docs/NAVIGATION.md). These two cover the tab bar. */}
+        {/* Everything else lives in a tab's own stack (docs/NAVIGATION.md). Onboarding covers the tab bar. */}
         {/* Open signed in or out: pages 1 to 3 run before the account exists, page 4 right after */}
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-        <Stack.Protected guard={!!user}>
-          {/* Opened from Settings (Profile) and from Today's workout's swap icon (Workout), so Back returns to either */}
-          <Stack.Screen name="workout-splits/index" options={{ headerShown: false }} />
-          <Stack.Screen name="workout-splits/new" options={{ headerShown: false }} />
-          <Stack.Screen name="workout-splits/draft" options={{ headerShown: false }} />
-          <Stack.Screen name="workout-splits/[id]" options={{ headerShown: false }} />
-        </Stack.Protected>
       </Stack>
       {user ? <ActiveExerciseTracker /> : null}
     </>

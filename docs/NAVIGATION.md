@@ -1,6 +1,6 @@
 # Member app navigation
 
-The root Stack contains `(tabs)` and two flows that cover the tab bar (see Above the tabs). Each native bottom tab owns a Stack; detail screens and authentication routes live inside these stacks so the tab bar remains mounted. Tab presses use React Navigation's bottom-tab actions. Do not add a second bottom bar or manually translate tab presses into root-stack routing actions.
+The root Stack contains `(tabs)` and onboarding, which covers the tab bar (see Above the tabs). Each native bottom tab owns a Stack; detail screens and authentication routes live inside these stacks so the tab bar remains mounted. Tab presses use React Navigation's bottom-tab actions. Do not add a second bottom bar or manually translate tab presses into root-stack routing actions.
 
 | Tab group | Landing URL | Detail routes |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Each stack declares its landing screen with `unstable_settings.initialRouteName`
 Only these sit in the root Stack, declared in `app/_layout.tsx`. Everything else belongs in a tab's stack.
 
 - `onboarding/*`: opened from the sign-up form inside Profile's stack and finished on the Workout tab. It spans signing up, so it's outside the auth guards, and there are no tabs to wander off to halfway. Leave it with `router.dismissTo("/workout")`, or `router.dismissTo("/login")` to go back to the filled form; `router.replace` would stack a second tabs navigator.
-- `workout-splits/*` (members; the list, the picker, its draft, and one split's plan at `/workout-splits/[id]`): opened from both Profile (Settings) and Workout (Today's workout's swap icon). One set of routes above the tabs means Back returns to whichever tab opened it.
+Workout Splits lives inside both Workout and Profile stacks, behind their member guards. The list, picker, draft and plan editor share implementations in `screens/workout-splits/`. `SplitNavigationContext` supplies group-qualified paths so every step and Finalize stays in the originating tab. Back returns to Settings or Today’s workout, and the native tab bar stays available throughout. Public `/workout-splits/*` links still resolve to a tab-owned flow.
 
 `__tests__/root-screens-navigation.test.tsx` checks both with the real root layout.
 

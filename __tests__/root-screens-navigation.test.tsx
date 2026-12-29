@@ -11,15 +11,17 @@ import * as WorkoutPagesLayout from "@/app/(tabs)/(workout)/workout/_layout";
 import * as ProfileLayout from "@/app/(tabs)/(profile)/_layout";
 import * as ProfilePagesLayout from "@/app/(tabs)/(profile)/profile/_layout";
 import * as AuthLayout from "@/app/(tabs)/(profile)/(auth)/_layout";
+import * as WorkoutSplitLayout from "@/app/(tabs)/(workout)/workout-splits/_layout";
+import * as ProfileSplitLayout from "@/app/(tabs)/(profile)/workout-splits/_layout";
 import * as OnboardingLayout from "@/app/onboarding/_layout";
 
-// Onboarding and Workout Splits sit in the root Stack, above the tabs. These check, with the real root
-// layout and tab stacks, that they open from inside a tab and leave to the right place.
+// Exercise the real root and tab stacks: onboarding covers tabs; split screens keep them available.
 let mockUser: { username: string } | null = null;
 let mockGym: { id: number; name: string } | null = null;
 const passThrough = ({ children }: { children?: React.ReactNode }) => <>{children}</>;
 jest.mock("@/contexts/AuthContext", () => ({ AuthProvider: passThrough, useAuth: () => ({ loading: false, user: mockUser }) }));
 jest.mock("@/contexts/GymContext", () => ({ GymProvider: passThrough, useGym: () => ({ gym: mockGym, loading: false }) }));
+jest.mock("@/contexts/DisplayProvider", () => ({ DisplayProvider: passThrough }));
 jest.mock("@/contexts/WorkoutContext", () => ({ WorkoutProvider: passThrough }));
 jest.mock("@/contexts/PlanContext", () => ({ PlanProvider: passThrough }));
 jest.mock("@/contexts/HelpRequestContext", () => ({ HelpRequestProvider: passThrough }));
@@ -70,6 +72,8 @@ Object.assign(routes, {
   "(tabs)/(profile)/(auth)/_layout": AuthLayout,
   "(tabs)/(profile)/(auth)/login": Login,
   "onboarding/_layout": OnboardingLayout,
+  "(tabs)/(workout)/workout-splits/_layout": WorkoutSplitLayout,
+  "(tabs)/(profile)/workout-splits/_layout": ProfileSplitLayout,
 });
 const start = (initialUrl: string) => renderRouter(routes as MockContextConfig, { initialUrl });
 type Result = ReturnType<typeof start>;
@@ -84,19 +88,25 @@ beforeEach(() => { mockUser = { username: "sam" }; mockGym = null; });
 
 it("opens Workout Splits from Settings and comes back to Settings", async () => {
   const result = start("/profile/settings");
-  await go(() => router.push("/workout-splits"));
-  await expectAt(result, "/workout-splits", ["workout-splits"]);
+  await go(() => router.push("/(tabs)/(profile)/workout-splits"));
+  await expectAt(result, "/workout-splits", ["(tabs)", "(profile)", "workout-splits"]);
+  expect(screen.getByText("Workout")).toBeTruthy();
+  expect(screen.getByText("Profile")).toBeTruthy();
   await go(() => router.back());
   await expectAt(result, "/profile/settings", ["(tabs)", "(profile)"]);
 });
 
 it("opens one split's plan from Workout Splits and comes back to the list", async () => {
   const result = start("/profile/settings");
-  await go(() => router.push("/workout-splits"));
-  await go(() => router.push({ pathname: "/workout-splits/[id]", params: { id: "2" } }));
-  await expectAt(result, "/workout-splits/2", ["workout-splits", "[id]"]);
+  await go(() => router.push("/(tabs)/(profile)/workout-splits"));
+  await go(() => router.push({ pathname: "/(tabs)/(profile)/workout-splits/[id]", params: { id: "2" } }));
+  await expectAt(result, "/workout-splits/2", ["(tabs)", "(profile)", "workout-splits", "[id]"]);
+  expect(screen.getByText("Workout")).toBeTruthy();
+  expect(screen.getByText("Profile")).toBeTruthy();
   await go(() => router.back());
-  await expectAt(result, "/workout-splits", ["workout-splits"]);
+  await expectAt(result, "/workout-splits", ["(tabs)", "(profile)", "workout-splits"]);
+  expect(screen.getByText("Workout")).toBeTruthy();
+  expect(screen.getByText("Profile")).toBeTruthy();
   await go(() => router.back());
   await expectAt(result, "/profile/settings", ["(tabs)", "(profile)"]);
 });
@@ -123,12 +133,16 @@ it("opens Workout Splits from Today's workout, and Finalize then Back returns to
   const result = start("/workout");
   await go(() => router.push("/workout-session"));
   await expectAt(result, "/workout-session", ["(tabs)", "(workout)"]);
-  await go(() => router.push("/workout-splits"));
-  await go(() => router.push("/workout-splits/new"));
-  await go(() => router.push({ pathname: "/workout-splits/draft", params: { split: "ppl" } }));
-  await expectAt(result, "/workout-splits/draft", ["workout-splits"]);
-  await go(() => router.dismissTo("/workout-splits"));
-  await expectAt(result, "/workout-splits", ["workout-splits"]);
+  await go(() => router.push("/(tabs)/(workout)/workout-splits"));
+  await go(() => router.push("/(tabs)/(workout)/workout-splits/new"));
+  await go(() => router.push({ pathname: "/(tabs)/(workout)/workout-splits/draft", params: { split: "ppl" } }));
+  await expectAt(result, "/workout-splits/draft", ["(tabs)", "(workout)", "workout-splits"]);
+  expect(screen.getByText("Workout")).toBeTruthy();
+  expect(screen.getByText("Profile")).toBeTruthy();
+  await go(() => router.dismissTo("/(tabs)/(workout)/workout-splits"));
+  await expectAt(result, "/workout-splits", ["(tabs)", "(workout)", "workout-splits"]);
+  expect(screen.getByText("Workout")).toBeTruthy();
+  expect(screen.getByText("Profile")).toBeTruthy();
   await go(() => router.back());
   await expectAt(result, "/workout-session", ["(tabs)", "(workout)"]);
 });
@@ -136,9 +150,9 @@ it("opens Workout Splits from Today's workout, and Finalize then Back returns to
 it("keeps Workout Splits for members", async () => {
   mockUser = null;
   const result = start("/workout");
-  await go(() => router.push("/workout-splits"));
+  await go(() => router.push("/(tabs)/(workout)/workout-splits"));
   expect(result.getPathname()).not.toBe("/workout-splits");
-  await go(() => router.push({ pathname: "/workout-splits/[id]", params: { id: "2" } }));
+  await go(() => router.push({ pathname: "/(tabs)/(workout)/workout-splits/[id]", params: { id: "2" } }));
   expect(result.getPathname()).not.toBe("/workout-splits/2");
 });
 

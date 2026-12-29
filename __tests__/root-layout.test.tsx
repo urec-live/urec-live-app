@@ -91,10 +91,10 @@ describe("Root layout", () => {
     expect(mockLiveUpdates).toHaveBeenLastCalledWith(true);
   });
 
-  it("puts only onboarding and Workout Splits above the tabs, and Workout Splits only for members", () => {
+  it("puts only onboarding above the tabs", async () => {
     render(<RootLayout />);
-    const splits = ["screen:workout-splits/index", "screen:workout-splits/new", "screen:workout-splits/draft", "screen:workout-splits/[id]"];
-    expect(screen.getAllByText(/^screen:/).map(node => node.props.children)).toEqual(["screen:(tabs)", "screen:onboarding", ...splits]);
+    await act(async () => {});
+    expect(screen.getAllByText(/^screen:/).map(node => node.props.children)).toEqual(["screen:(tabs)", "screen:onboarding"]);
 
     mockUser = null;
     screen.rerender(<RootLayout />);

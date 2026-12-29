@@ -1,3 +1,4 @@
+import { useSplitPaths } from "@/components/navigation/split-navigation-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useIsFocused } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -5,7 +6,8 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { workoutColors as c } from "@/components/workout/palette";
+import { useAppColors, useDisplay, useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
 import PlanEditor from "@/components/workout/PlanEditor";
 import { UNREACHABLE_COPY } from "@/constants/backendStatus";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,7 +22,11 @@ import { updateCached } from "@/services/resourceCache";
  * same editor as Settings > Workout plan, which always opens the current split.
  */
 export default function SplitPlan() {
+  const c = useAppColors();
+  const s = useThemedStyles(createStyles);
+  const { dark } = useDisplay();
   const router = useRouter();
+  const splitPaths = useSplitPaths();
   const focused = useIsFocused();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -51,17 +57,17 @@ export default function SplitPlan() {
   // The header matches the editor's, so nothing jumps when the editor takes over
   return (
     <View style={s.page}>
-      {focused && <StatusBar style="dark" />}
+      {focused && <StatusBar style={dark ? "light" : "dark"} />}
       <View style={s.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={s.back}
-          onPress={() => router.canGoBack() ? router.back() : router.replace("/workout-splits")}>
-          <MaterialCommunityIcons name="chevron-left" size={28} color={c.forest} />
+          onPress={() => router.canGoBack() ? router.back() : router.replace(splitPaths.list)}>
+          <MaterialCommunityIcons name="chevron-left" size={26} color={c.green} />
         </Pressable>
         <View style={s.headerCopy}>
           <Text accessibilityRole="header" style={s.title}>Workout Plan</Text>
-          <Text style={s.status}>{checked ? "Not loaded" : "Loading…"}</Text>
         </View>
       </View>
+      <Text style={s.status}>{checked ? "Not loaded" : "Loading…"}</Text>
       <View style={s.content}>
         {!checked ? <ActivityIndicator accessibilityLabel="Loading this split" size="large" color={c.green} />
           : error ? <>
@@ -77,16 +83,15 @@ export default function SplitPlan() {
   );
 }
 
-const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: c.canvas },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
+const createStyles = (c: AppColors) => StyleSheet.create({
+  page: { flex: 1, backgroundColor: "transparent" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 18 },
   back: {
-    width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: c.line, backgroundColor: c.paper,
+    minWidth: 30, minHeight: 44, alignItems: "flex-start", justifyContent: "center",
   },
   headerCopy: { flex: 1, gap: 3 },
-  title: { fontSize: 27, fontWeight: "800", letterSpacing: -0.7, color: c.forest },
-  status: { fontSize: 12, color: c.muted },
+  title: { fontSize: 29, fontWeight: "800", color: c.forest },
+  status: { fontSize: 13, lineHeight: 19, color: c.muted, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8 },
   content: { flex: 1, justifyContent: "center", gap: 14, paddingHorizontal: 20 },
   message: { color: c.muted, fontSize: 15, textAlign: "center" },
   retry: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: c.pale },

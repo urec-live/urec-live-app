@@ -377,7 +377,7 @@ function CatalogEquipmentDetails({ exercise }: { exercise: PreviewExercise }) {
 }
 
 const createStyles = (c: AppColors) => StyleSheet.create({
-  page: { flex: 1, backgroundColor: c.canvas },
+  page: { flex: 1, backgroundColor: "transparent" },
   content: { width: "100%", alignSelf: "center", paddingHorizontal: 20, gap: 16 },
   header: { paddingTop: 10, flexDirection: "row", alignItems: "center", gap: 12 },
   headerCopy: { flex: 1, gap: 4 },

@@ -984,7 +984,7 @@ it("opens Workout Splits from the swap icon next to Reset, shown while editing",
   const controls = screen.getAllByRole("button").map((control) => control.props.accessibilityLabel);
   expect(controls[controls.indexOf("Workout splits") + 1]).toBe("Reset today’s workout");
   fireEvent.press(screen.getByRole("button", { name: "Workout splits" }));
-  expect(mockPush).toHaveBeenCalledWith("/workout-splits");
+  expect(mockPush).toHaveBeenCalledWith("/(tabs)/(workout)/workout-splits");
 
   // A day with nothing planned has no Edit, so it always shows the swap icon
   fireEvent.press(screen.getByRole("tab", { name: /^Monday/ }));

@@ -15,6 +15,8 @@ import * as AiLayout from "@/app/(tabs)/(ai)/_layout";
 import * as ProfileLayout from "@/app/(tabs)/(profile)/_layout";
 import * as ProfilePagesLayout from "@/app/(tabs)/(profile)/profile/_layout";
 import * as AuthLayout from "@/app/(tabs)/(profile)/(auth)/_layout";
+import * as WorkoutSplitLayout from "@/app/(tabs)/(workout)/workout-splits/_layout";
+import * as ProfileSplitLayout from "@/app/(tabs)/(profile)/workout-splits/_layout";
 import EquipmentActionSheet from "@/components/equipment/EquipmentActionSheet";
 
 let mockUser: { username: string } | null = { username: "sam" };
@@ -62,6 +64,8 @@ addRoutes(join(process.cwd(), "app"));
 Object.assign(routes, {
   _layout: Root,
   "(tabs)/_layout": TabLayout,
+  "(tabs)/(workout)/workout-splits/_layout": WorkoutSplitLayout,
+  "(tabs)/(profile)/workout-splits/_layout": ProfileSplitLayout,
   "(tabs)/index": TabIndex,
   "(tabs)/(equipment)/_layout": EquipmentLayout,
   "(tabs)/(workout)/_layout": WorkoutLayout,
@@ -203,4 +207,21 @@ it("returns from gym settings to Profile when opened there", async () => {
   await expectPath(result, "/settings/gym", "profile");
   press("Go back");
   await expectPath(result, "/profile/settings", "profile");
+});
+
+
+it.each(["workout", "profile"] as const)("keeps every split screen inside the %s tab", async (tab) => {
+  const base = tab === "workout" ? "/(tabs)/(workout)/workout-splits" as const : "/(tabs)/(profile)/workout-splits" as const;
+  const result = start(base);
+  await expectPath(result, "/workout-splits", tab);
+  await React.act(async () => router.push(`${base}/new`));
+  await expectPath(result, "/workout-splits/new", tab);
+  await React.act(async () => router.push({ pathname: `${base}/draft`, params: { split: "ppl" } }));
+  await expectPath(result, "/workout-splits/draft", tab);
+  await React.act(async () => router.dismissTo(base));
+  await expectPath(result, "/workout-splits", tab);
+  await React.act(async () => router.push({ pathname: `${base}/[id]`, params: { id: "2" } }));
+  await expectPath(result, "/workout-splits/2", tab);
+  fireEvent.press(screen.getByText("History"));
+  await expectTab(result, "history");
 });

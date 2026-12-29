@@ -14,6 +14,7 @@ export default function WorkoutTabStackLayout() {
         <Stack.Screen name="exercise/[id]" />
         <Stack.Screen name="settings/plan" />
         <Stack.Protected guard={!!user}>
+          <Stack.Screen name="workout-splits" />
           <Stack.Screen name="settings/gym" />
           <Stack.Screen name="exercise/custom" />
           <Stack.Screen name="matt" />

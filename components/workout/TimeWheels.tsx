@@ -4,7 +4,8 @@ import {
   type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle,
 } from "react-native";
 
-import { workoutColors as c } from "@/components/workout/palette";
+import { useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
 import { tickHaptic } from "@/utils/haptics";
 import type { TimeParts } from "@/utils/sessionTimer";
 
@@ -33,6 +34,7 @@ export default function TimeWheels({ value, maxHours, onPick }: {
   maxHours: number;
   onPick: (part: keyof TimeParts, value: number) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.wheels}>
       <View pointerEvents="none" style={s.band} />
@@ -57,6 +59,7 @@ const Wheel = memo(function Wheel({ part, count, selected, label, unit, onPick }
   unit: string;
   onPick: (part: keyof TimeParts, value: number) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const scroll = useRef<ScrollView>(null);
   const [shown, setShown] = useState(selected);
   const shownRef = useRef(selected);
@@ -116,7 +119,7 @@ const Wheel = memo(function Wheel({ part, count, selected, label, unit, onPick }
   );
 });
 
-const s = StyleSheet.create({
+const createStyles = (c: AppColors) => StyleSheet.create({
   wheels: { flexDirection: "row", justifyContent: "center", height: ROW * ROWS_SHOWN, marginVertical: 16 },
   // The middle band, behind the wheels, that the chosen numbers sit in
   band: { position: "absolute", top: EDGE, left: 0, right: 0, height: ROW, borderRadius: 12, backgroundColor: c.pale },

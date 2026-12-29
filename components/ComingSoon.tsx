@@ -2,7 +2,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect } from "react";
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
-import { workoutColors as c } from "@/components/workout/palette";
+import { useAppColors, useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
 
 /**
  * Two turning gears over "Coming soon", in the middle of the space it's given. For any page or section
@@ -10,6 +11,7 @@ import { workoutColors as c } from "@/components/workout/palette";
  * icon turned by code, not a GIF: sharp at any size, and still when the phone has Reduce Motion on.
  */
 export default function ComingSoon() {
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.middle}>
       <View style={s.gears} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -22,6 +24,7 @@ export default function ComingSoon() {
 }
 
 function Gear({ size, turnMs, degrees, style }: { size: number; turnMs: number; degrees: 360 | -360; style: ViewStyle }) {
+  const c = useAppColors();
   const reduceMotion = useReducedMotion();
   const angle = useSharedValue(0);
   useEffect(() => {
@@ -38,7 +41,7 @@ function Gear({ size, turnMs, degrees, style }: { size: number; turnMs: number; 
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (c: AppColors) => StyleSheet.create({
   middle: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 20 },
   gears: { width: 87, height: 75 },
   big: { position: "absolute", left: 0, top: 0 },

@@ -3,7 +3,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 import { Alert, type AlertButton } from "react-native";
 
-import WorkoutSplits from "@/app/workout-splits";
+import WorkoutSplits from "@/screens/workout-splits";
 import type { SplitList, WorkoutPlanResponse } from "@/services/planAPI";
 import { clearCache } from "@/services/resourceCache";
 
@@ -78,7 +78,7 @@ it("lists the splits with a dot on the current one, and the day names only where
   expect(screen.getAllByTestId("hollow-circle")).toHaveLength(2);
 
   fireEvent.press(screen.getByRole("button", { name: "Add a split" }));
-  expect(mockRouter.push).toHaveBeenCalledWith("/workout-splits/new");
+  expect(mockRouter.push).toHaveBeenCalledWith("/(tabs)/(workout)/workout-splits/new");
   fireEvent.press(screen.getByRole("button", { name: "Go back" }));
   expect(mockRouter.back).toHaveBeenCalled();
 });
@@ -87,9 +87,9 @@ it("opens the plan of the split whose list icon is tapped, without switching to 
   const prompt = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   render(<WorkoutSplits />);
   fireEvent.press(await screen.findByRole("button", { name: "Open the plan of Upper Lower" }));
-  expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/workout-splits/[id]", params: { id: "2" } });
+  expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/workout-splits/[id]", params: { id: "2" } });
   fireEvent.press(screen.getByRole("button", { name: "Open the plan of Push Pull Legs" }));
-  expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/workout-splits/[id]", params: { id: "1" } });
+  expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/workout-splits/[id]", params: { id: "1" } });
   expect(prompt).not.toHaveBeenCalled();
   expect(mockActivate).not.toHaveBeenCalled();
   prompt.mockRestore();

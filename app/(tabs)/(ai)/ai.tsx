@@ -433,7 +433,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
               {sending ? (
                 <ActivityIndicator size={18} color={themeColors.muted} />
               ) : (
-                <MaterialCommunityIcons name="arrow-up" size={22} color={sendDisabled ? themeColors.muted : themeColors.paper} />
+                <MaterialCommunityIcons name="arrow-up" size={22} color={sendDisabled ? themeColors.muted : themeColors.onPrimary} />
               )}
             </Pressable>
           </View>

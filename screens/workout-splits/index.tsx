@@ -1,3 +1,4 @@
+import { useSplitPaths } from "@/components/navigation/split-navigation-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useIsFocused } from "@react-navigation/native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -6,7 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
-import { workoutColors as c } from "@/components/workout/palette";
+import { useAppColors, useDisplay, useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
 import { UNREACHABLE_COPY } from "@/constants/backendStatus";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlan } from "@/contexts/PlanContext";
@@ -18,9 +20,7 @@ import { isPlanGone } from "@/services/planErrors";
 import { updateCached } from "@/services/resourceCache";
 import { splitDayLabels } from "@/utils/splitDays";
 
-const DANGER = "#AD2C2C";
 // The hollow circle of a split that isn't the current one (the tab bar's inactive grey)
-const GREY = "#839088";
 // How much of a split's box the list icon takes on the right. Remove mode leaves it empty, so the
 // names keep their width and the boxes their height.
 const PLAN_BUTTON_WIDTH = 52;
@@ -44,7 +44,11 @@ function failure(error: unknown, otherwise: string) {
  * Everything is on the backend, so nothing changes without a connection.
  */
 export default function WorkoutSplits() {
+  const c = useAppColors();
+  const s = useThemedStyles(createStyles);
+  const { dark } = useDisplay();
   const router = useRouter();
+  const splitPaths = useSplitPaths();
   const focused = useIsFocused();
   const { user } = useAuth();
   const { refreshActivePlan, refreshTodayPlan } = usePlan();
@@ -77,7 +81,7 @@ export default function WorkoutSplits() {
       setNotice((current) => ({ id: (current?.id ?? 0) + 1, text: `${limit} of ${limit} splits. Remove one to add more.` }));
       return;
     }
-    router.push("/workout-splits/new");
+    router.push(splitPaths.new);
   }
 
   function toggleRemoving() {
@@ -181,7 +185,7 @@ export default function WorkoutSplits() {
 
   return (
     <View style={s.page}>
-      {focused && <StatusBar style="dark" />}
+      {focused && <StatusBar style={dark ? "light" : "dark"} />}
       <View style={s.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={s.back}
           onPress={() => router.canGoBack() ? router.back() : router.replace("/workout")}>
@@ -202,7 +206,7 @@ export default function WorkoutSplits() {
           <Pressable accessibilityRole="button" accessibilityLabel={removeMode ? "Stop removing splits" : "Remove splits"}
             accessibilityState={{ selected: removeMode, disabled: !!busy }} disabled={!!busy} onPress={toggleRemoving}
             style={({ pressed }) => [s.iconButton, removeMode && s.iconButtonOn, pressed && s.pressed]}>
-            <MaterialCommunityIcons name="trash-can-outline" size={24} color={removeMode ? c.forest : c.green} />
+            <MaterialCommunityIcons name="trash-can-outline" size={24} color={removeMode ? c.onPrimary : c.green} />
           </Pressable>
         )}
       </View>
@@ -224,7 +228,7 @@ export default function WorkoutSplits() {
               <SplitRow key={split.id} split={split} removing={removeMode} ticked={ticked.includes(split.id)}
                 switching={typeof busy === "object" && busy?.switching === split.id} disabled={!!busy}
                 onPress={() => pressSplit(split)}
-                onOpenPlan={() => router.push({ pathname: "/workout-splits/[id]", params: { id: String(split.id) } })} />
+                onOpenPlan={() => router.push({ pathname: splitPaths.plan, params: { id: String(split.id) } })} />
             ))}
           </>}
         {!!list && !!splits.error && <Text style={s.detail}>Showing your saved list. {failure(splits.error, "Couldn’t refresh it.")}</Text>}
@@ -236,7 +240,7 @@ export default function WorkoutSplits() {
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: !chosen.length || !!busy }}
               disabled={!chosen.length || !!busy} onPress={confirmDelete}
               style={[s.deleteButton, (!chosen.length || !!busy) && s.deleteDisabled]}>
-              {busy === "deleting" ? <ActivityIndicator accessibilityLabel="Deleting splits" color={DANGER} />
+              {busy === "deleting" ? <ActivityIndicator accessibilityLabel="Deleting splits" color={c.error} />
                 : <Text style={s.deleteText}>{chosen.length ? `Delete split drafts (${chosen.length})` : "Delete split drafts"}</Text>}
             </Pressable>
           ) : (
@@ -261,6 +265,8 @@ function SplitRow({ split, removing, ticked, switching, disabled, onPress, onOpe
   onPress: () => void;
   onOpenPlan: () => void;
 }) {
+  const c = useAppColors();
+  const s = useThemedStyles(createStyles);
   const labels = splitDayLabels(split);
   return (
     <View style={[s.row, ticked && s.rowTicked]}>
@@ -295,6 +301,7 @@ function SplitRow({ split, removing, ticked, switching, disabled, onPress, onOpe
 
 // "10 of 10 splits. Remove one to add more." at the bottom, fading out after three seconds
 function LimitNotice({ text, onDone }: { text: string; onDone: () => void }) {
+  const s = useThemedStyles(createStyles);
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
@@ -314,45 +321,45 @@ function LimitNotice({ text, onDone }: { text: string; onDone: () => void }) {
   );
 }
 
-const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: c.canvas },
-  header: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 6, flexDirection: "row", alignItems: "center", gap: 10 },
+const createStyles = (c: AppColors) => StyleSheet.create({
+  page: { flex: 1, backgroundColor: "transparent" },
+  header: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 0, flexDirection: "row", alignItems: "center", gap: 12 },
   back: { minWidth: 30, minHeight: 44, justifyContent: "center" },
   title: { flex: 1, fontSize: 29, fontWeight: "800", color: c.forest },
   iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 13, backgroundColor: c.pale },
   iconButtonOn: { backgroundColor: c.lime, borderWidth: 2, borderColor: c.green },
   dim: { opacity: 0.4 },
   pressed: { opacity: 0.7 },
-  content: { padding: 20, gap: 10, paddingBottom: 36 },
-  detail: { color: c.muted, fontSize: 14 },
+  content: { paddingHorizontal: 20, paddingTop: 10, gap: 20, paddingBottom: 20 },
+  detail: { color: c.muted, fontSize: 15, lineHeight: 21 },
   empty: { color: c.forest, fontSize: 16, fontWeight: "700", textAlign: "center", paddingVertical: 24 },
   notice: { gap: 10 },
   retry: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: c.pale },
   retryText: { color: c.green, fontWeight: "700" },
-  error: { color: "#922C2C" },
+  error: { color: c.error },
   row: {
     flexDirection: "row", minHeight: 64,
-    borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper,
+    borderRadius: 21, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper,
   },
   rowTicked: { borderColor: c.green, backgroundColor: c.pale },
   rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14, paddingVertical: 12 },
   rowMainRemoving: { paddingRight: PLAN_BUTTON_WIDTH },
   // As wide as the tick box, so the names don't move when remove mode swaps one for the other
   markSlot: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
-  circle: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: GREY },
+  circle: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: c.outline },
   circleCurrent: { borderColor: c.green, backgroundColor: c.green },
   planButton: { width: PLAN_BUTTON_WIDTH, alignItems: "center", justifyContent: "center" },
-  rowCopy: { flex: 1, gap: 3 },
+  rowCopy: { flex: 1, gap: 4 },
   rowName: { fontSize: 16, fontWeight: "700", color: c.forest },
-  rowLabels: { fontSize: 13, color: c.muted },
-  footer: { paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: 1, borderColor: c.line, backgroundColor: c.canvas },
+  rowLabels: { fontSize: 13, lineHeight: 19, color: c.muted },
+  footer: { paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: 1, borderColor: c.line, backgroundColor: "transparent" },
   count: { textAlign: "center", fontSize: 13, color: c.muted },
   deleteButton: {
-    minHeight: 50, alignItems: "center", justifyContent: "center", borderRadius: 14,
-    borderWidth: 1.5, borderColor: DANGER, backgroundColor: "#FBEAEA",
+    minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 14,
+    borderWidth: 1.5, borderColor: c.error, backgroundColor: c.errorFill,
   },
   deleteDisabled: { opacity: 0.4 },
-  deleteText: { fontSize: 16, fontWeight: "700", color: DANGER },
+  deleteText: { fontSize: 14, fontWeight: "700", color: c.error },
   limitNotice: {
     position: "absolute", bottom: 72, alignSelf: "center", maxWidth: "88%",
     paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: c.forest,

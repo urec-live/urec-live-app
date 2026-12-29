@@ -1,3 +1,5 @@
+import { useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { BackHandler, StyleSheet, Text } from "react-native";
@@ -11,6 +13,7 @@ import { findUrecGym, gymAPI } from "@/services/gymAPI";
 // - UREC is offered directly instead of a "Choose a gym" list. It's the only gym for now, so a list only added taps.
 // - No Back button: the account was created at the end of page 3. Skip, and Android's back button, go to the Workout tab.
 export default function OnboardingTrainingMode() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const signedIn = !!useAuth().user;
   const { gym, changeGym } = useGym();
@@ -80,6 +83,6 @@ export default function OnboardingTrainingMode() {
   );
 }
 
-const styles = StyleSheet.create({
-  error: { fontSize: 14, color: "#AD2C2C" },
+const createStyles = (c: AppColors) => StyleSheet.create({
+  error: { fontSize: 14, color: c.error },
 });

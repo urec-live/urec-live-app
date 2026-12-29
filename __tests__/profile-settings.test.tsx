@@ -1,3 +1,4 @@
+import { SplitNavigationContext } from "@/components/navigation/split-navigation-context";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { Switch } from "react-native";
@@ -5,7 +6,7 @@ import { Switch } from "react-native";
 import Profile from "@/app/(tabs)/(profile)/profile";
 import SessionSettings from "@/app/(tabs)/(profile)/profile/sessions";
 import ProfileSettings from "@/app/(tabs)/(profile)/profile/settings";
-import NewSplit from "@/app/workout-splits/new";
+import NewSplit from "@/screens/workout-splits/new";
 import { clearCache } from "@/services/resourceCache";
 
 jest.mock("@/contexts/GymContext", () => ({ useGym: () => ({ gym: null }) }));
@@ -95,7 +96,7 @@ describe("Profile settings", () => {
     renderSettings();
     expect(screen.getByText("My gym")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Workout splits" }));
-    expect(mockRouter.push).toHaveBeenCalledWith("/workout-splits");
+    expect(mockRouter.push).toHaveBeenCalledWith("/(tabs)/(profile)/workout-splits");
     expect(screen.getByText("Set your weekly workout schedule")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Workout plan" }));
     expect(mockRouter.push).toHaveBeenLastCalledWith("/profile/plan");
@@ -133,7 +134,7 @@ describe("Profile settings", () => {
   });
 
   it("previews the chosen split from Workout Splits without onboarding steps, and goes back there", () => {
-    render(<NewSplit />);
+    render(<SplitNavigationContext.Provider value="profile"><NewSplit /></SplitNavigationContext.Provider>);
     expect(screen.getByRole("header", { name: "Add a split" })).toBeTruthy();
     const preview = screen.getByRole("button", { name: "Preview weekly draft" });
     expect(preview).toBeDisabled();
@@ -141,11 +142,11 @@ describe("Profile settings", () => {
     fireEvent.press(screen.getByRole("radio", { name: /Upper Lower/ }));
     fireEvent.press(preview);
     expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname: "/workout-splits/draft",
+      pathname: "/(tabs)/(profile)/workout-splits/draft",
       params: { split: "upper-lower" },
     });
-    fireEvent.press(screen.getByRole("button", { name: "Back" }));
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/workout-splits");
+    fireEvent.press(screen.getByRole("button", { name: "Go back" }));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/(tabs)/(profile)/workout-splits");
   });
 
   it("requires confirmation and lets the user retry a failed deletion", async () => {

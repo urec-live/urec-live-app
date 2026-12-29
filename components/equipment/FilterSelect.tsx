@@ -32,7 +32,7 @@ export default function FilterSelect({
           borderRadius: 10,
         }}
       >
-        <Text style={{ color: "#294D3A", fontSize: 13 }}>{text} ▾</Text>
+        <Text style={{ color: themeColors.forest, fontSize: 13 }}>{text} ▾</Text>
       </Pressable>
       <Modal
         visible={open}
@@ -88,7 +88,7 @@ export default function FilterSelect({
                     backgroundColor: o.value === value ? themeColors.pale : themeColors.paper,
                   }}
                 >
-                  <Text style={{ color: "#294D3A" }}>
+                  <Text style={{ color: themeColors.forest }}>
                     {o.label}
                     {o.value === value ? " ✓" : ""}
                   </Text>

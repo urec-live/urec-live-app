@@ -120,7 +120,7 @@ export default function ProfileSettings() {
         <ProfileRow icon="home-outline" title="My gym" description={gym?.name ?? "Independent training · Optional"} separator
           onPress={() => router.push("/settings/gym")} />
         <ProfileRow icon="swap-horizontal" title="Workout splits" description="Switch, add or delete your weekly splits" separator
-          onPress={() => router.push("/workout-splits")} />
+          onPress={() => router.push("/(tabs)/(profile)/workout-splits")} />
         <ProfileRow icon="calendar-check-outline" title="Workout plan" description={activePlan?.name ?? "Set your weekly workout schedule"} separator
           onPress={() => router.push("/profile/plan")} />
         <ProfileRow icon="timer-outline" title="Sessions" description="Coming soon"

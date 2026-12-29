@@ -256,7 +256,7 @@ function Header({ title, action, label, disabled, extra, busy, splits = true }: 
       {user && splits && (
         <Pressable accessibilityRole="button" accessibilityLabel="Workout splits"
           accessibilityHint="Opens your splits, where you can switch, add or delete one"
-          disabled={busy} accessibilityState={{ disabled: !!busy }} onPress={() => router.push("/workout-splits")}
+          disabled={busy} accessibilityState={{ disabled: !!busy }} onPress={() => router.push("/(tabs)/(workout)/workout-splits")}
           style={({ pressed }) => [s.reset, (pressed || busy) && s.disabled]}>
           <MaterialCommunityIcons name="swap-horizontal" size={24} color={themeColors.green} />
         </Pressable>
@@ -1516,7 +1516,7 @@ function SetTable({ block, editable, tools, saving, onAdd, onRemove, onPatch, on
                 accessibilityState={{ checked: row.loggedAt != null, disabled: locked }}
                 disabled={locked} style={[s.check, row.loggedAt != null && s.checkSelected, !editable && s.disabled]}
                 onPress={() => toggle(row)}>
-                <MaterialCommunityIcons name="check" size={21} color={row.loggedAt != null ? themeColors.paper : themeColors.green} />
+                <MaterialCommunityIcons name="check" size={21} color={row.loggedAt != null ? themeColors.onPrimary : themeColors.green} />
               </Pressable>
               {tools && (
                 <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${block.name} set ${index + 1}`}
@@ -1592,8 +1592,8 @@ const createS = (themeColors: AppColors) => {
     alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: restColors.control,
   },
   restButtonText: { color: restColors.green, fontSize: 14, fontWeight: "700" },
-  restEnd: { backgroundColor: restColors.green },
-  restEndText: { color: themeColors.paper, fontSize: 14, fontWeight: "700" },
+  restEnd: { backgroundColor: themeColors.primary },
+  restEndText: { color: themeColors.onPrimary, fontSize: 14, fontWeight: "700" },
   restTrack: { height: 4, marginTop: 8, backgroundColor: restColors.control, borderRadius: 2, overflow: "hidden" },
   restFill: { height: "100%", backgroundColor: restColors.green },
   restFillPaused: { backgroundColor: restColors.muted },
@@ -1612,7 +1612,7 @@ const createS = (themeColors: AppColors) => {
   exerciseHeading: { flexDirection: "row", alignItems: "center", gap: 11, marginBottom: 4 },
   exerciseInfo: { flex: 1, gap: 3 },
   icon: { backgroundColor: themeColors.pale, borderRadius: 12, width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  exercise: { color: themeColors.green, fontSize: 18, fontWeight: "800" },
+  exercise: { color: themeColors.forest, fontSize: 18, fontWeight: "800" },
   setRow: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10 },
   checkedRow: { backgroundColor: themeColors.pale },
   column: { color: themeColors.muted, fontSize: 12, textAlign: "center", fontWeight: "700" },
@@ -1623,7 +1623,7 @@ const createS = (themeColors: AppColors) => {
   rowActions: { width: 44, flexDirection: "row", alignItems: "center" },
   rowActionsEditing: { width: 88 },
   info: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  previous: { color: "#66736C", fontSize: 12 },
+  previous: { color: themeColors.muted, fontSize: 12 },
   list: { gap: 12 },
   // One exercise in the list: its card, then its rest timer
   exerciseUnit: { gap: 12 },

@@ -2,7 +2,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import OnboardingFrame, { OnboardingOption } from "@/components/onboarding/OnboardingFrame";
-import { workoutColors as c } from "@/components/workout/palette";
+import { useAppColors, useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
 import { UNREACHABLE_COPY } from "@/constants/backendStatus";
 import { useAuth } from "@/contexts/AuthContext";
 import { unreachableKind } from "@/services/backendStatus";
@@ -17,6 +18,7 @@ function toNumber(text: string): number | null {
 }
 
 export default function OnboardingAboutYou() {
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { signUp } = useAuth();
   const { goal, experience } = useLocalSearchParams<{ goal: string; experience: string }>();
@@ -97,6 +99,8 @@ export default function OnboardingAboutYou() {
 function Field({ label, unit, value, onChange, placeholder, whole }: {
   label: string; unit: string; value: string; onChange: (text: string) => void; placeholder: string; whole?: boolean;
 }) {
+  const c = useAppColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -109,13 +113,13 @@ function Field({ label, unit, value, onChange, placeholder, whole }: {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: AppColors) => StyleSheet.create({
   label: { fontSize: 14, fontWeight: "700", color: c.forest },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   field: { gap: 6 },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper },
   input: { flex: 1, paddingVertical: 14, fontSize: 16, color: c.forest },
   unit: { fontSize: 15, color: c.muted },
-  error: { fontSize: 14, color: "#AD2C2C" },
+  error: { fontSize: 14, color: c.error },
   link: { fontSize: 15, fontWeight: "600", color: c.green, paddingVertical: 4 },
 });

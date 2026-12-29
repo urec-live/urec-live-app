@@ -5,7 +5,8 @@ import Animated, {
   cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming,
 } from "react-native-reanimated";
 
-import { workoutColors as c } from "@/components/workout/palette";
+import { useAppColors, useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
 import SessionTimeSheet from "@/components/workout/SessionTimeSheet";
 import { holdHaptic } from "@/utils/haptics";
 import { formatSessionTime, spokenSessionTime, timerElapsed, type SessionTimer } from "@/utils/sessionTimer";
@@ -35,6 +36,7 @@ export default function SessionTimerBox({ timer, live, canPlay, resumes, disable
   onRestart: () => void;
   onSetTime: (ms: number) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const running = live && timer.runningSince != null;
   const [clock, setClock] = useState(() => ({ now: Date.now(), colonShown: true }));
   useEffect(() => {
@@ -113,6 +115,8 @@ export default function SessionTimerBox({ timer, live, canPlay, resumes, disable
 function TimerButton({ icon, label, hint, disabled, onPress }: {
   icon: IconName; label: string; hint?: string; disabled?: boolean; onPress: () => void;
 }) {
+  const c = useAppColors();
+  const s = useThemedStyles(createStyles);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint}
       accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
@@ -142,7 +146,7 @@ function Fading({ still, children }: { still?: boolean; children: ReactNode }) {
   return <Animated.View testID={fades ? "continue-fading" : undefined} style={style}>{children}</Animated.View>;
 }
 
-const s = StyleSheet.create({
+const createStyles = (c: AppColors) => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 6 },
   box: {
     minHeight: 44, minWidth: 84, paddingHorizontal: 12, alignItems: "center", justifyContent: "center",

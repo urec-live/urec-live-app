@@ -70,7 +70,7 @@ const createS = (themeColors: AppColors) => (StyleSheet.create({
   action: { minHeight: 44, justifyContent: "center", alignItems: "center", paddingHorizontal: 12 },
   content: { gap: 24, paddingVertical: 16 },
   group: { gap: 10 },
-  label: { color: "#294D3A", fontSize: 15, fontWeight: "600" },
+  label: { color: themeColors.forest, fontSize: 15, fontWeight: "600" },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   option: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderWidth: 1, borderColor: themeColors.line, borderRadius: 12 },
 }));
