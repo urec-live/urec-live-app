@@ -1,7 +1,9 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { workoutColors as c } from '@/components/workout/palette';
+
 import type { BadgeEntry } from '@/services/badgeAPI';
 
 interface BadgeDef {
@@ -12,12 +14,12 @@ interface BadgeDef {
   color: string;
 }
 
-const BADGE_DEFS: BadgeDef[] = [
+const createBADGE_DEFS = (themeColors: AppColors): BadgeDef[] => ([
   { type: 'STREAK_7',   label: '7-Day Streak',   days: 7,   icon: 'fire',   color: '#FF6B35' },
   { type: 'STREAK_30',  label: '30-Day Streak',  days: 30,  icon: 'star',   color: '#FFB800' },
-  { type: 'STREAK_100', label: '100-Day Streak', days: 100, icon: 'medal',  color: '#4CAF50' },
+  { type: 'STREAK_100', label: '100-Day Streak', days: 100, icon: 'medal',  color: "#4CAF50" },
   { type: 'STREAK_365', label: '365-Day Streak', days: 365, icon: 'crown',  color: '#9C27B0' },
-];
+]);
 
 interface Props {
   earned: BadgeEntry[];
@@ -25,6 +27,10 @@ interface Props {
 }
 
 export default function BadgeGrid({ earned, compact = false }: Props) {
+  const themeColors = useAppColors();
+  const BADGE_DEFS = useThemedStyles(createBADGE_DEFS);
+  const styles = useThemedStyles(createStyles);
+
   const earnedTypes = new Set(earned.map(b => b.badgeType));
 
   if (compact) {
@@ -38,7 +44,7 @@ export default function BadgeGrid({ earned, compact = false }: Props) {
               <View key={def.type} accessible accessibilityLabel={`${def.label}, ${isEarned ? "earned" : "locked"}`}
                 style={styles.pill}>
                 <MaterialCommunityIcons name={isEarned ? def.icon : "lock-outline"} size={15}
-                  color={isEarned ? c.green : c.muted} />
+                  color={isEarned ? themeColors.green : themeColors.muted} />
                 <Text style={[styles.pillLabel, isEarned && styles.pillEarned]}>{def.days}-day</Text>
               </View>
             );
@@ -56,8 +62,8 @@ export default function BadgeGrid({ earned, compact = false }: Props) {
           const isEarned = earnedTypes.has(def.type);
           return (
             <View key={def.type} style={[styles.badge, !isEarned && styles.badgeLocked]}>
-              <View style={[styles.iconCircle, { backgroundColor: isEarned ? def.color : '#ccc' }]}>
-                <MaterialCommunityIcons name={def.icon} size={22} color="#fff" />
+              <View style={[styles.iconCircle, { backgroundColor: isEarned ? def.color : themeColors.line }]}>
+                <MaterialCommunityIcons name={def.icon} size={22} color="#FFFFFF" />
                 {!isEarned && (
                   <View style={styles.lockOverlay}>
                     <MaterialCommunityIcons name="lock" size={12} color="rgba(255,255,255,0.9)" />
@@ -75,20 +81,20 @@ export default function BadgeGrid({ earned, compact = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  compactCard: { backgroundColor: c.paper, borderRadius: 21, borderWidth: 1, borderColor: c.line, padding: 15, gap: 13 },
-  compactTitle: { color: c.forest, fontSize: 16, fontWeight: "700" },
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  compactCard: { backgroundColor: themeColors.paper, borderRadius: 21, borderWidth: 1, borderColor: themeColors.line, padding: 15, gap: 13 },
+  compactTitle: { color: themeColors.forest, fontSize: 16, fontWeight: "700" },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   pill: { flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4,
-    backgroundColor: c.pale, paddingHorizontal: 6, paddingVertical: 8, borderRadius: 10 },
-  pillLabel: { color: c.muted, fontSize: 12, fontWeight: "600" },
-  pillEarned: { color: c.green },
+    backgroundColor: themeColors.pale, paddingHorizontal: 6, paddingVertical: 8, borderRadius: 10 },
+  pillLabel: { color: themeColors.muted, fontSize: 12, fontWeight: "600" },
+  pillEarned: { color: themeColors.green },
   container: {
-    backgroundColor: '#fff',
+    backgroundColor: themeColors.paper,
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: themeColors.line,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -98,7 +104,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#1a1a1a',
+    color: themeColors.forest,
     marginBottom: 12,
   },
   row: {
@@ -134,10 +140,10 @@ const styles = StyleSheet.create({
   badgeLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#1a1a1a',
+    color: themeColors.forest,
     textAlign: 'center',
   },
   badgeLabelLocked: {
-    color: '#aaa',
+    color: themeColors.muted,
   },
-});
+}));

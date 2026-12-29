@@ -1,3 +1,5 @@
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { publishAssistantWorkout, clearAssistantWorkout } from "@/services/assistantWorkout";
 import { finishGuestWorkout, localSessionResponses, mergeLocalSessions, saveGuestDraft, useGuestCatalog, useGuestData, type GuestDraft } from "@/services/guestWorkouts";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -20,7 +22,7 @@ import { useGym } from "@/contexts/GymContext";
 import { previousWorkoutSets } from "@/utils/previousWorkoutSets";
 import { plannedSetTargets, TargetInput } from "@/components/matt/TargetFields";
 import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlan } from "@/contexts/PlanContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
@@ -37,14 +39,14 @@ import {
 import type { MattAction } from "@/services/mattWorkout";
 
 const EXERCISE_NOTE_MAX_LENGTH = 1000;
-const restColors = {
-  ink: "#153F35",
-  muted: "#597269",
-  green: "#007D5A",
-  trackOff: "#DCE5E0",
-  control: "#EEF6F1",
-  border: "#D9E6DE",
-};
+const createRestColors = (themeColors: AppColors) => ({
+  ink: themeColors.forest,
+  muted: themeColors.muted,
+  green: themeColors.green,
+  trackOff: themeColors.line,
+  control: themeColors.pale,
+  border: themeColors.line,
+});
 
 const REST_STEP_SECONDS = 15;
 const MAX_REST_SECONDS = 300;
@@ -132,12 +134,17 @@ export default function WorkoutSessionScreen() {
 }
 
 function Header({ action, label, disabled }: { action?: () => void; label?: string; disabled?: boolean }) {
+  const { dark } = useDisplay();
+
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   return (
     <View style={s.header}>
-      <StatusBar style="dark" />
+      <StatusBar style={dark ? "light" : "dark"} />
       <Pressable accessibilityRole="button" accessibilityLabel="Back to Workout"
         style={s.back} onPress={() => router.canGoBack() ? router.back() : router.replace("/workout")}>
-        <MaterialCommunityIcons name="chevron-left" size={26} color={c.green} />
+        <MaterialCommunityIcons name="chevron-left" size={26} color={themeColors.green} />
       </Pressable>
       <Text style={s.headerTitle} accessibilityRole="header">Today’s workout</Text>
       {action && (
@@ -151,12 +158,15 @@ function Header({ action, label, disabled }: { action?: () => void; label?: stri
 }
 
 function Message({ detail, busy, retry }: { detail: string; busy?: boolean; retry?: () => void }) {
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   return (
     <View style={s.page}>
       <Header />
       <View style={s.content}>
         <Text style={s.detail}>{detail}</Text>
-        {busy ? <ActivityIndicator color={c.green} /> : (
+        {busy ? <ActivityIndicator color={themeColors.green} /> : (
           <Pressable accessibilityRole="button" style={s.link}
             onPress={retry ?? (() => router.replace("/settings/plan"))}>
             <Text style={s.linkText}>{retry ? "Try again" : "Edit weekly plan"}</Text>
@@ -171,6 +181,10 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
   guestDraft?: GuestDraft | null;
   openMatt: boolean; day: DayPlanResponse; planName: string; catalog: Exercise[]; history: SessionResponse[]; historyUnavailable: boolean;
 }) {
+  const themeColors = useAppColors();
+  const restColors = useThemedStyles(createRestColors);
+  const s = useThemedStyles(createS);
+
   const navigation = useNavigation();
   const { user } = useAuth();
   const guest = guestDraft !== undefined;
@@ -757,7 +771,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
                 rows={cardLayouts} onMove={moveBlock} {...sortable}>
                 {(handle) => <View style={[s.card, activeKey === block.key && s.activeCard]}>
                   <View style={s.exerciseHeading}>
-                    {handle || <View style={s.icon}><MaterialCommunityIcons name="dumbbell" size={22} color={c.green} /></View>}
+                    {handle || <View style={s.icon}><MaterialCommunityIcons name="dumbbell" size={22} color={themeColors.green} /></View>}
                     <View style={s.exerciseInfo}>
                       <Text accessibilityRole="header" style={s.exercise}>{block.name}</Text>
                       <Text style={s.detail}>{[block.muscle, block.equipment].filter(Boolean).join(" · ")}</Text>
@@ -771,7 +785,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
                             Keyboard.dismiss();
                             setReplacementKey(block.key);
                           }}>
-                          <MaterialCommunityIcons name="swap-horizontal" size={23} color={c.green} />
+                          <MaterialCommunityIcons name="swap-horizontal" size={23} color={themeColors.green} />
                         </Pressable>
                       )}
                     <Pressable accessibilityRole="button" accessibilityLabel={`About ${block.name}`}
@@ -779,7 +793,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
                         Keyboard.dismiss();
                         setExerciseMenuKey(block.key);
                       }}>
-                      <MaterialCommunityIcons name="information-outline" size={23} color={c.green} />
+                      <MaterialCommunityIcons name="information-outline" size={23} color={themeColors.green} />
                     </Pressable>
                   </View>
                   {!!block.notes && <Text style={s.detail}>{block.notes}</Text>}
@@ -853,7 +867,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
                   <Text style={s.detail}>Log at least one set to save this note in History.</Text>
                   <TextInput accessibilityLabel="Exercise note" multiline maxLength={EXERCISE_NOTE_MAX_LENGTH}
                     style={s.noteInput} value={noteDraft} onChangeText={setNoteDraft}
-                    placeholder="e.g. Use seat position 4" placeholderTextColor={c.muted} />
+                    placeholder="e.g. Use seat position 4" placeholderTextColor={themeColors.muted} />
                   <WorkoutSheetButton label="Save note" disabled={saving}
                     onPress={() => saveNote(menuBlock, noteDraft)} />
                 </>
@@ -886,6 +900,8 @@ function reorder<T>(items: T[], from: number, to: number): T[] {
 function CoachButton({ label, block, primary, disabled, onPress }: {
   label: string; block: ExerciseBlock; primary?: boolean; disabled: boolean; onPress: () => void;
 }) {
+  const s = useThemedStyles(createS);
+
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${block.name}`}
       disabled={disabled} onPress={onPress} style={({ pressed }) => [
@@ -913,6 +929,9 @@ function SetTable({ block, started, saving, onAdd, onRemove, onPatch, onComplete
   onPatch: (key: number, change: Partial<Row>) => void;
   onComplete: (row: Row) => void;
 }) {
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   const columns = fields[block.mode];
 
   function toggle(row: Row) {
@@ -953,11 +972,11 @@ function SetTable({ block, started, saving, onAdd, onRemove, onPatch, onComplete
                 accessibilityState={{ checked: row.loggedAt != null, disabled: saving || !started }}
                 disabled={saving || !started} style={[s.check, row.loggedAt != null && s.checkSelected, !started && s.disabled]}
                 onPress={() => toggle(row)}>
-                <MaterialCommunityIcons name="check" size={21} color={row.loggedAt != null ? c.paper : c.green} />
+                <MaterialCommunityIcons name="check" size={21} color={row.loggedAt != null ? themeColors.paper : themeColors.green} />
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${block.name} set ${index + 1}`}
                 disabled={saving} style={s.info} onPress={() => onRemove(row.key)}>
-                <MaterialCommunityIcons name="minus-circle-outline" size={20} color={c.muted} />
+                <MaterialCommunityIcons name="minus-circle-outline" size={20} color={themeColors.muted} />
               </Pressable>
             </View>
           </View>
@@ -966,34 +985,36 @@ function SetTable({ block, started, saving, onAdd, onRemove, onPatch, onComplete
       <Pressable accessibilityRole="button" accessibilityLabel={`Add set to ${block.name}`}
         disabled={saving || block.rows.length >= 100} onPress={onAdd}
         style={[s.add, block.rows.length >= 100 && s.disabled]}>
-        <MaterialCommunityIcons name="plus" size={20} color={c.green} />
+        <MaterialCommunityIcons name="plus" size={20} color={themeColors.green} />
         <Text style={s.linkText}>Add set</Text>
       </Pressable>
     </>
   );
 }
 
-const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: c.canvas },
-  header: { backgroundColor: c.canvas, paddingHorizontal: 20, paddingTop: 18, alignItems: "center", flexDirection: "row", gap: 12 },
+const createS = (themeColors: AppColors) => {
+  const restColors = createRestColors(themeColors);
+  return StyleSheet.create({
+  page: { flex: 1, backgroundColor: "transparent" },
+  header: { backgroundColor: "transparent", paddingHorizontal: 20, paddingTop: 18, alignItems: "center", flexDirection: "row", gap: 12 },
   back: { minWidth: 30, minHeight: 44, justifyContent: "center", alignItems: "flex-start" },
-  headerTitle: { flex: 1, color: c.forest, fontSize: 29, fontWeight: "800" },
-  finish: { paddingHorizontal: 16, minHeight: 44, justifyContent: "center", borderRadius: 13, backgroundColor: c.lime },
-  finishText: { color: c.forest, fontWeight: "800" },
+  headerTitle: { flex: 1, color: themeColors.forest, fontSize: 29, fontWeight: "800" },
+  finish: { paddingHorizontal: 16, minHeight: 44, justifyContent: "center", borderRadius: 13, backgroundColor: themeColors.primary },
+  finishText: { color: themeColors.forest, fontWeight: "800" },
   disabled: { opacity: 0.45 },
   content: { padding: 20, gap: 12, paddingBottom: 36 },
-  title: { color: c.forest, fontSize: 30, fontWeight: "800", letterSpacing: -0.6 },
-  planTitle: { color: c.forest, fontSize: 17, fontWeight: "700" },
-  detail: { color: c.muted, fontSize: 14 },
+  title: { color: themeColors.forest, fontSize: 30, fontWeight: "800", letterSpacing: -0.6 },
+  planTitle: { color: themeColors.forest, fontSize: 17, fontWeight: "700" },
+  detail: { color: themeColors.muted, fontSize: 14 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  addExercise: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: c.pale },
-  linkText: { color: c.green, fontWeight: "700" },
+  addExercise: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: themeColors.pale },
+  linkText: { color: themeColors.green, fontWeight: "700" },
   planHeading: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4 },
-  mattButton: { minHeight: 44, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 12, backgroundColor: c.pale },
-  mattRunning: { backgroundColor: c.green },
+  mattButton: { minHeight: 44, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 12, backgroundColor: themeColors.pale },
+  mattRunning: { backgroundColor: themeColors.primary },
   restPanel: {
     marginHorizontal: 20, marginTop: 8, paddingHorizontal: 12,
-    borderRadius: 12, borderWidth: 1, borderColor: restColors.border, backgroundColor: c.paper,
+    borderRadius: 12, borderWidth: 1, borderColor: restColors.border, backgroundColor: themeColors.paper,
   },
   restPanelEnabled: { paddingBottom: 8 },
   restRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", minHeight: 44, columnGap: 8 },
@@ -1002,7 +1023,7 @@ const s = StyleSheet.create({
   restToggle: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
   restToggleTrack: { width: 44, height: 28, borderRadius: 14, padding: 3, backgroundColor: restColors.trackOff },
   restToggleOn: { alignItems: "flex-end", backgroundColor: restColors.green },
-  restToggleThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: c.paper },
+  restToggleThumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: themeColors.paper },
   restControls: { minHeight: 36, rowGap: 8 },
   restStatus: { color: restColors.muted, fontSize: 14, fontWeight: "500" },
   restDuration: { color: restColors.ink, fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
@@ -1014,40 +1035,41 @@ const s = StyleSheet.create({
   },
   restButtonText: { color: restColors.green, fontSize: 14, fontWeight: "700" },
   restSkip: { backgroundColor: restColors.green },
-  restSkipText: { color: c.paper, fontSize: 14, fontWeight: "700" },
+  restSkipText: { color: themeColors.onPrimary, fontSize: 14, fontWeight: "700" },
   restTrack: { height: 4, marginTop: 8, backgroundColor: restColors.control, borderRadius: 2, overflow: "hidden" },
   restFill: { height: "100%", backgroundColor: restColors.green },
   exerciseMenu: { marginTop: 12, gap: 10 },
   noteInput: {
-    minHeight: 100, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 12,
-    color: c.forest, fontSize: 16, textAlignVertical: "top",
+    minHeight: 100, borderWidth: 1, borderColor: themeColors.line, borderRadius: 12, padding: 12,
+    color: themeColors.forest, fontSize: 16, textAlignVertical: "top",
   },
-  voicePanel: { padding: 12, backgroundColor: c.pale, borderRadius: 12 },
-  activeCard: { borderWidth: 2, borderColor: c.green },
+  voicePanel: { padding: 12, backgroundColor: themeColors.pale, borderRadius: 12 },
+  activeCard: { borderWidth: 2, borderColor: themeColors.green },
   mattActions: { gap: 6, marginTop: 4 },
-  mattAction: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: c.pale },
-  mattActionPrimary: { backgroundColor: c.green },
-  mattActionText: { color: c.paper },
-  card: { backgroundColor: c.paper, borderColor: c.line, borderWidth: 1, borderRadius: 20, padding: 14, gap: 8 },
+  mattAction: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: themeColors.pale },
+  mattActionPrimary: { backgroundColor: themeColors.primary },
+  mattActionText: { color: themeColors.onPrimary },
+  card: { backgroundColor: themeColors.paper, borderColor: themeColors.line, borderWidth: 1, borderRadius: 20, padding: 14, gap: 8 },
   exerciseHeading: { flexDirection: "row", alignItems: "center", gap: 11, marginBottom: 4 },
   exerciseInfo: { flex: 1, gap: 3 },
-  icon: { backgroundColor: c.pale, borderRadius: 12, width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  exercise: { color: c.green, fontSize: 18, fontWeight: "800" },
+  icon: { backgroundColor: themeColors.pale, borderRadius: 12, width: 42, height: 42, alignItems: "center", justifyContent: "center" },
+  exercise: { color: themeColors.green, fontSize: 18, fontWeight: "800" },
   setRow: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10 },
-  checkedRow: { backgroundColor: c.pale },
-  column: { color: c.muted, fontSize: 12, textAlign: "center", fontWeight: "700" },
+  checkedRow: { backgroundColor: themeColors.pale },
+  column: { color: themeColors.muted, fontSize: 12, textAlign: "center", fontWeight: "700" },
   setNumber: { width: 32, textAlign: "center" },
-  number: { color: c.forest, fontWeight: "700" },
+  number: { color: themeColors.forest, fontWeight: "700" },
   field: { flex: 1, minWidth: 0 },
   rowActions: { width: 88, flexDirection: "row", alignItems: "center" },
   info: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   progress: { flexDirection: "row", alignItems: "center", gap: 12 },
-  timer: { color: c.forest, fontSize: 19, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  previous: { color: "#66736C", fontSize: 12 },
+  timer: { color: themeColors.forest, fontSize: 19, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  previous: { color: themeColors.muted, fontSize: 12 },
   list: { gap: 12 },
   setList: { gap: 6 },
-  add: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: c.canvas, borderRadius: 10 },
-  check: { width: 44, height: 44, borderRadius: 10, backgroundColor: c.canvas, justifyContent: "center", alignItems: "center" },
-  checkSelected: { backgroundColor: c.green },
-  error: { color: "#922C2C" },
+  add: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: themeColors.canvas, borderRadius: 10 },
+  check: { width: 44, height: 44, borderRadius: 10, backgroundColor: themeColors.canvas, justifyContent: "center", alignItems: "center" },
+  checkSelected: { backgroundColor: themeColors.primary },
+  error: { color: themeColors.error },
 });
+};

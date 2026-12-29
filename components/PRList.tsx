@@ -1,8 +1,10 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { PersonalRecord } from "@/services/sessionAPI";
 
 interface PRListProps {
@@ -11,6 +13,9 @@ interface PRListProps {
 }
 
 export default function PRList({ records, limit = 5 }: PRListProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const displayed = records.slice(0, limit);
 
@@ -45,30 +50,30 @@ export default function PRList({ records, limit = 5 }: PRListProps) {
             <Text style={styles.weight}>{pr.maxWeightLbs}</Text>
             <Text style={styles.weightUnit}>lbs</Text>
           </View>
-          <MaterialCommunityIcons name="chevron-right" size={20} color={c.muted} />
+          <MaterialCommunityIcons name="chevron-right" size={20} color={themeColors.muted} />
         </Pressable>
       ))}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: {
-    backgroundColor: c.paper,
+    backgroundColor: themeColors.paper,
     borderRadius: 21,
     padding: 16,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: themeColors.line,
   },
   title: {
     fontSize: 15,
     fontWeight: "700",
-    color: c.forest,
+    color: themeColors.forest,
     marginBottom: 12,
   },
   empty: {
     fontSize: 14,
-    color: c.muted,
+    color: themeColors.muted,
     paddingBottom: 4,
   },
   row: {
@@ -79,13 +84,13 @@ const styles = StyleSheet.create({
   },
   rowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: c.line,
+    borderBottomColor: themeColors.line,
   },
   rankBadge: {
     width: 28,
     height: 28,
     borderRadius: 21,
-    backgroundColor: c.pale,
+    backgroundColor: themeColors.pale,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 12,
@@ -93,7 +98,7 @@ const styles = StyleSheet.create({
   rankText: {
     fontSize: 13,
     fontWeight: "700",
-    color: c.green,
+    color: themeColors.green,
   },
   info: {
     flex: 1,
@@ -101,7 +106,7 @@ const styles = StyleSheet.create({
   exerciseName: {
     fontSize: 15,
     fontWeight: "600",
-    color: c.forest,
+    color: themeColors.forest,
   },
   weightSection: {
     flexDirection: "row",
@@ -111,12 +116,12 @@ const styles = StyleSheet.create({
   weight: {
     fontSize: 18,
     fontWeight: "800",
-    color: c.green,
+    color: themeColors.green,
   },
   weightUnit: {
     fontSize: 12,
     fontWeight: "600",
-    color: c.muted,
+    color: themeColors.muted,
     marginLeft: 2,
   },
-});
+}));

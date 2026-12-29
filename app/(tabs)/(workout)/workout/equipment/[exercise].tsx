@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useAuth } from "@/contexts/AuthContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { useCachedResource } from "@/hooks/useCachedResource";
@@ -29,6 +31,9 @@ import MapModal from "@/components/MapModal";
 import { LIVE_AVAILABILITY_ENABLED, isOutOfOrder, OUT_OF_ORDER_COLOR, OUT_OF_ORDER_ICON } from "@/constants/machineStatus";
 
 export default function EquipmentAvailability() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const { exercise, muscle, exerciseId, loggingMode } = useLocalSearchParams();
   const name = (exercise as string) || "Bench Press";
   const muscleGroup = (muscle as string) || "Chest";
@@ -179,28 +184,28 @@ export default function EquipmentAvailability() {
   };
 
   return (
-    <LinearGradient colors={["#ffffff", "#f5f5f5", "#ffffff"]} style={{ flex: 1 }}>
+    <LinearGradient colors={themeColors.canvasGradient} style={{ flex: 1 }}>
       <View style={styles.container}>
         <View style={styles.navigationRow}>
           <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} style={styles.navigationButton}>
-            <MaterialCommunityIcons name="arrow-left" size={20} color="#216C50" />
+            <MaterialCommunityIcons name="arrow-left" size={20} color={themeColors.green} />
             <Text style={styles.navigationText}>Back</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Go to workout library" onPress={() => router.dismissTo("/workout/library")} style={styles.navigationButton}>
-            <MaterialCommunityIcons name="view-grid-outline" size={18} color="#216C50" />
+            <MaterialCommunityIcons name="view-grid-outline" size={18} color={themeColors.green} />
             <Text style={styles.navigationText}>Workout library</Text>
           </Pressable>
         </View>
         <View style={styles.titleRow}>
           <Text style={styles.title}>{name} Machines</Text>
           <TouchableOpacity style={styles.historyButton} onPress={openHistory}>
-            <MaterialCommunityIcons name="history" size={18} color="#4CAF50" />
+            <MaterialCommunityIcons name="history" size={18} color={themeColors.green} />
             <Text style={styles.historyButtonText}>History</Text>
           </TouchableOpacity>
         </View>
         {loading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#00ff88" />
+            <ActivityIndicator size="large" color={themeColors.green} />
             <Text style={styles.loadingText}>Loading machines...</Text>
           </View>
         ) : (
@@ -214,11 +219,11 @@ export default function EquipmentAvailability() {
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={refresh}
-                tintColor="#4CAF50"
-                colors={["#4CAF50", "#66BB6A", "#81C784"]}
-                progressBackgroundColor="#ffffff"
+                tintColor={themeColors.green}
+                colors={[themeColors.green, themeColors.green, themeColors.green]}
+                progressBackgroundColor={themeColors.paper}
                 title="Pull to refresh"
-                titleColor="#4CAF50"
+                titleColor={themeColors.green}
               />
             }
             renderItem={({ item }) => {
@@ -262,11 +267,11 @@ export default function EquipmentAvailability() {
                       outOfOrder
                         ? OUT_OF_ORDER_COLOR
                         : !LIVE_AVAILABILITY_ENABLED
-                          ? "#216C50"
+                          ? themeColors.green
                           : item.status === "AVAILABLE"
-                            ? "#4CAF50"
+                            ? themeColors.green
                             : item.heldByMe
-                              ? "#4CAF50"
+                              ? themeColors.green
                               : "#FF5722"
                     }
                   />
@@ -297,7 +302,7 @@ export default function EquipmentAvailability() {
                       <MaterialCommunityIcons
                         name="map-marker-radius-outline"
                         size={18}
-                        color="#4CAF50"
+                        color={themeColors.green}
                       />
                     </TouchableOpacity>
                   )}
@@ -310,7 +315,7 @@ export default function EquipmentAvailability() {
                       disabled={busyCode === item.code}
                     >
                       {busyCode === item.code
-                        ? <ActivityIndicator size="small" color="#fff" />
+                        ? <ActivityIndicator size="small" color={themeColors.onPrimary} />
                         : <Text style={styles.startButtonText}>Start</Text>
                       }
                     </TouchableOpacity>
@@ -324,7 +329,7 @@ export default function EquipmentAvailability() {
                       disabled={busyCode === item.code}
                     >
                       {busyCode === item.code
-                        ? <ActivityIndicator size="small" color="#fff" />
+                        ? <ActivityIndicator size="small" color={themeColors.onPrimary} />
                         : <Text style={styles.stopButtonText}>Stop</Text>
                       }
                     </TouchableOpacity>
@@ -404,7 +409,7 @@ export default function EquipmentAvailability() {
                       style={styles.input}
                       keyboardType="numeric"
                       placeholder="e.g. 3"
-                      placeholderTextColor="#aaa"
+                      placeholderTextColor={themeColors.muted}
                       value={setsInput}
                       onChangeText={setSetsInput}
                       maxLength={3}
@@ -417,7 +422,7 @@ export default function EquipmentAvailability() {
                       style={styles.input}
                       keyboardType="numeric"
                       placeholder="e.g. 10"
-                      placeholderTextColor="#aaa"
+                      placeholderTextColor={themeColors.muted}
                       value={repsInput}
                       onChangeText={setRepsInput}
                       maxLength={3}
@@ -430,7 +435,7 @@ export default function EquipmentAvailability() {
                       style={styles.input}
                       keyboardType="decimal-pad"
                       placeholder="e.g. 45"
-                      placeholderTextColor="#aaa"
+                      placeholderTextColor={themeColors.muted}
                       value={weightInput}
                       onChangeText={setWeightInput}
                       maxLength={6}
@@ -471,7 +476,7 @@ export default function EquipmentAvailability() {
               <Text style={styles.modalSubtitle}>{name} — last 3 sessions</Text>
 
               {historyLoading ? (
-                <ActivityIndicator size="large" color="#4CAF50" style={{ marginVertical: 20 }} />
+                <ActivityIndicator size="large" color={themeColors.green} style={{ marginVertical: 20 }} />
               ) : recentSessions.length === 0 ? (
                 <Text style={styles.emptyHistory}>No past sessions for this exercise yet.</Text>
               ) : (
@@ -487,16 +492,16 @@ export default function EquipmentAvailability() {
                   return (
                     <View key={s.id} style={styles.historyCard}>
                       <View style={styles.historyCardRow}>
-                        <MaterialCommunityIcons name="calendar" size={16} color="#4CAF50" />
+                        <MaterialCommunityIcons name="calendar" size={16} color={themeColors.green} />
                         <Text style={styles.historyDate}>{dateStr} · {timeStr}</Text>
                       </View>
                       <View style={styles.historyCardRow}>
-                        <MaterialCommunityIcons name="clock-outline" size={16} color="#666" />
+                        <MaterialCommunityIcons name="clock-outline" size={16} color={themeColors.muted} />
                         <Text style={styles.historyMeta}>{durStr}</Text>
                         {s.machineName ? (
                           <>
                             <Text style={styles.historyDot}>·</Text>
-                            <MaterialCommunityIcons name="dumbbell" size={16} color="#666" />
+                            <MaterialCommunityIcons name="dumbbell" size={16} color={themeColors.muted} />
                             <Text style={styles.historyMeta}>{s.machineName}</Text>
                           </>
                         ) : null}
@@ -505,7 +510,7 @@ export default function EquipmentAvailability() {
                         <View style={{ gap: 2, marginTop: 2 }}>
                           {s.setDetails!.map((d) => (
                             <View key={d.setNumber} style={styles.historyCardRow}>
-                              <MaterialCommunityIcons name="repeat" size={16} color="#666" />
+                              <MaterialCommunityIcons name="repeat" size={16} color={themeColors.muted} />
                               <Text style={styles.historyMeta}>
                                 Set {d.setNumber}
                                 {d.reps != null ? `: ${d.reps} reps` : ""}
@@ -546,11 +551,11 @@ export default function EquipmentAvailability() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: { flex: 1, padding: 20, paddingTop: 20 },
   navigationRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 16 },
   navigationButton: { flexDirection: "row", alignItems: "center", gap: 7, minHeight: 44, paddingHorizontal: 8, paddingVertical: 10 },
-  navigationText: { fontSize: 14, fontWeight: "600", color: "#216C50" },
+  navigationText: { fontSize: 14, fontWeight: "600", color: themeColors.green },
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -560,7 +565,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
-    color: "#1a1a1a",
+    color: themeColors.forest,
     fontWeight: "900",
     textAlign: "center",
     textTransform: "capitalize",
@@ -570,39 +575,39 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#E8F5E9",
+    backgroundColor: themeColors.pale,
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: "#4CAF50",
+    borderColor: themeColors.green,
   },
-  historyButtonText: { color: "#4CAF50", fontWeight: "700", fontSize: 13 },
+  historyButtonText: { color: themeColors.green, fontWeight: "700", fontSize: 13 },
   historyCard: {
     width: "100%",
-    backgroundColor: "#f9f9f9",
+    backgroundColor: themeColors.canvas,
     borderRadius: 10,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: themeColors.line,
     gap: 6,
   },
   historyCardRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  historyDate: { color: "#1a1a1a", fontWeight: "700", fontSize: 13 },
-  historyMeta: { color: "#555", fontSize: 13 },
-  historyDot: { color: "#bbb", fontSize: 13 },
-  emptyHistory: { color: "#999", fontSize: 15, textAlign: "center", marginVertical: 20 },
-  setTable: { backgroundColor: "#f9f9f9", borderRadius: 8, padding: 10, marginBottom: 10 },
+  historyDate: { color: themeColors.forest, fontWeight: "700", fontSize: 13 },
+  historyMeta: { color: themeColors.muted, fontSize: 13 },
+  historyDot: { color: themeColors.muted, fontSize: 13 },
+  emptyHistory: { color: themeColors.muted, fontSize: 15, textAlign: "center", marginVertical: 20 },
+  setTable: { backgroundColor: themeColors.canvas, borderRadius: 8, padding: 10, marginBottom: 10 },
   tableHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 5 },
-  tableHeaderText: { fontSize: 12, fontWeight: "bold", color: "#666", flex: 1, textAlign: "center" },
-  tableRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5, borderTopWidth: 1, borderTopColor: "#e0e0e0" },
-  tableCell: { fontSize: 14, color: "#1a1a1a", flex: 1, textAlign: "center" },
-  lastSetText: { color: "#4CAF50", fontSize: 16, fontWeight: "700", textAlign: "center", marginBottom: 10 },
+  tableHeaderText: { fontSize: 12, fontWeight: "bold", color: themeColors.muted, flex: 1, textAlign: "center" },
+  tableRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5, borderTopWidth: 1, borderTopColor: themeColors.line },
+  tableCell: { fontSize: 14, color: themeColors.forest, flex: 1, textAlign: "center" },
+  lastSetText: { color: themeColors.green, fontSize: 16, fontWeight: "700", textAlign: "center", marginBottom: 10 },
   card: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#ffffff",
+    backgroundColor: themeColors.paper,
     borderRadius: 10,
     padding: 15,
     marginBottom: 12,
@@ -613,27 +618,27 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: themeColors.line,
   },
-  available: { borderColor: "#4CAF50", borderWidth: 2 },
+  available: { borderColor: themeColors.green, borderWidth: 2 },
   inUse: { borderColor: "#FF5722", borderWidth: 2 },
-  outOfOrder: { borderColor: OUT_OF_ORDER_COLOR, borderWidth: 2, backgroundColor: "#f5f5f5" },
-  reserved: { borderColor: "#F44336", borderWidth: 2 },
-  myMachine: { borderColor: "#4CAF50", borderWidth: 3, backgroundColor: "#E8F5E9" },
+  outOfOrder: { borderColor: OUT_OF_ORDER_COLOR, borderWidth: 2, backgroundColor: themeColors.canvas },
+  reserved: { borderColor: themeColors.error, borderWidth: 2 },
+  myMachine: { borderColor: themeColors.primary, borderWidth: 3, backgroundColor: themeColors.pale },
   disabled: { opacity: 0.5 },
-  machineText: { color: "#4CAF50", fontWeight: "700", fontSize: 18 },
-  statusText: { color: "#666", fontSize: 14 },
+  machineText: { color: themeColors.green, fontWeight: "700", fontSize: 18 },
+  statusText: { color: themeColors.muted, fontSize: 14 },
 
   // Start / Stop inline buttons
   startButton: {
-    backgroundColor: "#4CAF50",
+    backgroundColor: themeColors.primary,
     borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 16,
     minWidth: 64,
     alignItems: "center",
   },
-  startButtonText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  startButtonText: { color: themeColors.onPrimary, fontWeight: "700", fontSize: 14 },
   stopButton: {
     backgroundColor: "#FF5722",
     borderRadius: 8,
@@ -642,9 +647,9 @@ const styles = StyleSheet.create({
     minWidth: 64,
     alignItems: "center",
   },
-  stopButtonText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  stopButtonText: { color: themeColors.onPrimary, fontWeight: "700", fontSize: 14 },
   locateBtn: {
-    backgroundColor: "#e8f5e9",
+    backgroundColor: themeColors.pale,
     borderRadius: 12,
     padding: 8,
   },
@@ -656,40 +661,40 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalContainer: {
-    backgroundColor: "#ffffff",
+    backgroundColor: themeColors.paper,
     padding: 25,
     borderTopLeftRadius: 25,
     borderTopRightRadius: 25,
     alignItems: "center",
     borderTopWidth: 3,
-    borderColor: "#4CAF50",
+    borderColor: themeColors.green,
     shadowColor: "#000",
     shadowOpacity: 0.2,
     shadowRadius: 8,
   },
-  modalTitle: { color: "#4CAF50", fontSize: 24, fontWeight: "900", marginBottom: 10 },
-  modalSubtitle: { color: "#666", fontSize: 16, marginBottom: 20 },
+  modalTitle: { color: themeColors.green, fontSize: 24, fontWeight: "900", marginBottom: 10 },
+  modalSubtitle: { color: themeColors.muted, fontSize: 16, marginBottom: 20 },
   button: {
-    backgroundColor: "#4CAF50",
+    backgroundColor: themeColors.primary,
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 25,
     marginVertical: 6,
     borderWidth: 2,
-    borderColor: "#2e7d32",
+    borderColor: themeColors.green,
     width: "100%",
     alignItems: "center",
   },
-  buttonText: { color: "#ffffff", fontWeight: "700", fontSize: 16 },
-  cancelButton: { backgroundColor: "#ffffff", borderWidth: 2, borderColor: "#bdbdbd" },
-  cancelText: { color: "#666", fontWeight: "700", fontSize: 16 },
+  buttonText: { color: themeColors.onPrimary, fontWeight: "700", fontSize: 16 },
+  cancelButton: { backgroundColor: themeColors.paper, borderWidth: 2, borderColor: themeColors.line },
+  cancelText: { color: themeColors.muted, fontWeight: "700", fontSize: 16 },
   loadingContainer: {
     justifyContent: "center",
     alignItems: "center",
     minHeight: 200,
   },
   loadingText: {
-    color: "#4CAF50",
+    color: themeColors.green,
     fontSize: 16,
     marginTop: 10,
   },
@@ -700,19 +705,19 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   inputLabel: {
-    color: "#333",
+    color: themeColors.forest,
     fontWeight: "600",
     fontSize: 14,
     marginBottom: 6,
   },
   input: {
     borderWidth: 1.5,
-    borderColor: "#ccc",
+    borderColor: themeColors.line,
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 14,
     fontSize: 16,
-    color: "#1a1a1a",
-    backgroundColor: "#fafafa",
+    color: themeColors.forest,
+    backgroundColor: themeColors.canvas,
   },
-});
+}));

@@ -1,15 +1,18 @@
+import { MainScreenTitle } from "@/components/MainScreenTitle";
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { localSessionResponses, mergeLocalSessions, useGuestData } from "@/services/guestWorkouts";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCachedResource } from "@/hooks/useCachedResource";
 import { cacheKeys, fetchHistory, STALE_MS } from "@/services/cachedResources";
 import type { SessionResponse } from "@/services/sessionAPI";
 import { DailyWorkout, useWorkout } from "@/contexts/WorkoutContext";
 import { useBodyMeasurements } from "@/hooks/useBodyMeasurements";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import WorkoutHistoryCalendar from "@/components/WorkoutHistoryCalendar";
 import { briefDuration, calendarDate, dateKey, summarizeWeek, weekHistory, weekLabel, weekStart } from "@/utils/historyCalendar";
 
@@ -43,6 +46,10 @@ function groupSessionsByDate(sessions: SessionResponse[]): DailyWorkout[] {
 }
 
 export default function HistoryScreen() {
+  const { dark } = useDisplay();
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
 
   const { workoutHistory: localHistory, flushPendingSessions } = useWorkout();
   const { user } = useAuth();
@@ -77,9 +84,10 @@ export default function HistoryScreen() {
   );
 
   useFocusEffect(useCallback(() => {
-    const entry = StatusBar.pushStackEntry({ barStyle: "dark-content" });
+    if (Platform.OS === "web") return;
+    const entry = StatusBar.pushStackEntry({ barStyle: dark ? "light-content" : "dark-content" });
     return () => StatusBar.popStackEntry(entry);
-  }, []));
+  }, [dark]));
 
   const list = useRef<ScrollView>(null);
   const [calendarHeight, setCalendarHeight] = useState(0);
@@ -115,17 +123,17 @@ export default function HistoryScreen() {
 
   return (
     <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>Workout History</Text>
+      <MainScreenTitle style={{ marginBottom: 20 }}>History</MainScreenTitle>
       {apiError && (
         <Pressable accessibilityRole="button" accessibilityHint="Retry loading history" onPress={refresh} style={styles.offlineBanner}>
-          <MaterialCommunityIcons name="wifi-off" size={14} color="#fff" />
+          <MaterialCommunityIcons name="wifi-off" size={14} color={themeColors.info} />
           <Text style={styles.offlineBannerText}>Showing local data — offline</Text>
         </Pressable>
       )}
 
       {loading ? (
         <View style={styles.loading}>
-          <ActivityIndicator size="large" color={c.green} />
+          <ActivityIndicator size="large" color={themeColors.green} />
           <Text style={styles.loadingText}>Loading history...</Text>
         </View>
       ) : (
@@ -135,7 +143,7 @@ export default function HistoryScreen() {
           contentInsetAdjustmentBehavior="never"
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.green} colors={[c.green]} />
+            <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={themeColors.green} colors={[themeColors.green]} />
           }
         >
           <View style={[styles.calendarPage, calendarHeight ? { height: calendarHeight } : undefined]}>
@@ -171,7 +179,7 @@ export default function HistoryScreen() {
                 ))}
               </View>
               <View style={styles.weekDuration}>
-                <MaterialCommunityIcons name="timer-outline" size={18} color={c.lime} />
+                <MaterialCommunityIcons name="timer-outline" size={18} color={themeColors.green} />
                 <Text style={styles.durationTotal}>{briefDuration(weekly.seconds)} logged duration</Text>
               </View>
             </View>
@@ -180,7 +188,7 @@ export default function HistoryScreen() {
               <View style={styles.insights}>
                 <View style={styles.insightRow}>
                   <View style={styles.iconTile}>
-                    <MaterialCommunityIcons name="dumbbell" size={20} color={c.green} />
+                    <MaterialCommunityIcons name="dumbbell" size={20} color={themeColors.green} />
                   </View>
                   <View style={styles.insightCopy}>
                     <Text style={styles.insightTitle}>{weekly.muscleGroups.length} muscle {weekly.muscleGroups.length === 1 ? "group" : "groups"} worked</Text>
@@ -191,7 +199,7 @@ export default function HistoryScreen() {
                 </View>
                 <View style={[styles.insightRow, styles.insightDivider]}>
                   <View style={styles.iconTile}>
-                    <MaterialCommunityIcons name="fire" size={20} color={c.green} />
+                    <MaterialCommunityIcons name="fire" size={20} color={themeColors.green} />
                   </View>
                   <View style={styles.insightCopy}>
                     <Text style={styles.insightTitle}>≈{weekly.estimatedKcal} kcal burned</Text>
@@ -207,7 +215,7 @@ export default function HistoryScreen() {
             )}
             {selectedDays.length === 0 ? (
               <View style={styles.emptyState}>
-                <MaterialCommunityIcons name="calendar-blank-outline" size={36} color="#839088" />
+                <MaterialCommunityIcons name="calendar-blank-outline" size={36} color={themeColors.muted} />
                 <Text style={styles.emptyText}>{history.length === 0 ? "No workout history yet" : "No workouts this week"}</Text>
                 <Text style={styles.emptySubtext}>{history.length === 0 ? "Complete your first workout to see it here!" : "Select another week to see your logged exercises."}</Text>
               </View>
@@ -215,7 +223,7 @@ export default function HistoryScreen() {
               <View key={item.date} style={styles.dayCard}>
                 <View style={styles.dayHeader}>
                   <View style={styles.iconTile}>
-                    <MaterialCommunityIcons name="calendar-outline" size={20} color={c.green} />
+                    <MaterialCommunityIcons name="calendar-outline" size={20} color={themeColors.green} />
                   </View>
                   <View style={styles.insightCopy}>
                     <Text accessibilityRole="header" style={styles.dateText}>{formatDate(item.date)}</Text>
@@ -260,31 +268,31 @@ export default function HistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 20, paddingTop: 18, backgroundColor: c.canvas },
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  container: { flex: 1, paddingHorizontal: 20, paddingTop: 18, backgroundColor: "transparent" },
   calendarPage: { paddingBottom: 16 },
   summary: { paddingTop: 12, paddingBottom: 24, gap: 14 },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
-  sectionTitle: { fontSize: 24, fontWeight: "800", color: c.forest },
-  weekOverview: { backgroundColor: c.forest, borderRadius: 21, padding: 18, gap: 16 },
-  weekRange: { fontSize: 15, fontWeight: "700", color: c.pale },
+  sectionTitle: { fontSize: 24, fontWeight: "800", color: themeColors.forest },
+  weekOverview: { borderWidth: 1, borderColor: themeColors.cardOutline, backgroundColor: themeColors.hero, borderRadius: 21, padding: 18, gap: 16 },
+  weekRange: { fontSize: 15, fontWeight: "700", color: themeColors.muted },
   weekStats: { flexDirection: "row", gap: 12 },
   stat: { flex: 1, gap: 4 },
-  statValue: { fontSize: 28, fontWeight: "800", color: c.paper, fontVariant: ["tabular-nums"] },
-  statLabel: { fontSize: 12, color: c.pale },
-  weekDuration: { flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: "#466457", paddingTop: 12 },
-  durationTotal: { flex: 1, fontSize: 13, fontWeight: "600", color: c.lime },
-  insights: { backgroundColor: c.paper, borderRadius: 21, borderWidth: 1, borderColor: c.line, paddingHorizontal: 15 },
+  statValue: { fontSize: 28, fontWeight: "800", color: themeColors.onHero, fontVariant: ["tabular-nums"] },
+  statLabel: { fontSize: 12, color: themeColors.muted },
+  weekDuration: { flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: themeColors.muted, paddingTop: 12 },
+  durationTotal: { flex: 1, fontSize: 13, fontWeight: "600", color: themeColors.green },
+  insights: { backgroundColor: themeColors.paper, borderRadius: 21, borderWidth: 1, borderColor: themeColors.line, paddingHorizontal: 15 },
   insightRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 13 },
-  insightDivider: { borderTopWidth: 1, borderTopColor: c.line },
-  iconTile: { width: 38, height: 38, borderRadius: 12, backgroundColor: c.pale, alignItems: "center", justifyContent: "center" },
+  insightDivider: { borderTopWidth: 1, borderTopColor: themeColors.line },
+  iconTile: { width: 38, height: 38, borderRadius: 12, backgroundColor: themeColors.pale, alignItems: "center", justifyContent: "center" },
   insightCopy: { flex: 1, gap: 4 },
-  insightTitle: { fontSize: 15, fontWeight: "700", color: c.forest },
-  insightDetail: { fontSize: 13, lineHeight: 18, color: c.muted },
-  logTitle: { fontSize: 17, fontWeight: "800", color: c.forest, marginTop: 4 },
-  title: { fontSize: 34, fontWeight: "800", color: c.forest, marginBottom: 20 },
+  insightTitle: { fontSize: 15, fontWeight: "700", color: themeColors.forest },
+  insightDetail: { fontSize: 13, lineHeight: 18, color: themeColors.muted },
+  logTitle: { fontSize: 17, fontWeight: "800", color: themeColors.forest, marginTop: 4 },
+  title: { fontSize: 34, fontWeight: "800", color: themeColors.forest, marginBottom: 20 },
   loadingText: {
-    color: "#216C50",
+    color: themeColors.green,
     fontSize: 16,
     marginTop: 10,
   },
@@ -292,7 +300,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#888",
+    backgroundColor: themeColors.infoFill,
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 12,
@@ -300,29 +308,29 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   offlineBannerText: {
-    color: "#fff",
+    color: themeColors.info,
     fontSize: 12,
     fontWeight: "600",
   },
   emptyState: {
     alignItems: "center",
-    backgroundColor: c.paper,
+    backgroundColor: themeColors.paper,
     borderRadius: 21,
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: themeColors.line,
     padding: 24,
     gap: 8,
   },
-  emptyText: { fontSize: 17, color: c.forest, fontWeight: "700", textAlign: "center" },
-  emptySubtext: { fontSize: 14, color: c.muted, textAlign: "center" },
-  dayCard: { backgroundColor: c.paper, borderRadius: 21, borderWidth: 1, borderColor: c.line, paddingHorizontal: 15 },
+  emptyText: { fontSize: 17, color: themeColors.forest, fontWeight: "700", textAlign: "center" },
+  emptySubtext: { fontSize: 14, color: themeColors.muted, textAlign: "center" },
+  dayCard: { backgroundColor: themeColors.paper, borderRadius: 21, borderWidth: 1, borderColor: themeColors.line, paddingHorizontal: 15 },
   dayHeader: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
-  dateText: { fontSize: 16, fontWeight: "800", color: c.forest },
-  sessionCard: { borderTopWidth: 1, borderTopColor: c.line, paddingVertical: 12, gap: 4 },
-  exerciseName: { fontSize: 15, fontWeight: "700", color: c.forest },
-  sessionMeta: { fontSize: 13, color: c.muted },
-  sessionNote: { color: c.forest, fontSize: 14, lineHeight: 20 },
-  setList: { marginTop: 5, borderRadius: 12, backgroundColor: c.canvas, paddingHorizontal: 10, paddingVertical: 6, gap: 4 },
-  setLabel: { color: c.forest, fontWeight: "700" },
-  setsText: { fontSize: 12, lineHeight: 18, color: c.muted },
-});
+  dateText: { fontSize: 16, fontWeight: "800", color: themeColors.forest },
+  sessionCard: { borderTopWidth: 1, borderTopColor: themeColors.line, paddingVertical: 12, gap: 4 },
+  exerciseName: { fontSize: 15, fontWeight: "700", color: themeColors.forest },
+  sessionMeta: { fontSize: 13, color: themeColors.muted },
+  sessionNote: { color: themeColors.forest, fontSize: 14, lineHeight: 20 },
+  setList: { marginTop: 5, borderRadius: 12, backgroundColor: themeColors.canvas, paddingHorizontal: 10, paddingVertical: 6, gap: 4 },
+  setLabel: { color: themeColors.forest, fontWeight: "700" },
+  setsText: { fontSize: 12, lineHeight: 18, color: themeColors.muted },
+}));

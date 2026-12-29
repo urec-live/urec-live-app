@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
@@ -28,6 +30,9 @@ export default function MessageActionsSheet({
   onBlock,
   onClose,
 }: MessageActionsSheetProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close message actions">
@@ -53,23 +58,23 @@ export default function MessageActionsSheet({
 
           {isMine ? (
             <Pressable onPress={onDelete} accessibilityRole="button" style={styles.action}>
-              <MaterialCommunityIcons name="trash-can-outline" size={20} color="#E53935" />
+              <MaterialCommunityIcons name="trash-can-outline" size={20} color={themeColors.error} />
               <Text style={[styles.actionText, styles.destructive]}>Delete message</Text>
             </Pressable>
           ) : (
             <Pressable onPress={onReport} accessibilityRole="button" style={styles.action}>
-              <MaterialCommunityIcons name="flag-outline" size={20} color="#E53935" />
+              <MaterialCommunityIcons name="flag-outline" size={20} color={themeColors.error} />
               <Text style={[styles.actionText, styles.destructive]}>Report message</Text>
             </Pressable>
           )}
           {!isMine && onBlock && (
             <Pressable onPress={onBlock} accessibilityRole="button" style={styles.action}>
-              <MaterialCommunityIcons name="block-helper" size={20} color="#E53935" />
+              <MaterialCommunityIcons name="block-helper" size={20} color={themeColors.error} />
               <Text style={[styles.actionText, styles.destructive]}>Block member</Text>
             </Pressable>
           )}
           <Pressable onPress={onClose} accessibilityRole="button" style={styles.action}>
-            <MaterialCommunityIcons name="close" size={20} color="#666" />
+            <MaterialCommunityIcons name="close" size={20} color={themeColors.muted} />
             <Text style={styles.actionText}>Cancel</Text>
           </Pressable>
         </Pressable>
@@ -78,7 +83,7 @@ export default function MessageActionsSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.35)",
@@ -89,7 +94,7 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 360,
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 18,
     paddingVertical: 8,
   },
@@ -99,12 +104,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
+    borderBottomColor: themeColors.canvas,
   },
   reaction: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  reactionSelected: { backgroundColor: "#E8F5E9", borderWidth: 1, borderColor: "#4CAF50" },
+  reactionSelected: { backgroundColor: themeColors.pale, borderWidth: 1, borderColor: themeColors.green },
   reactionEmoji: { fontSize: 26 },
   action: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingVertical: 14 },
-  actionText: { fontSize: 16, color: "#1a1a1a", fontWeight: "600" },
-  destructive: { color: "#E53935" },
-});
+  actionText: { fontSize: 16, color: themeColors.forest, fontWeight: "600" },
+  destructive: { color: themeColors.error },
+}));

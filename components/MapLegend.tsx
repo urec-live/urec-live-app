@@ -1,3 +1,5 @@
+import { useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -11,6 +13,8 @@ const LEGEND_ITEMS = [
 ];
 
 export default function MapLegend() {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.container}>
       {LEGEND_ITEMS.map((item) => (
@@ -23,17 +27,17 @@ export default function MapLegend() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: AppColors) => StyleSheet.create({
   container: {
     flexDirection: "row",
     justifyContent: "center",
     gap: 16,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    backgroundColor: "rgba(255,255,255,0.95)",
+    backgroundColor: c.paper,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: c.line,
   },
   item: {
     flexDirection: "row",
@@ -48,6 +52,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#666",
+    color: c.muted,
   },
 });

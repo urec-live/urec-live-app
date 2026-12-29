@@ -95,9 +95,9 @@ beforeEach(() => { mockUser = { username: "sam" }; mockGym = { id: 7, name: "URE
 
 it("switches all six native tabs with no separate navigation bar", async () => {
   const result = start("/workout");
-  for (const tab of ["Equipment", "History", "League", "AI", "Profile", "Workout"]) {
+  for (const tab of ["Explore", "History", "League", "AI", "Profile", "Workout"]) {
     fireEvent.press(screen.getByText(tab));
-    await expectTab(result, tab.toLowerCase());
+    await expectTab(result, tab === "Explore" ? "equipment" : tab.toLowerCase());
   }
 });
 
@@ -111,7 +111,7 @@ it("keeps machine and exercise details in Equipment and returns to the machine",
   await expectPath(result, "/machine/12", "equipment");
   fireEvent.press(screen.getByText("History"));
   await expectTab(result, "history");
-  fireEvent.press(screen.getByText("Equipment"));
+  fireEvent.press(screen.getByText("Explore"));
   await expectPath(result, "/machine/12", "equipment");
 });
 
@@ -130,6 +130,25 @@ it("keeps Workout exercise details in Workout", async () => {
   await expectPath(result, "/exercise/3", "workout");
   press("Go back");
   await expectPath(result, "/workout/library", "workout");
+});
+
+it.each(["/workout/library", "/workout/equipment/3", "/workout-session"])("returns to Workout home when its tab is pressed from %s", async (path) => {
+  const result = start(path);
+  fireEvent.press(screen.getByText("Workout"));
+  await expectPath(result, "/workout", "workout");
+});
+
+it("returns to Workout home from exercise details and after switching tabs", async () => {
+  const result = start("/workout/library");
+  press("Open workout exercise");
+  await expectPath(result, "/exercise/3", "workout");
+  fireEvent.press(screen.getByText("Workout"));
+  await expectPath(result, "/workout", "workout");
+  press("Open workout exercise");
+  fireEvent.press(screen.getByText("History"));
+  await expectTab(result, "history");
+  fireEvent.press(screen.getByText("Workout"));
+  await expectPath(result, "/workout", "workout");
 });
 
 it("explores exercises and equipment inside AI and returns to the chat", async () => {

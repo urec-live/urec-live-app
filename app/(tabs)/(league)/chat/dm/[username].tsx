@@ -1,3 +1,5 @@
+import { useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
@@ -6,6 +8,8 @@ import ChatRoom from "@/components/chat/ChatRoom";
 import { messagingAPI } from "@/services/messagingAPI";
 
 export default function DMConversationScreen() {
+  const styles = useThemedStyles(createStyles);
+
   const { username } = useLocalSearchParams<{ username: string }>();
   const router = useRouter();
 
@@ -34,12 +38,12 @@ export default function DMConversationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   headerTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#1a1a1a",
+    color: themeColors.forest,
     textDecorationLine: "underline",
-    textDecorationColor: "#ccc",
+    textDecorationColor: themeColors.line,
   },
-});
+}));
