@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react-native';
 import { BackgroundArt } from '@/components/display/BackgroundArt';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet } from 'react-native';
@@ -6,6 +7,7 @@ import { DisplayProvider } from '@/contexts/DisplayProvider';
 import { GuestBackupWorker } from "@/components/profile/GuestBackup";
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, usePathname } from 'expo-router';
+import { Platform } from 'react-native';
 import { GymProvider, useGym } from '@/contexts/GymContext';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
@@ -76,6 +78,16 @@ function AppViewport() {
   );
 }
 
+const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
+
+if (isNative && !__DEV__) {
+  Sentry.init({
+    dsn: 'https://0020f7630ee2af026f69a0fdd12f3c07@o4512357780291584.ingest.us.sentry.io/4512657492082688',
+    sendDefaultPii: false,
+    tracesSampleRate: 0,
+  });
+}
+
 function DisplayNavigation({ children }: { children: React.ReactNode }) {
   const { dark, colors } = useDisplay();
   const base = dark ? DarkTheme : DefaultTheme;
@@ -86,7 +98,7 @@ function DisplayNavigation({ children }: { children: React.ReactNode }) {
   return <ThemeProvider value={navigationTheme}>{children}</ThemeProvider>;
 }
 
-export default function RootLayout() {
+function RootLayout() {
 
   return (
     <AuthProvider>
@@ -106,3 +118,5 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({ viewport: { flex: 1 } });
+
+export default isNative && !__DEV__ ? Sentry.wrap(RootLayout) : RootLayout;
