@@ -76,7 +76,7 @@ export default function WorkoutScreen() {
         <View style={s.row}>
           <MainScreenTitle>Workout</MainScreenTitle>
           {user && <Pressable accessibilityRole="button" accessibilityLabel={gym ? `Manage gym: ${gym.name}` : "Manage optional gym connection"}
-            onPress={() => router.push("/settings/gym")} style={s.badge}>
+            onPress={() => router.push("/(tabs)/(workout)/settings/gym")} style={s.badge}>
             <Text style={[s.badgeText, s.gymBadgeText]}>{gym?.name ?? "Independent training"}</Text>
           </Pressable>}
         </View>

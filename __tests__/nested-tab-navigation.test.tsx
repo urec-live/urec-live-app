@@ -41,6 +41,8 @@ function FixtureScreen() {
     <Pressable accessibilityRole="button" accessibilityLabel="Call staff" onPress={() => router.push("/help-request")}><Text>Help</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Report problem" onPress={() => router.push("/report-issue")}><Text>Report</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open profile settings" onPress={() => router.push("/profile/settings")}><Text>Settings</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open workout gym" onPress={() => router.push("/(tabs)/(workout)/settings/gym")}><Text>Gym</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open profile gym" onPress={() => router.push("/(tabs)/(profile)/settings/gym")}><Text>Profile gym</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()}><Text>Back</Text></Pressable>
   </View>;
   return pathname === "/help-request" || pathname === "/report-issue"
@@ -185,4 +187,20 @@ it("keeps guest sign-in inside Profile's stack with tabs available", async () =>
   await expectPath(result, "/login", "profile");
   fireEvent.press(screen.getByText("Workout"));
   await expectTab(result, "workout");
+});
+
+it.each(["/workout", "/workout-session"])("returns from gym settings to %s inside Workout", async (path) => {
+  const result = start(path);
+  press("Open workout gym");
+  await expectPath(result, "/settings/gym", "workout");
+  press("Go back");
+  await expectPath(result, path, "workout");
+});
+
+it("returns from gym settings to Profile when opened there", async () => {
+  const result = start("/profile/settings");
+  press("Open profile gym");
+  await expectPath(result, "/settings/gym", "profile");
+  press("Go back");
+  await expectPath(result, "/profile/settings", "profile");
 });

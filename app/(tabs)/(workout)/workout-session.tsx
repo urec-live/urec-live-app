@@ -856,7 +856,7 @@ function Logger({ day, planName, catalog, history, historyUnavailable, openMatt,
                       if (gym) openEquipment(menuBlock);
                       else {
                         closeExerciseMenu();
-                        router.push("/settings/gym");
+                        router.push("/(tabs)/(workout)/settings/gym");
                       }
                     }} />
                   <WorkoutSheetButton label={menuBlock.notes ? "Edit note" : "Add note"}
