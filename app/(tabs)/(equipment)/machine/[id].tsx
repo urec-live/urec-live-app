@@ -420,7 +420,7 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     backgroundColor: themeColors.paper,
   },
   scrollContent: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 36,
     gap: 16,
@@ -428,7 +428,7 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 12,
   },
   locateButton: {
     width: 44,

@@ -768,7 +768,7 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     paddingHorizontal: 36,
     paddingTop: 30,
   },
-  shellMobile: { paddingHorizontal: 20, paddingTop: 20 },
+  shellMobile: { paddingHorizontal: 20, paddingTop: 18 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerCopy: { flex: 1 },
   back: { minHeight: 44, minWidth: 30, justifyContent: "center" },

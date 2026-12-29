@@ -379,7 +379,7 @@ function CatalogEquipmentDetails({ exercise }: { exercise: PreviewExercise }) {
 const createStyles = (c: AppColors) => StyleSheet.create({
   page: { flex: 1, backgroundColor: "transparent" },
   content: { width: "100%", alignSelf: "center", paddingHorizontal: 20, gap: 16 },
-  header: { paddingTop: 10, flexDirection: "row", alignItems: "center", gap: 12 },
+  header: { paddingTop: 18, flexDirection: "row", alignItems: "center", gap: 12 },
   headerCopy: { flex: 1, gap: 4 },
   back: { minHeight: 44, minWidth: 30, justifyContent: "center" },
   addToPlan: { minHeight: 42, paddingHorizontal: 13, borderRadius: 22, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, justifyContent: "center" },
