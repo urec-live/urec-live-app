@@ -3,7 +3,7 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import BodyMeasurementsCard from "@/components/BodyMeasurementsCard";
-import { readMeasurements, saveMeasurements } from "@/services/bodyMeasurements";
+import { readMeasurements, saveMeasurements, saveWeighIn } from "@/services/bodyMeasurements";
 import { clearCache } from "@/services/resourceCache";
 import { summarizeWeek } from "@/utils/historyCalendar";
 
@@ -72,6 +72,21 @@ it("doesn't publish a failed save into the shared calorie data", async () => {
   expect(await readMeasurements("sam")).toMatchObject({ weightKg: null, heightCm: null });
 });
 
+it("saves gender and age with the measurements and shows onboarding answers", async () => {
+  await saveMeasurements("sam", { weightKg: null, heightCm: 170, gender: "Woman", ageYears: 21 });
+  render(<BodyMeasurementsCard username="sam" />);
+  expect((await screen.findByLabelText("Age (years)")).props.value).toBe("21");
+  expect(screen.getByRole("radio", { name: "Woman" }).props.accessibilityState.selected).toBe(true);
+  fireEvent.changeText(screen.getByLabelText("Age (years)"), "9");
+  fireEvent.press(screen.getByText("Save measurements"));
+  await screen.findByText(/Enter your age in whole years/);
+  fireEvent.changeText(screen.getByLabelText("Age (years)"), "22");
+  fireEvent.press(screen.getByRole("radio", { name: "Man" }));
+  fireEvent.press(screen.getByText("Save measurements"));
+  await screen.findByText("Measurements saved.");
+  expect(await readMeasurements("sam")).toMatchObject({ heightCm: 170, gender: "Man", ageYears: 22 });
+});
+
 it("retains device data until the server accepts the import", async () => {
   const key = "body-measurements:sam";
   await AsyncStorage.setItem(key, JSON.stringify({ weightKg: 85, heightCm: 180 }));
@@ -79,7 +94,26 @@ it("retains device data until the server accepts the import", async () => {
   await expect(readMeasurements("sam")).rejects.toThrow("offline");
   expect(await AsyncStorage.getItem(key)).not.toBeNull();
 
-  expect(await readMeasurements("sam")).toEqual({ weightKg: 85, heightCm: 180, weightHistory: [] });
+  expect(await readMeasurements("sam")).toEqual({ weightKg: 85, heightCm: 180, gender: null, ageYears: null, weightHistory: [] });
   expect(await AsyncStorage.getItem(key)).toBeNull();
   expect(await readMeasurements("sam")).toMatchObject({ weightKg: 85, heightCm: 180 });
+});
+
+it("moves gender and age to their own device copy when weight and height are imported", async () => {
+  await AsyncStorage.setItem("body-measurements:sam", JSON.stringify({ weightKg: 85, heightCm: 180, gender: "Woman", ageYears: 21 }));
+
+  expect(await readMeasurements("sam")).toEqual({ weightKg: 85, heightCm: 180, gender: "Woman", ageYears: 21, weightHistory: [] });
+  expect(await AsyncStorage.getItem("body-measurements:sam")).toBeNull();
+  // The server has no fields for them
+  expect(requests.put).toHaveBeenCalledTimes(1);
+  expect(requests.put.mock.calls[0][1]).toEqual({ weightKg: 85, heightCm: 180, weightHistory: [] });
+  expect(await readMeasurements("sam")).toMatchObject({ gender: "Woman", ageYears: 21 });
+  expect(await readMeasurements("alex")).toMatchObject({ gender: null, ageYears: null });
+});
+
+it("keeps gender and age through a weigh-in and when the server can't be reached", async () => {
+  requests.put.mockRejectedValueOnce(new Error("offline"));
+  await expect(saveMeasurements("sam", { weightKg: 80, heightCm: null, gender: "Man", ageYears: 30 })).rejects.toThrow("offline");
+  await saveWeighIn("sam", 79);
+  expect(await readMeasurements("sam")).toMatchObject({ weightKg: 79, gender: "Man", ageYears: 30 });
 });

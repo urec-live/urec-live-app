@@ -1,3 +1,5 @@
+import { useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
@@ -14,6 +16,7 @@ export interface DemoVideoProps {
  * media player plays it. The web build plays it inline instead (DemoVideo.web.tsx).
  */
 export default function DemoVideo({ url, title }: DemoVideoProps) {
+  const styles = useThemedStyles(createStyles);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +63,7 @@ export default function DemoVideo({ url, title }: DemoVideoProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (c: AppColors) => StyleSheet.create({
   screen: {
     aspectRatio: 16 / 9,
     backgroundColor: "#111",
@@ -70,5 +73,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   hint: { color: "#ccc", fontSize: 13 },
-  error: { color: "#B71C1C", fontSize: 14, marginTop: 8 },
+  error: { color: c.error, fontSize: 14, marginTop: 8 },
 });

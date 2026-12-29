@@ -10,6 +10,7 @@ export default function ProfileLayout() {
   return <Stack initialRouteName="index" screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }}>
     <Stack.Protected guard={!!user}>
       <Stack.Screen name="settings" />
+      <Stack.Screen name="sessions" />
       <Stack.Screen name="display" />
       <Stack.Screen name="body-measurements" />
       <Stack.Screen name="weight-progress" />

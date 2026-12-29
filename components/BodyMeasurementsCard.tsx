@@ -1,24 +1,22 @@
-import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
-import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { ProgressButton, ProgressSegments } from "@/components/profile/ProgressControls";
-
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useBodyMeasurements } from "@/hooks/useBodyMeasurements";
-import { BodyMeasurements, saveMeasurements, validateMeasurements } from "@/services/bodyMeasurements";
+import { BodyMeasurements, GENDERS, saveMeasurements, validateMeasurements } from "@/services/bodyMeasurements";
 
 export default function BodyMeasurementsCard({ username, hideTitle = false }: { username: string; hideTitle?: boolean }) {
   const themeColors = useAppColors();
   const styles = useThemedStyles(createStyles);
-
   const { data, loading, error, refresh } = useBodyMeasurements(username);
   return (
     <View style={styles.content}>
       {!hideTitle && <Text style={styles.title}>Body measurements</Text>}
       <View style={styles.notice}>
         <Text style={styles.title}>Optional, and personal to you</Text>
-        <Text style={styles.description}>Weight helps estimate calories burned. Height is saved for future calculations.</Text>
+        <Text style={styles.description}>Weight helps estimate calories burned. Height, gender and age are saved for future calculations.</Text>
       </View>
       {data ? <MeasurementsForm key={username} username={username} initial={data} />
         : loading ? <ActivityIndicator accessibilityLabel="Loading measurements" color={themeColors.green} />
@@ -30,7 +28,7 @@ export default function BodyMeasurementsCard({ username, hideTitle = false }: { 
         ) : null}
       <View style={styles.privacy}>
         <MaterialCommunityIcons name="lock-outline" size={17} color={themeColors.muted} />
-        <Text style={styles.description}>Saved privately to your account.</Text>
+        <Text style={styles.description}>Weight and height are saved privately to your account. Gender and age stay on this device.</Text>
       </View>
     </View>
   );
@@ -42,14 +40,20 @@ function formatInput(value: number | null, unitFactor: number): string {
 }
 
 function MeasurementsForm({ username, initial }: { username: string; initial: BodyMeasurements }) {
+  const themeColors = useAppColors();
   const styles = useThemedStyles(createStyles);
-
   const [weightDraft, setWeight] = useState<string | null>(null);
   const [heightDraft, setHeight] = useState<string | null>(null);
   const [weightUnit, setWeightUnit] = useState<"kg" | "lb">("kg");
   const [heightUnit, setHeightUnit] = useState<"cm" | "in">("cm");
+  // Null (undefined for gender, where null means "none picked") until edited, so a refresh from the
+  // server shows in every field that isn't being edited
+  const [genderDraft, setGender] = useState<string | null | undefined>(undefined);
+  const [ageDraft, setAge] = useState<string | null>(null);
   const weight = weightDraft ?? formatInput(initial.weightKg, weightUnit === "lb" ? 0.45359237 : 1);
   const height = heightDraft ?? formatInput(initial.heightCm, heightUnit === "in" ? 2.54 : 1);
+  const gender = genderDraft === undefined ? initial.gender ?? null : genderDraft;
+  const age = ageDraft ?? formatInput(initial.ageYears ?? null, 1);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -70,8 +74,8 @@ function MeasurementsForm({ username, initial }: { username: string; initial: Bo
   const save = async () => {
     if (saving) return;
     Keyboard.dismiss();
-    const w = parse(weight), h = parse(height);
-    const value = { weightKg: weightDraft == null ? initial.weightKg : w == null ? null : w * (weightUnit === "lb" ? 0.45359237 : 1), heightCm: heightDraft == null ? initial.heightCm : h == null ? null : h * (heightUnit === "in" ? 2.54 : 1) };
+    const w = parse(weight), h = parse(height), a = parse(age);
+    const value = { weightKg: weightDraft == null ? initial.weightKg : w == null ? null : w * (weightUnit === "lb" ? 0.45359237 : 1), heightCm: heightDraft == null ? initial.heightCm : h == null ? null : h * (heightUnit === "in" ? 2.54 : 1), gender, ageYears: a };
     const validation = validateMeasurements(value);
     if (validation) { setError(validation); return; }
     setSaving(true); setError(""); setMessage("");
@@ -79,6 +83,8 @@ function MeasurementsForm({ username, initial }: { username: string; initial: Bo
       await saveMeasurements(username, value);
       setWeight(null);
       setHeight(null);
+      setGender(undefined);
+      setAge(null);
       setMessage("Measurements saved.");
     }
     catch { setError("Couldn’t save your measurements. Your entries are still here; try again."); }
@@ -93,6 +99,27 @@ function MeasurementsForm({ username, initial }: { username: string; initial: Bo
         <MeasurementField label="Height" value={height} unit={heightUnit} units={["cm", "in"]}
           placeholder={heightUnit === "cm" ? "e.g. 175" : "e.g. 69"} disabled={saving}
           onEdit={value => edit(setHeight, value)} onSwitch={() => switchUnit("height")} />
+        <View style={styles.field}>
+          <Text style={styles.label}>Gender</Text>
+          <View style={styles.chips}>
+            {GENDERS.map(option => (
+              <Pressable key={option} accessibilityRole="radio" accessibilityState={{ selected: gender === option, disabled: saving }}
+                disabled={saving} style={[styles.chip, gender === option && styles.chipSelected]}
+                onPress={() => { setGender(gender === option ? null : option); setMessage(""); setError(""); }}>
+                <Text style={[styles.chipText, gender === option && styles.chipTextSelected]}>{option}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        <View style={styles.field}>
+          <Text style={styles.label}>Age</Text>
+          <View style={styles.inputBox}>
+            <TextInput accessibilityLabel="Age (years)" value={age} onChangeText={value => edit(setAge, value)}
+              keyboardType="number-pad" editable={!saving} placeholder="e.g. 21" placeholderTextColor={themeColors.muted}
+              style={[styles.input, !age && styles.inputEmpty]} />
+            <Text style={styles.suffix} accessible={false}>years</Text>
+          </View>
+        </View>
       </View>
       <ProgressButton label={saving ? "Saving…" : "Save measurements"} disabled={saving} onPress={() => void save()} />
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
@@ -115,7 +142,6 @@ function MeasurementField({ label, value, unit, units, placeholder, disabled, on
 }) {
   const themeColors = useAppColors();
   const styles = useThemedStyles(createStyles);
-
   return (
     <View style={styles.field}>
       <View style={styles.fieldHeader}>
@@ -137,7 +163,7 @@ function MeasurementField({ label, value, unit, units, placeholder, disabled, on
 
 const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   content: { gap: 24 },
-  notice: { borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.pale, borderRadius: 21, padding: 16, gap: 10 },
+  notice: { backgroundColor: themeColors.pale, borderRadius: 21, padding: 16, gap: 10 },
   title: { color: themeColors.forest, fontSize: 16, fontWeight: "700" },
   description: { flexShrink: 1, color: themeColors.muted, fontSize: 13, lineHeight: 19 },
   fields: { backgroundColor: themeColors.paper, borderRadius: 21, borderWidth: 1, borderColor: themeColors.line, padding: 17, gap: 20 },
@@ -150,6 +176,11 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   input: { flex: 1, minHeight: 47, paddingHorizontal: 14, paddingVertical: 10, fontSize: 24, color: themeColors.forest },
   inputEmpty: { fontSize: 16 },
   suffix: { color: themeColors.muted, fontSize: 13, fontWeight: "600" },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.canvas },
+  chipSelected: { borderColor: themeColors.green, backgroundColor: themeColors.primary },
+  chipText: { fontSize: 14, fontWeight: "600", color: themeColors.forest },
+  chipTextSelected: { color: themeColors.onPrimary },
   feedback: { gap: 10 },
   error: { color: themeColors.error, fontSize: 13, lineHeight: 19 },
   success: { color: themeColors.green, fontSize: 13 },

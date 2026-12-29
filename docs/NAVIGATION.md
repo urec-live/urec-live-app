@@ -1,6 +1,6 @@
 # Member app navigation
 
-The root Stack contains only `(tabs)`. Each native bottom tab owns a Stack; detail screens and authentication routes live inside these stacks so the tab bar remains mounted. Tab presses use React Navigation's bottom-tab actions. Do not add a second bottom bar or manually translate tab presses into root-stack routing actions.
+The root Stack contains `(tabs)` and onboarding, which covers the tab bar (see Above the tabs). Each native bottom tab owns a Stack; detail screens and authentication routes live inside these stacks so the tab bar remains mounted. Tab presses use React Navigation's bottom-tab actions. Do not add a second bottom bar or manually translate tab presses into root-stack routing actions.
 
 | Tab group | Landing URL | Detail routes |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ The root Stack contains only `(tabs)`. Each native bottom tab owns a Stack; deta
 | `(history)` | `/history` | Exercise progression, session summary |
 | `(league)` | `/league` | Community chat, direct messages, member profiles |
 | `(ai)` | `/ai` | Matt |
-| `(profile)` | `/profile` | Profile settings, measurements/progress, gym connection, reports, privacy/support, sign-in |
+| `(profile)` | `/profile` | Profile settings, measurements/progress, plan editor (`/profile/plan`), Sessions (placeholder), gym connection, reports, privacy/support, sign-in |
 
 Parenthesized groups do not change public URLs. Existing links such as `/machine/12`, `/report-issue`, and `/settings/plan` continue to resolve. Shared screens have thin route files that import one implementation from `screens/`; do not restore duplicate routes at the root.
 
@@ -21,6 +21,15 @@ Exercise details are shared between Workout and Equipment. Use a group-qualified
 `ExerciseNavigationContext` keeps variation links in the current exercise stack. Other shared destinations (Matt, reports) also use qualified paths where the caller needs a particular tab. Ordinary unique destinations can keep their public URLs.
 
 Each stack declares its landing screen with `unstable_settings.initialRouteName` for direct links and back navigation. Tabs preserve their own stack when switching destinations. Profile retains the existing behavior of returning to Profile home when its tab is pressed. Authentication guards remain next to the protected stack screens. Gym prerequisites render inside the affected tab through `GymRouteGate`, rather than replacing the root navigator.
+
+## Above the tabs
+
+Only these sit in the root Stack, declared in `app/_layout.tsx`. Everything else belongs in a tab's stack.
+
+- `onboarding/*`: opened from the sign-up form inside Profile's stack and finished on the Workout tab. It spans signing up, so it's outside the auth guards, and there are no tabs to wander off to halfway. Leave it with `router.dismissTo("/workout")`, or `router.dismissTo("/login")` to go back to the filled form; `router.replace` would stack a second tabs navigator.
+Workout Splits lives inside both Workout and Profile stacks, behind their member guards. The list, picker, draft and plan editor share implementations in `screens/workout-splits/`. `SplitNavigationContext` supplies group-qualified paths so every step and Finalize stays in the originating tab. Back returns to Settings or Today’s workout, and the native tab bar stays available throughout. Public `/workout-splits/*` links still resolve to a tab-owned flow.
+
+`__tests__/root-screens-navigation.test.tsx` checks both with the real root layout.
 
 ## Equipment popups and carousels
 

@@ -78,7 +78,7 @@ export default function MapModal({ visible, onClose, floors, allMachines, target
             return <Pressable key={floor.id} accessibilityRole="tab" accessibilityState={{ selected }}
               accessibilityLabel={`${floor.name}${hasEquipment ? ", equipment on this floor" : ""}`}
               onPress={() => setChosenFloorId(floor.id)} style={[styles.floorTab, selected && styles.selectedFloorTab]}>
-              {hasEquipment && <MaterialCommunityIcons name="map-marker" size={15} color={selected ? themeColors.paper : themeColors.green} />}
+              {hasEquipment && <MaterialCommunityIcons name="map-marker" size={15} color={selected ? themeColors.onPrimary : themeColors.green} />}
               <Text style={[styles.floorLabel, selected && styles.selectedFloorLabel]}>{floor.name}</Text>
             </Pressable>;
           })}

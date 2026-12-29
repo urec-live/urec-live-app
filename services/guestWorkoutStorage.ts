@@ -55,6 +55,12 @@ export const guestWorkoutStorage: GuestWorkoutStorage = {
           );
           if (inserted.changes) return { id: inserted.lastInsertRowId, owner: null, request };
         },
+        async deleteUnownedSessions(prefix) {
+          await transaction.runAsync(
+            "DELETE FROM guest_sessions WHERE owner IS NULL AND substr(client_id, 1, ?) = ?",
+            prefix.length, prefix,
+          );
+        },
         async assignSessions(owner) {
           await transaction.runAsync("UPDATE guest_sessions SET owner = ? WHERE owner IS NULL", owner);
         },

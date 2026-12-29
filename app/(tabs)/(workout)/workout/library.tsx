@@ -31,6 +31,9 @@ const categories: { value: string; label: string; icon: IconName }[] = [
   { value: "STRENGTH", label: "Strength", icon: "dumbbell" },
   { value: "CARDIO", label: "Cardio", icon: "heart-pulse" },
   { value: "MOBILITY", label: "Mobility", icon: "yoga" },
+  // Stretching sits next to Mobility, so warm-up and cool-down stretches are easy to find instead of being mixed into Mobility.
+  // It filters on the backend's trainingType STRETCHING; a backend without stretches just shows an empty list.
+  { value: "STRETCHING", label: "Stretching", icon: "gymnastics" },
 ];
 const muscles = [
   "Chest",
@@ -105,6 +108,9 @@ function exerciseAppearance(themeColors: AppColors, exercise: Pick<Exercise, "tr
     };
   if (exercise.trainingType === "MOBILITY")
     return { icon: "yoga", background: themeColors.warningFill, color: themeColors.warning };
+  // Stretching has its own icon and colors so it's easy to tell apart from Mobility in the list
+  if (exercise.trainingType === "STRETCHING")
+    return { icon: "gymnastics", background: "#F3ECF6", color: "#7A5A8C" };
   const icons: Record<string, IconName> = {
     BARBELL: "weight-lifter",
     DUMBBELL: "dumbbell",
@@ -501,7 +507,8 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                 pressed && styles.pressed,
               ]}
             >
-              {width >= 420 && (
+              {/* Five categories only fit with icons on wide screens, so phones show the labels alone */}
+              {width >= 560 && (
                 <MaterialCommunityIcons
                   name={category.icon}
                   size={20}
@@ -510,6 +517,9 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
               )}
               <Text
                 numberOfLines={1}
+                // A long label like "Stretching" shrinks a little on small phones instead of being cut off
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
                 style={[
                   styles.categoryText,
                   selected && styles.categoryTextSelected,
@@ -758,7 +768,7 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     paddingHorizontal: 36,
     paddingTop: 30,
   },
-  shellMobile: { paddingHorizontal: 20, paddingTop: 20 },
+  shellMobile: { paddingHorizontal: 20, paddingTop: 18 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerCopy: { flex: 1 },
   back: { minHeight: 44, minWidth: 30, justifyContent: "center" },

@@ -67,6 +67,14 @@ export const guestWorkoutStorage: GuestWorkoutStorage = {
         const id = await request(sessions.add({ owner: null, request: session }));
         return { id: Number(id), owner: null, request: session };
       },
+      async deleteUnownedSessions(prefix) {
+        const rows: StoredSession[] = await request(sessions.getAll());
+        for (const row of rows) {
+          if (row.owner === null && (row.request.clientSessionId ?? "").startsWith(prefix)) {
+            await request(sessions.delete(row.id));
+          }
+        }
+      },
       async assignSessions(owner) {
         const rows: StoredSession[] = await request(sessions.getAll());
         for (const row of rows) {

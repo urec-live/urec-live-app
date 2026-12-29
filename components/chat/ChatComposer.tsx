@@ -73,7 +73,7 @@ export default function ChatComposer({ community, placeholder, onSendText, onOpe
         accessibilityLabel="Send"
         accessibilityState={{ disabled: !canSend }}
       >
-        <MaterialCommunityIcons name="send" size={20} color={community && !canSend ? themeColors.muted : themeColors.paper} />
+        <MaterialCommunityIcons name="send" size={20} color={!canSend ? themeColors.muted : themeColors.onPrimary} />
       </Pressable>
     </View>
   );

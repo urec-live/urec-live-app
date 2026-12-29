@@ -1,7 +1,6 @@
 import { MainScreenTitle } from "@/components/MainScreenTitle";
 import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
 import type { AppColors } from '@/constants/displayTheme';
-import { useGuestData } from "@/services/guestWorkouts";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useIsFocused } from "@react-navigation/native";
@@ -18,8 +17,11 @@ import { useGym } from "@/contexts/GymContext";
 import { usePlan } from "@/contexts/PlanContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { useCachedResource } from "@/hooks/useCachedResource";
+import { useDaySessions } from "@/hooks/useDaySessions";
 import { cacheKeys, STALE_MS } from "@/services/cachedResources";
 import { exerciseAPI } from "@/services/exerciseAPI";
+import { isRestDay, nextWorkoutDay } from "@/utils/splitDays";
+import { dayName, dayOfWeekOf } from "@/utils/weekdays";
 
 export default function WorkoutScreen() {
   const { dark } = useDisplay();
@@ -31,10 +33,13 @@ export default function WorkoutScreen() {
   const focused = useIsFocused();
   const { muscle, training } = useLocalSearchParams<{ muscle?: string; training?: string }>();
   const { user } = useAuth();
+  // A live workout (on any day) turns Start into Resume, and Today's workout opens on its day
+  const { live } = useDaySessions(user?.username ?? null);
   const [signInFeature, setSignInFeature] = useState<string>();
-  const local = useGuestData(!user);
   const { gym } = useGym();
-  const { todayPlan, loading, refreshTodayPlan } = usePlan();
+  // The current split, kept up to date by every screen that changes it (plan editor, + Add Exercises,
+  // Workout Splits), so this tab doesn't fetch it again when it's reopened
+  const { activePlan, loading } = usePlan();
   const { currentSession } = useWorkout();
   const { data: libraryCount, revalidate } = useCachedResource(
     user ? cacheKeys.workoutLibraryCount(user.username) : null,
@@ -43,13 +48,23 @@ export default function WorkoutScreen() {
   );
 
   useFocusEffect(useCallback(() => {
-    void refreshTodayPlan();
     revalidate();
-  }, [refreshTodayPlan, revalidate]));
+  }, [revalidate]));
 
   if (muscle || training) return <Redirect href={{ pathname: "/workout/library", params: { muscle, training } }} />;
 
-  const targets = todayPlan?.items.map((item) => item.exerciseName || item.muscleGroup) ?? [];
+  // Today's targets come from the current split and the phone's day, like Today's workout. The backend's
+  // /plans/me/today counts days on the server's clock (UTC in Docker), which on a US evening is already
+  // tomorrow, so the two screens could show different days.
+  const plan = activePlan?.active ? activePlan : null;
+  const today = dayOfWeekOf(new Date());
+  const targets = plan?.days.find((day) => day.dayOfWeek === today)?.items.map((item) => item.exerciseName || item.muscleGroup) ?? [];
+  // A day the split has off says so, with the next day that has exercises
+  const next = isRestDay(plan, today) ? nextWorkoutDay(plan, today) : null;
+  const targetsText = loading && !activePlan ? "Loading your plan…"
+    : targets.length ? targets.join("  ·  ")
+    : next ? `Rest day. Next workout: ${dayName(next.dayOfWeek)}${next.label ? ` (${next.label})` : ""}.`
+    : "No exercises scheduled for today.";
 
   function promptSignIn(feature: string) {
     setSignInFeature(feature);
@@ -87,12 +102,12 @@ export default function WorkoutScreen() {
         <Text style={s.eyebrow}>TODAY’S TARGETS</Text>
         <Text style={s.heroTitle}>A little stronger today.</Text>
         <Text style={s.heroDetail} numberOfLines={2}>
-          {loading && !todayPlan ? "Loading your plan…" : targets.length ? targets.join("  ·  ") : "No exercises scheduled for today."}
+          {targetsText}
         </Text>
         <View style={s.actions}>
           <Pressable accessibilityRole="button" onPress={() => router.push("/workout-session")}
             style={({ pressed }) => [s.start, pressed && s.pressed]}>
-            <Text style={s.startText}>{!user && local.draft ? "Resume workout" : "Start workout"}</Text>
+            <Text style={s.startText}>{live ? "Resume workout" : "Start workout"}</Text>
             <MaterialCommunityIcons name="arrow-right" size={23} color={themeColors.onPrimary} />
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Start workout with Matt"

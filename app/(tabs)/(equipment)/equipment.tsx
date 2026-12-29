@@ -647,7 +647,7 @@ const createS = (themeColors: AppColors) => (StyleSheet.create({
     padding: 24,
     gap: 14,
   },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 6 },
   gym: { fontSize: 13, fontWeight: "600", color: themeColors.muted, maxWidth: "30%", textAlign: "right" },
   heading: { fontSize: 26, fontWeight: "800", color: themeColors.forest },
   link: { fontSize: 13, color: themeColors.green, fontWeight: "600" },

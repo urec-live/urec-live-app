@@ -7,6 +7,7 @@ import { ProfileGroup, ProfilePage, ProfileRow } from "@/components/profile/Prof
 
 import { useAuth } from "@/contexts/AuthContext";
 import { useGym } from "@/contexts/GymContext";
+import { usePlan } from "@/contexts/PlanContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { cacheKeys } from "@/services/cachedResources";
 import { peekCached, writeCached } from "@/services/resourceCache";
@@ -20,6 +21,7 @@ export default function ProfileSettings() {
 
   const router = useRouter();
   const { gym } = useGym();
+  const { activePlan } = usePlan();
   const { signOut, user } = useAuth();
   const { resetWorkout } = useWorkout();
   const privacyKey = user ? cacheKeys.user(user.username, "profile-visibility") : null;
@@ -115,8 +117,14 @@ export default function ProfileSettings() {
     <ProfilePage title="Settings" subtitle="Make the app work for you." back
       onBack={() => router.dismissTo("/profile")}>
       <ProfileGroup title="Training">
-        <ProfileRow icon="home-outline" title="My gym" description={gym?.name ?? "Independent training · Optional"}
+        <ProfileRow icon="home-outline" title="My gym" description={gym?.name ?? "Independent training · Optional"} separator
           onPress={() => router.push("/settings/gym")} />
+        <ProfileRow icon="swap-horizontal" title="Workout splits" description="Switch, add or delete your weekly splits" separator
+          onPress={() => router.push("/(tabs)/(profile)/workout-splits")} />
+        <ProfileRow icon="calendar-check-outline" title="Workout plan" description={activePlan?.name ?? "Set your weekly workout schedule"} separator
+          onPress={() => router.push("/profile/plan")} />
+        <ProfileRow icon="timer-outline" title="Sessions" description="Coming soon"
+          onPress={() => router.push("/profile/sessions")} />
       </ProfileGroup>
       <ProfileGroup title="Preferences">
         <ProfileRow icon="palette-outline" title="Display" description="Theme colors and appearance"
