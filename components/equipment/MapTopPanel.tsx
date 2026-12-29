@@ -146,7 +146,7 @@ const createS = (themeColors: AppColors) => (StyleSheet.create({
     zIndex: 2,
     elevation: 6,
     backgroundColor: themeColors.paper,
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
     paddingTop: 18,
     borderBottomLeftRadius: 18,
     borderBottomRightRadius: 18,
