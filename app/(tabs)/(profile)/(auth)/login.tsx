@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -19,20 +21,25 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppleSignInButton } from "@/components/AppleSignInButton";
 import type { AppleSignInCredential } from "@/services/authAPI";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { UNREACHABLE_COPY } from "@/constants/backendStatus";
-import { catalogStyles } from "@/constants/catalogStyles";
+import { createCatalogStyles } from "@/constants/catalogStyles";
 import { useAuth } from "@/contexts/AuthContext";
 import { unreachableKind } from "@/services/backendStatus";
 
 function AuthField({ label, ...props }: TextInputProps & { label: string }) {
+  const catalogStyles = useThemedStyles(createCatalogStyles);
+
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
         {...props}
         accessibilityLabel={label}
-        selectionColor={c.green}
+        selectionColor={themeColors.green}
         style={[catalogStyles.input, styles.input]}
       />
     </View>
@@ -40,6 +47,11 @@ function AuthField({ label, ...props }: TextInputProps & { label: string }) {
 }
 
 export default function LoginScreen() {
+  const catalogStyles = useThemedStyles(createCatalogStyles);
+
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const [isRegistering, setIsRegistering] = useState(false);
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -219,7 +231,7 @@ export default function LoginScreen() {
                 disabled={loading}
               >
                 {loading ? (
-                  <ActivityIndicator color={c.paper} />
+                  <ActivityIndicator color={themeColors.onPrimary} />
                 ) : (
                   <Text style={[catalogStyles.buttonText, styles.buttonText]}>
                     {isRegistering ? "Register" : "Login"}
@@ -297,8 +309,8 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: c.canvas },
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  screen: { flex: 1, backgroundColor: themeColors.canvas },
   background: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   keyboardArea: { flex: 1 },
   closeButton: {
@@ -307,11 +319,11 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: c.paper,
+    backgroundColor: themeColors.paper,
     alignItems: "center",
     justifyContent: "center",
   },
-  closeIcon: { color: c.forest, fontSize: 30, lineHeight: 34 },
+  closeIcon: { color: themeColors.forest, fontSize: 30, lineHeight: 34 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: "center",
@@ -320,29 +332,29 @@ const styles = StyleSheet.create({
   },
   content: { width: "100%", maxWidth: 440 },
   header: { marginHorizontal: 19, marginBottom: 29 },
-  title: { color: "#103B2E", fontSize: 42, fontWeight: "900", letterSpacing: -0.9, marginBottom: 8 },
-  subtitle: { color: c.muted, fontSize: 15, lineHeight: 21, maxWidth: 280 },
+  title: { color: themeColors.forest, fontSize: 42, fontWeight: "900", letterSpacing: -0.9, marginBottom: 8 },
+  subtitle: { color: themeColors.muted, fontSize: 15, lineHeight: 21, maxWidth: 280 },
   form: {
-    backgroundColor: c.paper,
-    borderColor: "#E8EEE6",
+    backgroundColor: themeColors.paper,
+    borderColor: themeColors.pale,
     borderRadius: 16,
     gap: 15,
     marginVertical: 0,
     padding: 18,
-    shadowColor: c.forest,
+    shadowColor: "#151715",
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 5 },
     elevation: 2,
   },
   field: { gap: 7 },
-  fieldLabel: { color: "#103B2E", fontSize: 15, fontWeight: "700" },
+  fieldLabel: { color: themeColors.forest, fontSize: 15, fontWeight: "700" },
   input: {
     minHeight: 50,
     marginVertical: 0,
-    color: c.forest,
-    backgroundColor: "#F0F3EF",
-    borderColor: c.line,
+    color: themeColors.forest,
+    backgroundColor: themeColors.pale,
+    borderColor: themeColors.line,
   },
   button: {
     minHeight: 53,
@@ -350,13 +362,13 @@ const styles = StyleSheet.create({
     marginVertical: 0,
     marginTop: 2,
     borderRadius: 13,
-    backgroundColor: "#166247",
+    backgroundColor: themeColors.primary,
   },
   buttonText: { fontWeight: "700" },
   dimmed: { opacity: 0.6 },
   linkTarget: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8, paddingVertical: 8 },
   toggleTarget: { marginVertical: 7 },
-  toggleText: { color: "#166247", fontSize: 15, textAlign: "center" },
+  toggleText: { color: themeColors.green, fontSize: 15, textAlign: "center" },
   toggleAction: { fontWeight: "800" },
   footer: {
     flexDirection: "row",
@@ -366,13 +378,13 @@ const styles = StyleSheet.create({
     columnGap: 10,
     paddingTop: 7,
     borderTopWidth: 1,
-    borderTopColor: c.line,
+    borderTopColor: themeColors.line,
   },
-  footerSeparator: { width: 1, height: 15, backgroundColor: c.muted },
-  footerText: { color: c.muted, fontSize: 15, textAlign: "center" },
+  footerSeparator: { width: 1, height: 15, backgroundColor: themeColors.muted },
+  footerText: { color: themeColors.muted, fontSize: 15, textAlign: "center" },
   dividerRow: { alignItems: "center", flexDirection: "row", gap: 12 },
-  dividerLine: { backgroundColor: c.line, flex: 1, height: 1 },
-  dividerText: { color: c.muted },
+  dividerLine: { backgroundColor: themeColors.line, flex: 1, height: 1 },
+  dividerText: { color: themeColors.muted },
   errorText: { fontSize: 13, textAlign: "center", marginVertical: 0 },
-  statusText: { color: c.muted, fontSize: 13, textAlign: "center" },
-});
+  statusText: { color: themeColors.muted, fontSize: 13, textAlign: "center" },
+}));

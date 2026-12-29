@@ -1,6 +1,8 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import EquipmentActionSheet from "@/components/equipment/EquipmentActionSheet";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -12,6 +14,9 @@ import { toHelpRequestError } from "@/utils/helpRequestErrors";
 
 /** Request received → On the way / Too busy → Helped */
 function Steps({ request }: { request: HelpRequest }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const staffStep =
     request.status === "ON_THE_WAY" || request.status === "TOO_BUSY"
       ? HELP_STATUS_DISPLAY[request.status]
@@ -23,7 +28,7 @@ function Steps({ request }: { request: HelpRequest }) {
       key: "staff",
       label: staffStep ? staffStep.label : "Waiting for staff",
       done: staffStep !== null || helped,
-      color: staffStep ? staffStep.color : "#9E9E9E",
+      color: staffStep ? staffStep.color : themeColors.muted,
     },
     { key: "helped", label: "Helped", done: helped, color: HELP_STATUS_DISPLAY.RESOLVED.color },
   ];
@@ -31,7 +36,7 @@ function Steps({ request }: { request: HelpRequest }) {
     <View style={styles.steps}>
       {steps.map((step) => (
         <View key={step.key} style={styles.step} testID={`step-${step.key}`}>
-          <View style={[styles.stepDot, { backgroundColor: step.done ? step.color : "#E0E0E0" }]} />
+          <View style={[styles.stepDot, { backgroundColor: step.done ? step.color : themeColors.line }]} />
           <Text style={[styles.stepLabel, step.done && { color: step.color, fontWeight: "800" }]}>{step.label}</Text>
         </View>
       ))}
@@ -40,14 +45,19 @@ function Steps({ request }: { request: HelpRequest }) {
 }
 
 function HelpRequestContent() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
-  const { activeRequest, lastClosed, confirmReceived, cancel, dismissClosed } = useHelpRequest();
+  const params = useLocalSearchParams<{ equipmentId?: string; equipmentCode?: string; exerciseName?: string }>();
+  const [created, setCreated] = useState<HelpRequest | null>(null);
+  const { activeRequest, lastClosed, callStaff, confirmReceived, cancel, dismissClosed } = useHelpRequest();
   // A request this member just closed here, so the screen can say thanks before they leave
   const [finished, setFinished] = useState<HelpRequest | null>(null);
-  const [busy, setBusy] = useState<"received" | "cancel" | null>(null);
+  const [busy, setBusy] = useState<"received" | "cancel" | "call" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const request = activeRequest ?? finished ?? lastClosed;
+  const request = activeRequest ?? finished ?? created ?? lastClosed;
 
   const goBack = () => {
     if (lastClosed) dismissClosed();
@@ -86,10 +96,42 @@ function HelpRequestContent() {
     }
   };
 
+  if (!activeRequest && !created && !finished && (params.equipmentId || params.equipmentCode)) {
+    const sendRequest = async () => {
+      if (busy) return;
+      setBusy("call");
+      setError(null);
+      try {
+        const sent = await callStaff({
+          ...(params.equipmentId ? { equipmentId: Number(params.equipmentId) } : { equipmentCode: params.equipmentCode }),
+          exerciseName: params.exerciseName,
+        });
+        setCreated(sent);
+      } catch (e) {
+        setError(toHelpRequestError(e, "call").message);
+      } finally { setBusy(null); }
+    };
+    return (
+      <View style={styles.container}>
+        <Text accessibilityRole="header" style={styles.title}>Call staff?</Text>
+        <Text style={styles.subtitle}>Send a request for a staff member to help you at this machine?</Text>
+        {error && <Text style={styles.errorText} accessibilityRole="alert">{error}</Text>}
+        <View style={styles.actions}>
+          <Pressable accessibilityRole="button" disabled={busy !== null} style={[styles.primaryButton, busy !== null && styles.disabled]} onPress={sendRequest}>
+            {busy === "call" ? <ActivityIndicator color={themeColors.onInfo} /> : <Text style={styles.primaryButtonText}>Call staff</Text>}
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={busy !== null} style={styles.secondaryButton} onPress={goBack}>
+            <Text style={styles.secondaryButtonText}>Cancel</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
   if (!request) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <MaterialCommunityIcons name="face-agent" size={48} color="#9E9E9E" />
+        <MaterialCommunityIcons name="face-agent" size={48} color={themeColors.muted} />
         <Text style={styles.emptyTitle}>No open help request</Text>
         <Text style={styles.emptyText}>{"Open a machine's page and tap Call staff if you need a hand."}</Text>
         <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={goBack}>
@@ -142,7 +184,7 @@ function HelpRequestContent() {
             onPress={() => closeRequest("received")}
           >
             {busy === "received" ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={themeColors.onInfo} />
             ) : (
               <Text style={styles.primaryButtonText}>I received help</Text>
             )}
@@ -155,7 +197,7 @@ function HelpRequestContent() {
             onPress={() => closeRequest("cancel")}
           >
             {busy === "cancel" ? (
-              <ActivityIndicator color="#D32F2F" />
+              <ActivityIndicator color={themeColors.error} />
             ) : (
               <Text style={styles.secondaryButtonText}>Cancel request</Text>
             )}
@@ -172,21 +214,21 @@ function HelpRequestContent() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flexGrow: 0, flexShrink: 1, backgroundColor: "#FAFBFC" },
-  container: { backgroundColor: "#FAFBFC", padding: 20, paddingTop: 4, paddingBottom: 40 },
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  screen: { flexGrow: 0, flexShrink: 1, backgroundColor: "transparent" },
+  container: { backgroundColor: "transparent", padding: 20, paddingTop: 4, paddingBottom: 40 },
   centered: { justifyContent: "center", alignItems: "center" },
-  title: { color: "#203449", fontSize: 26, fontWeight: "800", textAlign: "center" },
-  subtitle: { color: "#666", fontSize: 15, textAlign: "center", marginTop: 4, marginBottom: 20 },
+  title: { color: themeColors.forest, fontSize: 26, fontWeight: "800", textAlign: "center" },
+  subtitle: { color: themeColors.muted, fontSize: 15, textAlign: "center", marginTop: 4, marginBottom: 20 },
   steps: { flexDirection: "row", justifyContent: "space-between", marginBottom: 20 },
   step: { flex: 1, alignItems: "center", gap: 6 },
   stepDot: { width: 14, height: 14, borderRadius: 7 },
-  stepLabel: { fontSize: 12, color: "#9E9E9E", textAlign: "center" },
+  stepLabel: { fontSize: 12, color: themeColors.muted, textAlign: "center" },
   statusCard: {
     flexDirection: "row",
     gap: 12,
     alignItems: "flex-start",
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 16,
     borderWidth: 1,
     padding: 16,
@@ -194,43 +236,43 @@ const styles = StyleSheet.create({
   },
   statusTextWrap: { flex: 1 },
   statusLabel: { fontSize: 18, fontWeight: "800", marginBottom: 4 },
-  statusMessage: { fontSize: 14, color: "#333", lineHeight: 20 },
+  statusMessage: { fontSize: 14, color: themeColors.forest, lineHeight: 20 },
   errorBox: {
-    backgroundColor: "#FDECEA",
-    borderColor: "#F5C2C0",
+    backgroundColor: themeColors.errorFill,
+    borderColor: themeColors.errorFill,
     borderWidth: 1,
     borderRadius: 10,
     padding: 12,
     marginBottom: 16,
   },
-  errorText: { color: "#B71C1C", fontSize: 14 },
+  errorText: { color: themeColors.error, fontSize: 14 },
   actions: { alignItems: "center", gap: 12 },
   primaryButton: {
-    backgroundColor: "#1976D2",
+    backgroundColor: themeColors.info,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 30,
     width: "100%",
     alignItems: "center",
   },
-  primaryButtonText: { color: "#fff", fontWeight: "800", fontSize: 16 },
+  primaryButtonText: { color: themeColors.onInfo, fontWeight: "800", fontSize: 16 },
   secondaryButton: {
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 30,
     width: "100%",
     alignItems: "center",
     borderWidth: 1.5,
-    borderColor: "#F5C2C0",
+    borderColor: themeColors.errorFill,
   },
-  secondaryButtonText: { color: "#D32F2F", fontWeight: "700", fontSize: 15 },
+  secondaryButtonText: { color: themeColors.error, fontWeight: "700", fontSize: 15 },
   disabled: { opacity: 0.5 },
-  emptyTitle: { fontSize: 20, fontWeight: "800", color: "#203449", marginTop: 12 },
-  emptyText: { fontSize: 14, color: "#666", textAlign: "center", marginVertical: 12 },
-});
+  emptyTitle: { fontSize: 20, fontWeight: "800", color: themeColors.forest, marginTop: 12 },
+  emptyText: { fontSize: 14, color: themeColors.muted, textAlign: "center", marginVertical: 12 },
+}));
 
 export default function HelpRequestScreen() {
   const { dismissClosed } = useHelpRequest();
-  return <EquipmentActionSheet label="help request" onClose={dismissClosed}><HelpRequestContent /></EquipmentActionSheet>;
+  return <EquipmentActionSheet label="help request" draggable onClose={dismissClosed}><HelpRequestContent /></EquipmentActionSheet>;
 }

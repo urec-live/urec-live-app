@@ -1,5 +1,7 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useState } from "react";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { StyleSheet, Text, View } from "react-native";
 import { BarChart } from "react-native-gifted-charts";
 
@@ -10,6 +12,9 @@ interface WeeklyChartProps {
 }
 
 export default function WeeklyChart({ sessionsPerWeek, volumePerWeek, mode = "sessions" }: WeeklyChartProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const [chartWidth, setChartWidth] = useState(0);
   const dataSource = mode === "volume" && volumePerWeek ? volumePerWeek : sessionsPerWeek;
 
@@ -36,7 +41,7 @@ export default function WeeklyChart({ sessionsPerWeek, volumePerWeek, mode = "se
     return {
       value: mode === "volume" ? Math.round(val) : val,
       label: `W${weekNum}`,
-      frontColor: c.green,
+      frontColor: themeColors.green,
     };
   });
 
@@ -67,10 +72,10 @@ export default function WeeklyChart({ sessionsPerWeek, volumePerWeek, mode = "se
             maxValue={Math.ceil(maxValue / sections) * sections}
             yAxisThickness={0}
             xAxisThickness={1}
-            xAxisColor={c.line}
-            rulesColor={c.line}
-            yAxisTextStyle={{ color: c.muted, fontSize: 10 }}
-            xAxisLabelTextStyle={{ color: c.muted, fontSize: 10 }}
+            xAxisColor={themeColors.line}
+            rulesColor={themeColors.line}
+            yAxisTextStyle={{ color: themeColors.muted, fontSize: 10 }}
+            xAxisLabelTextStyle={{ color: themeColors.muted, fontSize: 10 }}
           />
         )}
       </View>
@@ -78,9 +83,9 @@ export default function WeeklyChart({ sessionsPerWeek, volumePerWeek, mode = "se
   );
 }
 
-const styles = StyleSheet.create({
-  container: { backgroundColor: c.paper, borderRadius: 21, padding: 16, borderWidth: 1, borderColor: c.line, gap: 12 },
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  container: { backgroundColor: themeColors.paper, borderRadius: 21, padding: 16, borderWidth: 1, borderColor: themeColors.line, gap: 12 },
   plot: { overflow: "hidden" },
-  title: { color: c.forest, fontSize: 16, fontWeight: "700" },
-  empty: { color: c.muted, fontSize: 14 },
-});
+  title: { color: themeColors.forest, fontSize: 16, fontWeight: "700" },
+  empty: { color: themeColors.muted, fontSize: 14 },
+}));

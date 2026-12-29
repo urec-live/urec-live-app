@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useLocalSearchParams } from "expo-router";
 import { Fragment, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
@@ -5,7 +7,7 @@ import Svg, { Circle, Line, Polyline, Text as ChartLabel } from "react-native-sv
 import StatsCard from "@/components/StatsCard";
 import { ProfilePage } from "@/components/profile/ProfilePage";
 import { ProgressButton } from "@/components/profile/ProgressControls";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { sessionAPI, type WeightProgression } from "@/services/sessionAPI";
 import { calendarDate } from "@/utils/historyCalendar";
 
@@ -28,6 +30,9 @@ export default function ExerciseProgressionScreen() {
 }
 
 function ExerciseProgression({ exerciseName }: { exerciseName: string }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const [data, setData] = useState<WeightProgression[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -56,7 +61,7 @@ function ExerciseProgression({ exerciseName }: { exerciseName: string }) {
             <Text accessibilityRole="header" style={styles.title}>No weight data recorded yet</Text>
             <Text style={styles.detail}>Log a workout with weights to track your progress for this exercise.</Text>
           </>
-        ) : <ActivityIndicator accessibilityLabel="Loading exercise progress" color={c.green} />}
+        ) : <ActivityIndicator accessibilityLabel="Loading exercise progress" color={themeColors.green} />}
       </View>
     );
   }
@@ -92,6 +97,8 @@ function ExerciseProgression({ exerciseName }: { exerciseName: string }) {
 }
 
 function ProgressionChart({ data, maxWeight }: { data: WeightProgression[]; maxWeight: number }) {
+  const themeColors = useAppColors();
+
   const [width, setWidth] = useState(0);
   const height = 180;
   const left = 39;
@@ -120,21 +127,21 @@ function ProgressionChart({ data, maxWeight }: { data: WeightProgression[]; maxW
         <Svg width={width} height={height} accessibilityLabel="Exercise weight over time in pounds">
           {ticks.map(weight => (
             <Fragment key={weight}>
-              <Line x1={left} x2={right} y1={y(weight)} y2={y(weight)} stroke={c.line} strokeDasharray="3 4" />
-              <ChartLabel x={left - 6} y={y(weight) + 3} textAnchor="end" fill={c.muted} fontSize={10}>
+              <Line x1={left} x2={right} y1={y(weight)} y2={y(weight)} stroke={themeColors.line} strokeDasharray="3 4" />
+              <ChartLabel x={left - 6} y={y(weight) + 3} textAnchor="end" fill={themeColors.muted} fontSize={10}>
                 {weight.toLocaleString("en-US", { maximumFractionDigits: 2 })}
               </ChartLabel>
             </Fragment>
           ))}
           {!single && <Polyline points={points.map(point => `${point.x},${point.y}`).join(" ")}
-            stroke={c.green} strokeWidth={2} fill="none" />}
+            stroke={themeColors.green} strokeWidth={2} fill="none" />}
           {points.map((point, index) => (
-            <Circle key={data[index].date} cx={point.x} cy={point.y} r={data.length > 30 ? 2 : 4} fill={c.green} />
+            <Circle key={data[index].date} cx={point.x} cy={point.y} r={data.length > 30 ? 2 : 4} fill={themeColors.green} />
           ))}
-          <ChartLabel x={points[0].x} y={171} textAnchor={single ? "middle" : "start"} fill={c.muted} fontSize={10}>
+          <ChartLabel x={points[0].x} y={171} textAnchor={single ? "middle" : "start"} fill={themeColors.muted} fontSize={10}>
             {formatDate(first.date)}
           </ChartLabel>
-          {!single && <ChartLabel x={right} y={171} textAnchor="end" fill={c.muted} fontSize={10}>
+          {!single && <ChartLabel x={right} y={171} textAnchor="end" fill={themeColors.muted} fontSize={10}>
             {formatDate(last.date)}
           </ChartLabel>}
         </Svg>
@@ -143,14 +150,14 @@ function ProgressionChart({ data, maxWeight }: { data: WeightProgression[]; maxW
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  card: { backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, borderRadius: 21, padding: 16, gap: 12 },
-  title: { color: c.forest, fontSize: 16, fontWeight: "700" },
-  detail: { color: c.muted, fontSize: 14, lineHeight: 20 },
+  card: { backgroundColor: themeColors.paper, borderWidth: 1, borderColor: themeColors.line, borderRadius: 21, padding: 16, gap: 12 },
+  title: { color: themeColors.forest, fontSize: 16, fontWeight: "700" },
+  detail: { color: themeColors.muted, fontSize: 14, lineHeight: 20 },
   historyRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8,
     minHeight: 45, paddingVertical: 10 },
-  rowDivider: { borderTopWidth: 1, borderColor: c.line },
-  historyDate: { color: c.forest, fontSize: 14, fontWeight: "600" },
-  historyWeight: { color: c.green, fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
-});
+  rowDivider: { borderTopWidth: 1, borderColor: themeColors.line },
+  historyDate: { color: themeColors.forest, fontSize: 14, fontWeight: "600" },
+  historyWeight: { color: themeColors.green, fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
+}));

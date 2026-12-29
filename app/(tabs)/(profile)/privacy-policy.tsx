@@ -1,11 +1,14 @@
+import { useAppColors } from '@/contexts/DisplayContext';
 import { useRouter } from "expo-router";
 import { Alert, Linking, Text, View } from "react-native";
 import { ProfileGroup, ProfilePage, ProfileRow } from "@/components/profile/ProfilePage";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { useAuth } from "@/contexts/AuthContext";
 import policy from "@/constants/privacyPolicy.json";
 
 export default function PrivacyPolicy() {
+  const themeColors = useAppColors();
+
   const router = useRouter();
   const { user } = useAuth();
   return (
@@ -17,7 +20,7 @@ export default function PrivacyPolicy() {
             key={index}
             accessibilityRole={kind === "h2" ? "header" : undefined}
             style={{
-              color: c.forest,
+              color: themeColors.forest,
               fontSize: kind === "h2" ? 20 : 16,
               lineHeight: kind === "h2" ? 26 : 23,
               fontWeight: kind === "h2" || kind === "dt" ? "700" : "400",
@@ -29,11 +32,11 @@ export default function PrivacyPolicy() {
       </View>
       <ProfileGroup title="Support">
         <ProfileRow
-          title="Email UREC Live support"
+          title="Email RackHaven support"
           description={policy.supportEmail}
           icon="email-outline"
           external
-          onPress={() => void Linking.openURL(`mailto:${policy.supportEmail}`).catch(() => Alert.alert("Email UREC Live support", policy.supportEmail))}
+          onPress={() => void Linking.openURL(`mailto:${policy.supportEmail}`).catch(() => Alert.alert("Email RackHaven support", policy.supportEmail))}
         />
       </ProfileGroup>
     </ProfilePage>

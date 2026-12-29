@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -17,6 +19,9 @@ import { usePlan } from "@/contexts/PlanContext";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function PublicProfile() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const { username } = useLocalSearchParams<{ username: string }>();
   const router = useRouter();
   const { refreshActivePlan } = usePlan();
@@ -57,11 +62,11 @@ export default function PublicProfile() {
   };
 
   return (
-    <LinearGradient colors={["#ffffff", "#f5f5f5", "#ffffff"]} style={{ flex: 1 }}>
+    <LinearGradient colors={themeColors.canvasGradient} style={{ flex: 1 }}>
       {/* Header */}
       <View style={styles.navHeader}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color="#1a1a1a" />
+          <MaterialCommunityIcons name="arrow-left" size={24} color={themeColors.forest} />
         </Pressable>
         <Text style={styles.navTitle}>{username}</Text>
         <View style={{ width: 40 }} />
@@ -69,11 +74,11 @@ export default function PublicProfile() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#4CAF50" />
+          <ActivityIndicator size="large" color={themeColors.green} />
         </View>
       ) : notFound ? (
         <View style={styles.center}>
-          <MaterialCommunityIcons name="lock-outline" size={48} color="#ccc" />
+          <MaterialCommunityIcons name="lock-outline" size={48} color={themeColors.line} />
           <Text style={styles.notFoundTitle}>Profile is private</Text>
           <Text style={styles.notFoundSub}>This profile is private or does not exist.</Text>
         </View>
@@ -81,7 +86,7 @@ export default function PublicProfile() {
         <ScrollView contentContainerStyle={styles.content}>
           {/* User header */}
           <View style={styles.userSection}>
-            <MaterialCommunityIcons name="account-circle" size={64} color="#4CAF50" />
+            <MaterialCommunityIcons name="account-circle" size={64} color={themeColors.green} />
             <Text style={styles.username}>{profile.username}</Text>
             {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
             {currentUser && currentUser.username !== username && (
@@ -89,7 +94,7 @@ export default function PublicProfile() {
                 style={styles.messageBtn}
                 onPress={() => router.push(`/chat/dm/${username}` as any)}
               >
-                <MaterialCommunityIcons name="chat-outline" size={16} color="#fff" />
+                <MaterialCommunityIcons name="chat-outline" size={16} color={themeColors.onPrimary} />
                 <Text style={styles.messageBtnText}>Message</Text>
               </Pressable>
             )}
@@ -145,14 +150,14 @@ export default function PublicProfile() {
               {publicPlans.map(plan => (
                 <View key={plan.id} style={styles.planRow}>
                   <View style={styles.planInfo}>
-                    <MaterialCommunityIcons name="calendar-check" size={20} color="#4CAF50" />
+                    <MaterialCommunityIcons name="calendar-check" size={20} color={themeColors.green} />
                     <Text style={styles.planName}>{plan.name}</Text>
                   </View>
                   <Pressable
                     style={styles.copyBtn}
                     onPress={() => handleCopyPlan(plan.id, plan.name)}
                   >
-                    <MaterialCommunityIcons name="content-copy" size={16} color="#fff" />
+                    <MaterialCommunityIcons name="content-copy" size={16} color={themeColors.onPrimary} />
                     <Text style={styles.copyBtnText}>Copy</Text>
                   </Pressable>
                 </View>
@@ -165,7 +170,7 @@ export default function PublicProfile() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   navHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -183,7 +188,7 @@ const styles = StyleSheet.create({
   navTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1a1a1a",
+    color: themeColors.forest,
   },
   center: {
     flex: 1,
@@ -195,11 +200,11 @@ const styles = StyleSheet.create({
   notFoundTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#666",
+    color: themeColors.muted,
   },
   notFoundSub: {
     fontSize: 14,
-    color: "#aaa",
+    color: themeColors.muted,
     textAlign: "center",
   },
   content: {
@@ -213,12 +218,12 @@ const styles = StyleSheet.create({
   username: {
     fontSize: 22,
     fontWeight: "900",
-    color: "#1a1a1a",
+    color: themeColors.forest,
     marginTop: 8,
   },
   bio: {
     fontSize: 14,
-    color: "#666",
+    color: themeColors.muted,
     marginTop: 4,
     textAlign: "center",
   },
@@ -226,7 +231,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#4CAF50",
+    backgroundColor: themeColors.primary,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
@@ -235,7 +240,7 @@ const styles = StyleSheet.create({
   messageBtnText: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#fff",
+    color: themeColors.onPrimary,
   },
   statsRow: {
     flexDirection: "row",
@@ -244,23 +249,23 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 12,
     padding: 16,
     alignItems: "center",
     gap: 4,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: themeColors.line,
   },
   statValue: {
     fontSize: 28,
     fontWeight: "900",
-    color: "#1a1a1a",
+    color: themeColors.forest,
   },
   statLabel: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#888",
+    color: themeColors.muted,
     textAlign: "center",
   },
   section: {
@@ -269,7 +274,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#999",
+    color: themeColors.muted,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: 10,
@@ -280,7 +285,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chip: {
-    backgroundColor: "#e8f5e9",
+    backgroundColor: themeColors.pale,
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -288,13 +293,13 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#2e7d32",
+    color: themeColors.green,
   },
   prContainer: {
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: themeColors.line,
     overflow: "hidden",
   },
   prRow: {
@@ -304,27 +309,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
+    borderBottomColor: themeColors.canvas,
   },
   prExercise: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#1a1a1a",
+    color: themeColors.forest,
   },
   prWeight: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#4CAF50",
+    color: themeColors.green,
   },
   planRow: {
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 12,
     padding: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: themeColors.line,
     marginBottom: 8,
   },
   planInfo: {
@@ -336,13 +341,13 @@ const styles = StyleSheet.create({
   planName: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#1a1a1a",
+    color: themeColors.forest,
   },
   copyBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#4CAF50",
+    backgroundColor: themeColors.primary,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
@@ -350,6 +355,6 @@ const styles = StyleSheet.create({
   copyBtnText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#fff",
+    color: themeColors.onPrimary,
   },
-});
+}));

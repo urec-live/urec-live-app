@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import React, { ReactNode, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -33,6 +35,9 @@ export default function MapTopPanel({
   onCoverChange: (px: number) => void;
   children: ReactNode;
 }) {
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   const [height, setHeight] = useState(0),
     [pillHeight, setPillHeight] = useState(0);
   const progress = useSharedValue(open ? 1 : 0),
@@ -93,7 +98,7 @@ export default function MapTopPanel({
               <MaterialCommunityIcons
                 name="magnify"
                 size={18}
-                color="#216C50"
+                color={themeColors.green}
               />
               <Text numberOfLines={1} style={s.pillText}>
                 {collapsedLabel}
@@ -101,7 +106,7 @@ export default function MapTopPanel({
               <MaterialCommunityIcons
                 name="chevron-down"
                 size={18}
-                color="#216C50"
+                color={themeColors.green}
               />
             </Pressable>
           </View>
@@ -132,7 +137,7 @@ export default function MapTopPanel({
   );
 }
 
-const s = StyleSheet.create({
+const createS = (themeColors: AppColors) => (StyleSheet.create({
   panel: {
     position: "absolute",
     top: 0,
@@ -140,7 +145,7 @@ const s = StyleSheet.create({
     right: 0,
     zIndex: 2,
     elevation: 6,
-    backgroundColor: "#FAFCFA",
+    backgroundColor: themeColors.paper,
     paddingHorizontal: 18,
     paddingTop: 14,
     borderBottomLeftRadius: 18,
@@ -155,7 +160,7 @@ const s = StyleSheet.create({
     width: 44,
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#C9D6CD",
+    backgroundColor: themeColors.line,
   },
   pillRow: {
     position: "absolute",
@@ -174,8 +179,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#D4E2D8",
-    backgroundColor: "white",
+    borderColor: themeColors.line,
+    backgroundColor: themeColors.paper,
     elevation: 4,
     shadowColor: "#13291B",
     shadowOpacity: 0.12,
@@ -186,6 +191,6 @@ const s = StyleSheet.create({
     flexShrink: 1,
     fontSize: 13,
     fontWeight: "600",
-    color: "#216C50",
+    color: themeColors.green,
   },
-});
+}));

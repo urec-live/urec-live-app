@@ -5,10 +5,12 @@ import React from "react";
 import HelpRequestScreen from "@/app/(tabs)/(equipment)/help-request";
 import type { HelpRequest } from "@/services/helpRequestAPI";
 
+let mockParams: Record<string, string> = {};
 const mockRouter = { back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: jest.fn(() => true) };
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
 
 const mockContext = {
+  callStaff: jest.fn(),
   activeRequest: null as HelpRequest | null,
   lastClosed: null as HelpRequest | null,
   confirmReceived: jest.fn(),
@@ -63,9 +65,32 @@ const cancelButton = () => screen.getByRole("button", { name: "Cancel request" }
 describe("Help request screen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockParams = {};
     mockContext.activeRequest = helpRequest();
     mockContext.lastClosed = null;
     mockConfirm.mockResolvedValue(true);
+  });
+
+  it("confirms and shows the sent request inside the same sheet", async () => {
+    mockContext.activeRequest = null;
+    mockParams = { equipmentId: "12", exerciseName: "Leg Press" };
+    mockContext.callStaff.mockResolvedValue(helpRequest());
+    render(<HelpRequestScreen />);
+    expect(screen.getByText("Call staff?")).toBeTruthy();
+    expect(mockContext.callStaff).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole("button", { name: "Call staff" }));
+    expect(await screen.findByTestId("help-status")).toBeTruthy();
+    expect(mockContext.callStaff).toHaveBeenCalledWith({ equipmentId: 12, exerciseName: "Leg Press" });
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it("cancels confirmation without sending a request", () => {
+    mockContext.activeRequest = null;
+    mockParams = { equipmentCode: "LP01" };
+    render(<HelpRequestScreen />);
+    fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+    expect(mockContext.callStaff).not.toHaveBeenCalled();
+    expect(mockRouter.back).toHaveBeenCalled();
   });
 
   // ── Statuses ──────────────────────────────────────────────────────────────

@@ -1,9 +1,11 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { workoutColors as c } from "@/components/workout/palette";
+
 import type { SendStatus } from "@/hooks/useChatMessages";
 import type { ChatMessageResponse } from "@/services/messagingAPI";
 
@@ -45,6 +47,9 @@ export default function MessageBubble({
   onToggleReaction,
   onOpenPhoto,
 }: MessageBubbleProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const isMe = message.senderUsername === me;
   const kind = message.kind ?? "TEXT";
   const hidden = isHidden(message);
@@ -64,7 +69,7 @@ export default function MessageBubble({
           <MaterialCommunityIcons
             name={message.removedByStaff ? "shield-alert-outline" : "cancel"}
             size={14}
-            color="#999"
+            color={themeColors.muted}
           />
           <Text style={styles.placeholderText}>
             {message.removedByStaff ? "Removed by staff" : "This message was deleted"}
@@ -123,7 +128,7 @@ export default function MessageBubble({
       </Pressable>
       {status === "sending" && (
         <View style={[styles.statusRow, styles.alignRight]} accessibilityLabel="Sending">
-          <MaterialCommunityIcons name="clock-outline" size={12} color="#999" />
+          <MaterialCommunityIcons name="clock-outline" size={12} color={themeColors.muted} />
           <Text style={styles.statusText}>Sending…</Text>
         </View>
       )}
@@ -134,7 +139,7 @@ export default function MessageBubble({
           accessibilityLabel={`${error ?? "Not sent"}. Tap to retry`}
           style={[styles.statusRow, styles.alignRight]}
         >
-          <MaterialCommunityIcons name="alert-circle" size={13} color="#E53935" />
+          <MaterialCommunityIcons name="alert-circle" size={13} color={themeColors.error} />
           <Text style={styles.failedText}>{`${error ?? "Not sent"} · Tap to retry`}</Text>
         </Pressable>
       )}
@@ -161,6 +166,9 @@ function PhotoContent({
   localUri?: string;
   progress?: number;
 }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const media = message.media;
   const url = resolveMediaUrl(media?.url);
   // An expired or missing photo: say so instead of leaving a blank box
@@ -177,7 +185,7 @@ function PhotoContent({
       <View style={[size, styles.photo]}>
         {!url || broken ? (
           <View style={[size, styles.photo, styles.photoUnavailable]} testID="chat-photo-unavailable">
-            <MaterialCommunityIcons name="image-off-outline" size={26} color="#aaa" />
+            <MaterialCommunityIcons name="image-off-outline" size={26} color={themeColors.muted} />
             <Text style={styles.photoUnavailableText}>Photo unavailable</Text>
           </View>
         ) : (
@@ -193,7 +201,7 @@ function PhotoContent({
         )}
         {percent !== undefined && (
           <View style={styles.progressOverlay} accessibilityLabel={`Uploading photo, ${percent}%`} testID="photo-progress">
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={themeColors.onPrimary} />
             <Text style={styles.progressText}>{`${percent}%`}</Text>
           </View>
         )}
@@ -207,7 +215,7 @@ function PhotoContent({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: { maxWidth: "78%" },
   alignRight: { alignSelf: "flex-end" },
   alignLeft: { alignSelf: "flex-start" },
@@ -218,32 +226,32 @@ const styles = StyleSheet.create({
   },
   bubbleMe: {
     alignSelf: "flex-end",
-    backgroundColor: "#4CAF50",
+    backgroundColor: themeColors.primary,
     borderBottomRightRadius: 4,
   },
   bubbleThem: {
     alignSelf: "flex-start",
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: "#e8e8e8",
+    borderColor: themeColors.line,
   },
-  communityMine: { backgroundColor: c.forest },
-  communityIncoming: { backgroundColor: c.paper, borderColor: c.line },
-  communitySender: { color: c.green },
-  communityText: { color: c.forest },
+  communityMine: { backgroundColor: themeColors.hero },
+  communityIncoming: { backgroundColor: themeColors.paper, borderColor: themeColors.line },
+  communitySender: { color: themeColors.green },
+  communityText: { color: themeColors.forest },
   placeholder: {
-    backgroundColor: "#f5f5f5",
+    backgroundColor: themeColors.canvas,
     borderWidth: 1,
-    borderColor: "#eee",
+    borderColor: themeColors.line,
   },
   placeholderRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  placeholderText: { fontSize: 14, fontStyle: "italic", color: "#999" },
-  gif: { borderRadius: 14, backgroundColor: "#eee" },
+  placeholderText: { fontSize: 14, fontStyle: "italic", color: themeColors.muted },
+  gif: { borderRadius: 14, backgroundColor: themeColors.line },
   photoBubble: { borderRadius: 16, padding: 4, paddingBottom: 8 },
-  photo: { borderRadius: 13, overflow: "hidden", backgroundColor: "#eee" },
+  photo: { borderRadius: 13, overflow: "hidden", backgroundColor: themeColors.line },
   photoUnavailable: { alignItems: "center", justifyContent: "center", gap: 6 },
-  photoUnavailableText: { fontSize: 12, color: "#999" },
+  photoUnavailableText: { fontSize: 12, color: themeColors.muted },
   progressOverlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
@@ -251,12 +259,12 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: "rgba(0,0,0,0.35)",
   },
-  progressText: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  progressText: { color: themeColors.onPrimary, fontSize: 13, fontWeight: "700" },
   caption: { paddingHorizontal: 8, paddingTop: 6 },
   senderName: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#4CAF50",
+    color: themeColors.green,
     marginBottom: 3,
   },
   messageText: {
@@ -264,13 +272,13 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   messageTextMe: {
-    color: "#fff",
+    color: themeColors.onPrimary,
   },
   messageTextThem: {
-    color: "#1a1a1a",
+    color: themeColors.forest,
   },
   sending: { opacity: 0.6 },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
-  statusText: { fontSize: 11, color: "#999" },
-  failedText: { fontSize: 12, fontWeight: "600", color: "#E53935" },
-});
+  statusText: { fontSize: 11, color: themeColors.muted },
+  failedText: { fontSize: 12, fontWeight: "600", color: themeColors.error },
+}));

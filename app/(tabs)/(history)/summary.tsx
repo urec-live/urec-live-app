@@ -1,7 +1,11 @@
+import { useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 export default function WorkoutSummary() {
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const { user, machines, duration } = useLocalSearchParams();
 
@@ -37,16 +41,16 @@ export default function WorkoutSummary() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: themeColors.hero,
     justifyContent: "center",
     alignItems: "center",
     padding: 25,
   },
   title: {
-    color: "#00ff88",
+    color: themeColors.green,
     fontSize: 32,
     fontWeight: "900",
     marginBottom: 10,
@@ -54,34 +58,34 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   subtitle: {
-    color: "#f2f2f2",
+    color: themeColors.muted,
     fontSize: 16,
     marginBottom: 30,
   },
-  statsContainer: {
-    backgroundColor: "#111",
+  statsContainer: { borderWidth: 1, borderColor: themeColors.line,
+    backgroundColor: themeColors.hero,
     padding: 20,
     borderRadius: 15,
     width: "90%",
     marginBottom: 40,
-    shadowColor: "#00ff88",
+    shadowColor: themeColors.green,
     shadowOpacity: 0.4,
     shadowRadius: 10,
     elevation: 5,
   },
   statTitle: {
-    color: "#00ff88",
+    color: themeColors.green,
     fontSize: 18,
     fontWeight: "700",
   },
   statValue: {
-    color: "#fff",
+    color: themeColors.forest,
     fontSize: 22,
     fontWeight: "800",
     marginTop: 5,
   },
   listItem: {
-    color: "#ddd",
+    color: themeColors.muted,
     fontSize: 16,
     marginTop: 8,
     marginLeft: 5,
@@ -92,18 +96,18 @@ const styles = StyleSheet.create({
     borderRadius: 35,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#00ff88",
+    shadowColor: themeColors.green,
     shadowOpacity: 0.7,
     shadowRadius: 12,
     elevation: 8,
   },
   goldButton: {
-    backgroundColor: "#009c67",
+    backgroundColor: themeColors.primary,
   },
   buttonText: {
-    color: "#000",
+    color: themeColors.onPrimary,
     fontWeight: "800",
     fontSize: 16,
     letterSpacing: 1,
   },
-});
+}));

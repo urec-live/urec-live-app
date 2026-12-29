@@ -7,6 +7,7 @@ buildscript {
   }
   dependencies {
     classpath('com.android.tools.build:gradle')
+    classpath('io.sentry:sentry-android-gradle-plugin:6.30.0')
     classpath('com.facebook.react:react-native-gradle-plugin')
     if (file('app/google-services.json').exists()) {
       classpath('com.google.gms:google-services:4.4.4')

@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { useGuestCatalog } from "@/services/guestWorkouts";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -23,16 +25,7 @@ import { useGym } from "@/contexts/GymContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
-const colors = {
-  canvas: "#F3F5F6",
-  paper: "#FFFFFF",
-  ink: "#1B3029",
-  muted: "#6C7C75",
-  green: "#216C50",
-  forest: "#193F32",
-  pale: "#E8F1EB",
-  line: "#E1E7E3",
-};
+
 const categories: { value: string; label: string; icon: IconName }[] = [
   { value: "", label: "All exercises", icon: "view-grid-outline" },
   { value: "STRENGTH", label: "Strength", icon: "dumbbell" },
@@ -94,7 +87,7 @@ function exerciseDisplayName(exercise: Pick<Exercise, "name" | "catalog">) {
   return exercise.catalog?.name || exercise.name;
 }
 
-function exerciseAppearance(exercise: Pick<Exercise, "trainingType" | "equipmentType">): {
+function exerciseAppearance(themeColors: AppColors, exercise: Pick<Exercise, "trainingType" | "equipmentType">): {
   icon: IconName;
   background: string;
   color: string;
@@ -107,11 +100,11 @@ function exerciseAppearance(exercise: Pick<Exercise, "trainingType" | "equipment
           : exercise.equipmentType === "BICYCLE"
             ? "bike"
             : "run",
-      background: "#EAF0F8",
-      color: "#416994",
+      background: themeColors.infoFill,
+      color: themeColors.info,
     };
   if (exercise.trainingType === "MOBILITY")
-    return { icon: "yoga", background: "#F7EFE4", color: "#9A6B36" };
+    return { icon: "yoga", background: themeColors.warningFill, color: themeColors.warning };
   const icons: Record<string, IconName> = {
     BARBELL: "weight-lifter",
     DUMBBELL: "dumbbell",
@@ -122,8 +115,8 @@ function exerciseAppearance(exercise: Pick<Exercise, "trainingType" | "equipment
   };
   return {
     icon: icons[exercise.equipmentType] || "dumbbell",
-    background: "#EAF1EC",
-    color: "#3C7058",
+    background: themeColors.pale,
+    color: themeColors.green,
   };
 }
 
@@ -133,6 +126,9 @@ export default function WorkoutLibrary() {
 }
 
 function LibraryContent({ signedIn }: { signedIn: boolean }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const { muscle, training, q } = useLocalSearchParams<{
     muscle?: string;
     training?: string;
@@ -292,8 +288,8 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
             accessibilityLabel="At my gym"
             value={atMyGym}
             onValueChange={setAtGym}
-            trackColor={{ false: "#DCE4DF", true: "#7DB79B" }}
-            thumbColor={colors.paper}
+            trackColor={{ false: themeColors.line, true: themeColors.primary }}
+            thumbColor={themeColors.paper}
           />
         </View>
       )}
@@ -306,7 +302,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
         <MaterialCommunityIcons
           name="pencil-plus-outline"
           size={22}
-          color={colors.green}
+          color={themeColors.green}
         />
         <Text style={styles.promptTitle}>Make it your own</Text>
         <Text style={styles.smallText}>
@@ -321,7 +317,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
           <MaterialCommunityIcons
             name="arrow-right"
             size={16}
-            color={colors.green}
+            color={themeColors.green}
           />
         </Pressable>
       </View>}
@@ -349,7 +345,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
             <MaterialCommunityIcons
               name="view-grid-outline"
               size={16}
-              color={colors.muted}
+              color={themeColors.muted}
             />
             <Text style={styles.viewBadgeText}>Browse</Text>
           </View>
@@ -360,13 +356,13 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
           <MaterialCommunityIcons
             name="magnify"
             size={23}
-            color={colors.muted}
+            color={themeColors.muted}
           />
           <TextInput
             accessibilityLabel="Search exercises"
             style={styles.searchInput}
             placeholder="Search exercises…"
-            placeholderTextColor="#839089"
+            placeholderTextColor={themeColors.muted}
             value={search}
             onChangeText={setSearch}
             returnKeyType="search"
@@ -382,7 +378,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
               <MaterialCommunityIcons
                 name="close-circle"
                 size={18}
-                color={colors.muted}
+                color={themeColors.muted}
               />
             </Pressable>
           )}
@@ -400,7 +396,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
             <MaterialCommunityIcons
               name="tune-variant"
               size={22}
-              color={colors.green}
+              color={themeColors.green}
             />
             {filterCount > 0 && (
               <Text style={styles.clearText}>{filterCount}</Text>
@@ -421,7 +417,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
               <MaterialCommunityIcons
                 name="close"
                 size={13}
-                color={colors.green}
+                color={themeColors.green}
               />
             </Pressable>
           )}
@@ -438,7 +434,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
               <MaterialCommunityIcons
                 name="close"
                 size={13}
-                color={colors.green}
+                color={themeColors.green}
               />
             </Pressable>
           )}
@@ -453,7 +449,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
               <MaterialCommunityIcons
                 name="close"
                 size={13}
-                color={colors.green}
+                color={themeColors.green}
               />
             </Pressable>
           )}
@@ -461,7 +457,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
       )}
       {!!error && (
         <View accessibilityRole="alert" style={styles.errorBox}>
-          <MaterialCommunityIcons name="wifi-off" size={22} color="#A24F3D" />
+          <MaterialCommunityIcons name="wifi-off" size={22} color={themeColors.error} />
           <View style={{ flex: 1 }}>
             <Text style={styles.errorText}>{error}</Text>
             <Pressable accessibilityRole="button" onPress={() => signedIn ? load() : guestCatalog.refresh()}>
@@ -486,7 +482,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
         <Pressable accessibilityRole="button" accessibilityLabel="Back to Workout"
           onPress={() => router.canGoBack() ? router.back() : router.replace("/workout")}
           style={styles.back}>
-          <MaterialCommunityIcons name="chevron-left" size={26} color={colors.green} />
+          <MaterialCommunityIcons name="chevron-left" size={26} color={themeColors.green} />
         </Pressable>
         {!desktop && libraryHeading}
       </View>
@@ -509,7 +505,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                 <MaterialCommunityIcons
                   name={category.icon}
                   size={20}
-                  color={selected ? colors.green : colors.muted}
+                  color={selected ? themeColors.green : themeColors.muted}
                 />
               )}
               <Text
@@ -561,7 +557,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                 </>
               }
               renderItem={({ item }) => {
-                const appearance = exerciseAppearance(item);
+                const appearance = exerciseAppearance(themeColors, item);
                 return (
                   <Pressable
                     accessibilityRole="button"
@@ -599,7 +595,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                           <MaterialCommunityIcons
                             name="pencil-outline"
                             size={13}
-                            color={colors.green}
+                            color={themeColors.green}
                           />
                         )}
                       </View>
@@ -618,7 +614,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                               : "format-list-numbered"
                           }
                           size={12}
-                          color={colors.muted}
+                          color={themeColors.muted}
                         />
                         <Text style={styles.metricText}>
                           {metricLabels[item.loggingMode]}
@@ -631,7 +627,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                     <MaterialCommunityIcons
                       name="chevron-right"
                       size={21}
-                      color="#94A29A"
+                      color={themeColors.muted}
                     />
                   </Pressable>
                 );
@@ -639,7 +635,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
               ListEmptyComponent={
                 loading ? (
                   <View style={styles.loadingState}>
-                    <ActivityIndicator color={colors.green} />
+                    <ActivityIndicator color={themeColors.green} />
                     <Text style={styles.smallText}>
                       Finding your exercises…
                     </Text>
@@ -650,7 +646,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                       <MaterialCommunityIcons
                         name="magnify"
                         size={32}
-                        color={colors.green}
+                        color={themeColors.green}
                       />
                     </View>
                     <Text style={styles.emptyTitle}>
@@ -679,7 +675,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                   loading ? (
                     <ActivityIndicator
                       style={{ marginVertical: 20 }}
-                      color={colors.green}
+                      color={themeColors.green}
                     />
                   ) : page + 1 < pages ? (
                     <Pressable
@@ -693,7 +689,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                       <MaterialCommunityIcons
                         name="arrow-down"
                         size={17}
-                        color={colors.green}
+                        color={themeColors.green}
                       />
                     </Pressable>
                   ) : (
@@ -725,7 +721,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                   <MaterialCommunityIcons
                     name="close"
                     size={24}
-                    color={colors.ink}
+                    color={themeColors.forest}
                   />
                 </Pressable>
               </View>
@@ -741,7 +737,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                 <MaterialCommunityIcons
                   name="arrow-right"
                   size={20}
-                  color={colors.paper}
+                  color={themeColors.onPrimary}
                 />
               </Pressable>
             </View>
@@ -752,8 +748,8 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.canvas },
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  page: { flex: 1, backgroundColor: "transparent" },
   shell: {
     width: "100%",
     maxWidth: 1240,
@@ -766,13 +762,13 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerCopy: { flex: 1 },
   back: { minHeight: 44, minWidth: 30, justifyContent: "center" },
-  createButtonText: { color: colors.paper, fontSize: 14, fontWeight: "700" },
+  createButtonText: { color: themeColors.onPrimary, fontSize: 14, fontWeight: "700" },
   categoryRow: {
     flexDirection: "row",
     marginTop: 22,
     marginBottom: 22,
     borderBottomWidth: 1,
-    borderColor: "#DDE5DF",
+    borderColor: themeColors.line,
     gap: 4,
   },
   category: {
@@ -787,22 +783,22 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
     borderBottomColor: "transparent",
   },
-  categorySelected: { borderBottomColor: colors.green },
+  categorySelected: { borderBottomColor: themeColors.green },
   categoryText: {
     fontSize: 13,
-    color: colors.muted,
+    color: themeColors.muted,
     fontWeight: "500",
     flexShrink: 1,
   },
-  categoryTextSelected: { color: colors.green, fontWeight: "700" },
+  categoryTextSelected: { color: themeColors.green, fontWeight: "700" },
   workspace: { flex: 1, flexDirection: "row", gap: 28 },
   sidebar: {
     width: 242,
-    backgroundColor: colors.paper,
+    backgroundColor: themeColors.paper,
     borderRadius: 16,
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: themeColors.line,
   },
   sidebarContent: { padding: 20 },
   filterTitleRow: {
@@ -814,11 +810,11 @@ const styles = StyleSheet.create({
   panelTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: colors.ink,
+    color: themeColors.forest,
     letterSpacing: -0.4,
   },
   clearText: {
-    color: colors.green,
+    color: themeColors.green,
     fontWeight: "600",
     fontSize: 13,
     lineHeight: 22,
@@ -826,7 +822,7 @@ const styles = StyleSheet.create({
   filterLabel: {
     fontSize: 13,
     fontWeight: "700",
-    color: colors.ink,
+    color: themeColors.forest,
     marginBottom: 12,
   },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
@@ -834,17 +830,17 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: themeColors.line,
     borderRadius: 8,
     minHeight: 36,
     justifyContent: "center",
   },
-  choiceSelected: { backgroundColor: colors.green, borderColor: colors.green },
-  choiceText: { fontSize: 12, color: "#566B60" },
-  choiceTextSelected: { color: colors.paper, fontWeight: "600" },
+  choiceSelected: { backgroundColor: themeColors.primary, borderColor: themeColors.green },
+  choiceText: { fontSize: 12, color: themeColors.muted },
+  choiceTextSelected: { color: themeColors.onPrimary, fontWeight: "600" },
   filterDivider: {
     height: 1,
-    backgroundColor: colors.line,
+    backgroundColor: themeColors.line,
     marginVertical: 24,
   },
   gymFilter: {
@@ -853,15 +849,15 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 24,
   },
-  smallText: { color: colors.muted, fontSize: 12, lineHeight: 18 },
+  smallText: { color: themeColors.muted, fontSize: 12, lineHeight: 18 },
   customPrompt: {
     marginTop: 28,
     padding: 16,
-    backgroundColor: "#F0F5F1",
+    backgroundColor: themeColors.pale,
     borderRadius: 12,
     gap: 8,
   },
-  promptTitle: { fontSize: 14, color: colors.ink, fontWeight: "700" },
+  promptTitle: { fontSize: 14, color: themeColors.forest, fontWeight: "700" },
   promptLink: {
     flexDirection: "row",
     alignItems: "center",
@@ -878,14 +874,14 @@ const styles = StyleSheet.create({
   libraryTitle: {
     fontSize: 22,
     lineHeight: 30,
-    color: colors.ink,
+    color: themeColors.forest,
     fontWeight: "700",
     letterSpacing: -0.6,
     marginBottom: 3,
   },
   mobileTitle: { fontSize: 29, lineHeight: 35, fontWeight: "800" },
   viewBadge: { flexDirection: "row", alignItems: "center", gap: 7 },
-  viewBadgeText: { fontSize: 12, color: colors.muted },
+  viewBadgeText: { fontSize: 12, color: themeColors.muted },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -897,10 +893,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: colors.paper,
+    backgroundColor: themeColors.paper,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#D9E2DC",
+    borderColor: themeColors.line,
     paddingHorizontal: 15,
     minHeight: 50,
   },
@@ -909,7 +905,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     paddingVertical: 14,
     fontSize: 14,
-    color: colors.ink,
+    color: themeColors.forest,
   },
   filterButton: {
     flexDirection: "row",
@@ -920,10 +916,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#D9E2DC",
-    backgroundColor: colors.paper,
+    borderColor: themeColors.line,
+    backgroundColor: themeColors.paper,
   },
-  filterButtonActive: { backgroundColor: colors.pale, borderColor: "#B5D0BF" },
+  filterButtonActive: { backgroundColor: themeColors.pale, borderColor: themeColors.line },
   activeFilters: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -937,9 +933,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 9,
     borderRadius: 7,
-    backgroundColor: colors.pale,
+    backgroundColor: themeColors.pale,
   },
-  activeFilterText: { fontSize: 12, color: colors.green, fontWeight: "500" },
+  activeFilterText: { fontSize: 12, color: themeColors.green, fontWeight: "500" },
   resultsLabel: {
     flexDirection: "row",
     alignItems: "center",
@@ -949,26 +945,26 @@ const styles = StyleSheet.create({
   },
   resultsText: {
     fontSize: 12,
-    color: "#5B7064",
+    color: themeColors.muted,
     fontWeight: "600",
     flexShrink: 1,
   },
-  resultsHint: { fontSize: 11, color: "#7D8C84" },
+  resultsHint: { fontSize: 11, color: themeColors.muted },
   gridRow: { gap: 12 },
   exerciseCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 13,
     padding: 16,
-    backgroundColor: colors.paper,
+    backgroundColor: themeColors.paper,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: themeColors.line,
     marginBottom: 10,
     minHeight: 112,
   },
   exerciseCardGrid: { flex: 1, maxWidth: "50%" },
-  exerciseCardPressed: { backgroundColor: "#EBF3ED", borderColor: "#A1C3AF" },
+  exerciseCardPressed: { backgroundColor: themeColors.pale, borderColor: themeColors.line },
   exerciseIcon: {
     width: 56,
     height: 62,
@@ -983,26 +979,26 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     lineHeight: 21,
-    color: colors.ink,
+    color: themeColors.forest,
     letterSpacing: -0.2,
   },
   exerciseMeta: {
     fontSize: 12,
-    color: "#6B7D72",
+    color: themeColors.muted,
     marginTop: 5,
     lineHeight: 17,
   },
-  metaDivider: { color: "#BDC7C0" },
+  metaDivider: { color: themeColors.muted },
   metricRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
     marginTop: 9,
   },
-  metricText: { color: colors.muted, fontSize: 11 },
+  metricText: { color: themeColors.muted, fontSize: 11 },
   customTag: {
     fontSize: 10,
-    color: colors.green,
+    color: themeColors.green,
     marginLeft: 5,
     fontWeight: "600",
   },
@@ -1015,19 +1011,19 @@ const styles = StyleSheet.create({
   emptyIcon: {
     padding: 18,
     borderRadius: 22,
-    backgroundColor: colors.pale,
+    backgroundColor: themeColors.pale,
     marginBottom: 16,
   },
   emptyTitle: {
     fontSize: 19,
     fontWeight: "700",
-    color: colors.ink,
+    color: themeColors.forest,
     textAlign: "center",
   },
   emptyText: {
     fontSize: 14,
     lineHeight: 22,
-    color: colors.muted,
+    color: themeColors.muted,
     textAlign: "center",
     maxWidth: 320,
     marginTop: 9,
@@ -1037,14 +1033,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     padding: 16,
-    backgroundColor: "#FBEEE9",
+    backgroundColor: themeColors.errorFill,
     borderRadius: 12,
     marginBottom: 16,
   },
   errorText: {
     fontSize: 13,
     lineHeight: 20,
-    color: "#914C3A",
+    color: themeColors.error,
     marginBottom: 6,
   },
   loadMore: {
@@ -1055,13 +1051,13 @@ const styles = StyleSheet.create({
     marginTop: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#CBDCD1",
+    borderColor: themeColors.line,
     borderRadius: 12,
   },
-  loadMoreText: { color: colors.green, fontSize: 13, fontWeight: "700" },
+  loadMoreText: { color: themeColors.green, fontSize: 13, fontWeight: "700" },
   endNote: {
     fontSize: 12,
-    color: colors.muted,
+    color: themeColors.muted,
     textAlign: "center",
     paddingVertical: 24,
   },
@@ -1072,7 +1068,7 @@ const styles = StyleSheet.create({
   },
   filterSheet: {
     maxHeight: "88%",
-    backgroundColor: colors.paper,
+    backgroundColor: themeColors.paper,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     width: "100%",
@@ -1083,13 +1079,13 @@ const styles = StyleSheet.create({
   sheetHeader: {
     padding: 24,
     borderBottomWidth: 1,
-    borderColor: colors.line,
+    borderColor: themeColors.line,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   sheetDone: {
-    backgroundColor: colors.green,
+    backgroundColor: themeColors.primary,
     marginHorizontal: 24,
     borderRadius: 12,
     padding: 16,
@@ -1099,4 +1095,4 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   pressed: { opacity: 0.8 },
-});
+}));

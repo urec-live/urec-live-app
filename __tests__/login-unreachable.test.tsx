@@ -40,7 +40,7 @@ const answered = (status: number, data: unknown = {}) =>
     config: { headers: new AxiosHeaders() },
   });
 
-const SHORT = "Can't reach UREC Live right now. Check your Wi-Fi or mobile data, then try again.";
+const SHORT = "Can't reach RackHaven right now. Check your Wi-Fi or mobile data, then try again.";
 
 function fillIn(fields: Record<string, string>) {
   for (const [label, value] of Object.entries(fields)) {
@@ -68,7 +68,7 @@ describe("Login when the server can't be reached", () => {
     expect(screen.getByText("or")).toBeTruthy();
   });
 
-  it("says UREC Live can't be reached instead of blaming the password", async () => {
+  it("says RackHaven can't be reached instead of blaming the password", async () => {
     mockSignIn.mockRejectedValue(networkError());
     render(<LoginScreen />);
     fillIn({ Username: "sam", Password: "secret" });
@@ -99,11 +99,11 @@ describe("Login when the server can't be reached", () => {
     fireEvent.press(screen.getByText("Register"));
 
     await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith("Couldn't register", "UREC Live isn't responding right now. Try again in a minute."),
+      expect(alert).toHaveBeenCalledWith("Couldn't register", "RackHaven isn't responding right now. Try again in a minute."),
     );
   });
 
-  it("says UREC Live can't be reached when Google sign-in gets no answer", async () => {
+  it("says RackHaven can't be reached when Google sign-in gets no answer", async () => {
     Platform.OS = "web";
     mockSignInWithGoogle.mockRejectedValue(networkError());
     render(<LoginScreen />);

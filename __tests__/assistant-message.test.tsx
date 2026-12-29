@@ -11,6 +11,13 @@ it("hides internal evidence footers and their markers while preserving website c
   expect(assistantDisplayText("See the UREC hours [1]." )).toBe("See the UREC hours [1].");
 });
 
+it("hides passage markers and available labels while retaining admin warnings and links", () => {
+  expect(assistantDisplayText("Matrix Chest Press (Available) [2.1]\nCable Station (Temporarily out of order) [2.4]"))
+    .toBe("Matrix Chest Press\nCable Station (Temporarily out of order)");
+  expect(assistantDisplayText("[Bench Press](urecliveapp:///exercise/4) uses 3 sets of 10."))
+    .toBe("[Bench Press](urecliveapp:///exercise/4) uses 3 sets of 10.");
+});
+
 const entities: AssistantEntity[] = [
   { id: 3, kind: "exercise", name: "Dumbbell Bench Press", aliases: ["DB bench press"] },
   { id: 4, kind: "exercise", name: "Bench Press" },

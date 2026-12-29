@@ -1,7 +1,9 @@
+import { useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import React, { useMemo } from "react";
 import { Linking, StyleSheet, Text } from "react-native";
 import Markdown, { type ASTNode, type RenderRules } from "react-native-markdown-display";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { createEntityMatcher, type AssistantEntity } from "@/utils/assistantEntities";
 import { assistantDisplayText } from "@/utils/assistantDisplayText";
 
@@ -15,6 +17,9 @@ export default function AssistantMessage({ content, entities, onExplore }: {
   entities: AssistantEntity[];
   onExplore: (entity: AssistantEntity) => void;
 }) {
+  const s = useThemedStyles(createS);
+  const markdownStyles = useThemedStyles(createMarkdownStyles);
+
   const matchEntities = useMemo(() => createEntityMatcher(entities), [entities]);
   const rules = useMemo<RenderRules>(() => ({
     link: (node, children, _parents, styles) => {
@@ -29,7 +34,7 @@ export default function AssistantMessage({ content, entities, onExplore }: {
     text: (node, _children, parents, styles) => {
       // Preserve code and explicit Markdown links without nested press handlers.
       if (parents.some(parent => ["link", "blocklink", "code_inline", "fence", "code_block"].includes(parent.type))) {
-        return <Text key={node.key} style={styles.text}>{node.content}</Text>;
+        return <Text key={node.key} style={parents.some(parent => ["link", "blocklink"].includes(parent.type)) ? styles.link : styles.text}>{node.content}</Text>;
       }
       const parts: React.ReactNode[] = [];
       let offset = 0;
@@ -47,7 +52,7 @@ export default function AssistantMessage({ content, entities, onExplore }: {
     },
     // Replies are text: never fetch model-supplied remote images.
     image: () => null,
-  }), [matchEntities, onExplore]);
+  }), [matchEntities, onExplore, s.link]);
 
   return <Markdown rules={rules} style={markdownStyles} onLinkPress={url => {
     // Entity navigation is resolved from catalog data, never model-supplied routes.
@@ -56,9 +61,12 @@ export default function AssistantMessage({ content, entities, onExplore }: {
   }}>{assistantDisplayText(content)}</Markdown>;
 }
 
-const s = StyleSheet.create({ link: { color: c.green, textDecorationLine: "underline" } });
-const markdownStyles = StyleSheet.create({
-  body: { color: c.forest, fontSize: 15, lineHeight: 22, flexShrink: 1 },
+const createS = (themeColors: AppColors) => (StyleSheet.create({ link: { color: themeColors.green, textDecorationLine: "underline" } }));
+const createMarkdownStyles = (themeColors: AppColors) => (StyleSheet.create({
+  body: { color: themeColors.forest, fontSize: 15, lineHeight: 22, flexShrink: 1 },
+  text: { color: themeColors.forest },
+  bullet_list_icon: { color: themeColors.forest },
+  ordered_list_icon: { color: themeColors.forest },
   paragraph: { marginTop: 0, marginBottom: 10 },
   strong: { fontWeight: "700" },
   em: { fontStyle: "italic" },
@@ -67,8 +75,8 @@ const markdownStyles = StyleSheet.create({
   heading3: { fontSize: 17, lineHeight: 24, fontWeight: "700", marginBottom: 6 },
   bullet_list: { marginBottom: 8 },
   ordered_list: { marginBottom: 8 },
-  code_inline: { backgroundColor: c.pale, color: c.forest },
-  fence: { backgroundColor: c.pale, color: c.forest },
-  blockquote: { backgroundColor: c.pale, borderColor: c.green },
-  link: { color: c.green, textDecorationLine: "underline" },
-});
+  code_inline: { backgroundColor: themeColors.pale, color: themeColors.forest },
+  fence: { backgroundColor: themeColors.pale, color: themeColors.forest },
+  blockquote: { backgroundColor: themeColors.pale, borderColor: themeColors.green },
+  link: { color: themeColors.green, textDecorationLine: "underline" },
+}));

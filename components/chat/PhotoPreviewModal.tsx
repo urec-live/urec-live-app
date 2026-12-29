@@ -1,3 +1,4 @@
+import { useAppColors } from '@/contexts/DisplayContext';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useEffect, useState } from "react";
@@ -16,6 +17,8 @@ interface PhotoPreviewModalProps {
 
 /** Shows the picked photo before it's sent, with an optional caption. */
 export default function PhotoPreviewModal({ photo, onSend, onClose }: PhotoPreviewModalProps) {
+  const c = useAppColors();
+
   const [caption, setCaption] = useState("");
   // Android doesn't shrink the window for the keyboard (edge-to-edge), so keep the caption above it
   const keyboardHeight = useKeyboardHeight();
@@ -57,12 +60,12 @@ export default function PhotoPreviewModal({ photo, onSend, onClose }: PhotoPrevi
             accessibilityLabel="Caption"
           />
           <Pressable
-            style={styles.send}
+            style={[styles.send, { backgroundColor: c.primary }]}
             onPress={() => onSend(caption.trim())}
             accessibilityRole="button"
             accessibilityLabel="Send photo"
           >
-            <MaterialCommunityIcons name="send" size={20} color="#fff" />
+            <MaterialCommunityIcons name="send" size={20} color={c.onPrimary} />
           </Pressable>
         </View>
       </View>

@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
@@ -13,6 +15,9 @@ import { useWorkout, SetDetail } from "../contexts/WorkoutContext";
 import WeeklyWorkoutGoal from "./WeeklyWorkoutGoal";
 
 export default function DailyWorkoutSummary() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const { todayWorkouts } = useWorkout();
   const [modalVisible, setModalVisible] = useState(false);
 
@@ -42,12 +47,12 @@ export default function DailyWorkoutSummary() {
         onPress={() => setModalVisible(true)}
         activeOpacity={0.8}
       >
-        <MaterialCommunityIcons name="trophy" size={18} color="#00ff88" />
+        <MaterialCommunityIcons name="trophy" size={18} color={themeColors.green} />
         <Text style={styles.text}>
           {exerciseCount} exercise{exerciseCount !== 1 ? "s" : ""} • {muscleGroupCount}{" "}
           muscle group{muscleGroupCount !== 1 ? "s" : ""}
         </Text>
-        <MaterialCommunityIcons name="chevron-down" size={18} color="#00ff88" />
+        <MaterialCommunityIcons name="chevron-down" size={18} color={themeColors.green} />
       </TouchableOpacity>
 
       <Modal
@@ -60,11 +65,11 @@ export default function DailyWorkoutSummary() {
           <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
               <View style={styles.modalTitleRow}>
-                <MaterialCommunityIcons name="trophy" size={24} color="#00ff88" />
+                <MaterialCommunityIcons name="trophy" size={24} color={themeColors.green} />
                 <Text style={styles.modalTitle}>Today&apos;s Workouts</Text>
               </View>
               <Pressable onPress={() => setModalVisible(false)}>
-                <MaterialCommunityIcons name="close" size={24} color="#00ff88" />
+                <MaterialCommunityIcons name="close" size={24} color={themeColors.green} />
               </Pressable>
             </View>
 
@@ -92,7 +97,7 @@ export default function DailyWorkoutSummary() {
                     <MaterialCommunityIcons
                       name="dumbbell"
                       size={20}
-                      color="#00ff88"
+                      color={themeColors.green}
                     />
                     <Text style={styles.exerciseName}>{workout.exerciseName}</Text>
                   </View>
@@ -101,7 +106,7 @@ export default function DailyWorkoutSummary() {
                       <MaterialCommunityIcons
                         name="weight-lifter"
                         size={16}
-                        color="#ccc"
+                        color={themeColors.muted}
                       />
                       <Text style={styles.detailText}>{workout.machineCode}</Text>
                     </View>
@@ -109,12 +114,12 @@ export default function DailyWorkoutSummary() {
                       <MaterialCommunityIcons
                         name="arm-flex"
                         size={16}
-                        color="#ccc"
+                        color={themeColors.muted}
                       />
                       <Text style={styles.detailText}>{workout.muscleGroup}</Text>
                     </View>
                     <View style={styles.detailRow}>
-                      <MaterialCommunityIcons name="timer" size={16} color="#00ff88" />
+                      <MaterialCommunityIcons name="timer" size={16} color={themeColors.green} />
                       <Text style={styles.durationText}>
                         {formatDuration(workout.startTime, workout.endTime)}
                       </Text>
@@ -159,22 +164,22 @@ export default function DailyWorkoutSummary() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: {
-    backgroundColor: "rgba(0, 156, 103, 0.95)",
+    backgroundColor: themeColors.pale,
     borderRadius: 15,
     padding: 10,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     borderWidth: 2,
-    borderColor: "#00ff88",
+    borderColor: themeColors.line,
     margin: 10,
   },
   text: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#00ff88",
+    color: themeColors.green,
     flex: 1,
   },
   modalOverlay: {
@@ -184,12 +189,12 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   modalContainer: {
-    backgroundColor: "#001a14",
+    backgroundColor: themeColors.hero,
     borderRadius: 20,
     padding: 20,
     maxHeight: "80%",
     borderWidth: 2,
-    borderColor: "#00ff88",
+    borderColor: themeColors.green,
     elevation: 5,
   },
   modalHeader: {
@@ -199,7 +204,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     paddingBottom: 15,
     borderBottomWidth: 1,
-    borderBottomColor: "#333",
+    borderBottomColor: themeColors.forest,
   },
   modalTitleRow: {
     flexDirection: "row",
@@ -209,17 +214,17 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 22,
     fontWeight: "900",
-    color: "#00ff88",
+    color: themeColors.green,
   },
   modalSummary: {
     flexDirection: "row",
     justifyContent: "space-around",
     padding: 15,
-    backgroundColor: "#005035",
+    backgroundColor: themeColors.hero,
     borderRadius: 15,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: "#00ff88",
+    borderColor: themeColors.line,
   },
   summaryItem: {
     alignItems: "center",
@@ -228,31 +233,31 @@ const styles = StyleSheet.create({
   summaryValue: {
     fontSize: 28,
     fontWeight: "900",
-    color: "#00ff88",
+    color: themeColors.green,
     marginBottom: 5,
   },
   summaryLabel: {
     fontSize: 12,
-    color: "#ccc",
+    color: themeColors.muted,
     textAlign: "center",
   },
   divider: {
     width: 1,
-    backgroundColor: "#333",
+    backgroundColor: themeColors.hero,
     marginHorizontal: 15,
   },
   workoutList: {
     maxHeight: 300,
   },
   workoutCard: {
-    backgroundColor: "#003324",
+    backgroundColor: themeColors.hero,
     borderRadius: 12,
     padding: 15,
     marginBottom: 12,
     borderLeftWidth: 4,
-    borderLeftColor: "#00ff88",
+    borderLeftColor: themeColors.primary,
     borderWidth: 1,
-    borderColor: "#00ff88",
+    borderColor: themeColors.line,
   },
   workoutHeader: {
     flexDirection: "row",
@@ -263,7 +268,7 @@ const styles = StyleSheet.create({
   exerciseName: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#00ff88",
+    color: themeColors.green,
   },
   workoutDetails: {
     gap: 8,
@@ -275,11 +280,11 @@ const styles = StyleSheet.create({
   },
   detailText: {
     fontSize: 14,
-    color: "#ccc",
+    color: themeColors.muted,
   },
   durationText: {
     fontSize: 14,
-    color: "#00ff88",
+    color: themeColors.green,
     fontWeight: "600",
   },
   setTable: {
@@ -287,11 +292,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#004d38",
+    borderColor: themeColors.hero,
   },
   setTableHeader: {
     flexDirection: "row",
-    backgroundColor: "#004d38",
+    backgroundColor: themeColors.hero,
     paddingVertical: 5,
     paddingHorizontal: 8,
   },
@@ -300,26 +305,26 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 8,
     borderTopWidth: 1,
-    borderTopColor: "#004d38",
+    borderTopColor: themeColors.hero,
   },
   setCell: {
     fontSize: 13,
   },
   setCellLabel: {
     width: 36,
-    color: "#888",
+    color: themeColors.muted,
     fontWeight: "600",
   },
   setCellValue: {
     flex: 1,
-    color: "#00ff88",
+    color: themeColors.green,
     fontWeight: "600",
     textAlign: "center",
   },
   closeButton: {
-    backgroundColor: "#009c67",
+    backgroundColor: themeColors.primary,
     borderWidth: 2,
-    borderColor: "#00ff88",
+    borderColor: themeColors.green,
     borderRadius: 12,
     padding: 15,
     alignItems: "center",
@@ -328,6 +333,6 @@ const styles = StyleSheet.create({
   closeButtonText: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#00ff88",
+    color: themeColors.green,
   },
-});
+}));
