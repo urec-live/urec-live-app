@@ -6,6 +6,8 @@ export function assistantDisplayText(content: string): string {
     return "";
   });
   return withoutFooters
+    .replace(/[ \t]*\[(\d+)(?:\.\d+)+\](?!\()/g, "")
     .replace(/[ \t]*\[(\d+)\]/g, (citation, id: string) => internalIds.has(id) ? "" : citation)
+    .replace(/[ \t]*\(available\)/gi, "")
     .trim();
 }
