@@ -94,6 +94,9 @@ export function createDisplayColors(seed: string, dark: boolean, palette?: { sec
     outline: dark ? '#9BA694' : '#798479',
     lime: primary, primary, onPrimary, seed,
     secondarySeed,
+    // Shared empty/activity ramp keeps calendar cells and weekly bars consistent.
+    activityEmpty: mixColor(dark ? '#414B3D' : '#D7DED4', dark ? '#B6C0B2' : '#4D564E', 0.35),
+    activityRamp: [mixColor(paper, green, 0.44), mixColor(paper, green, 0.74), green] as const,
     // Secondary highlights are used by the large, bold Profile streak numbers (3:1 contrast).
     amber: secondarySeed ? readable(secondarySeed, [canvas, paper, pale], dark, 3) : dark ? '#F8CB81' : readable('#FFD889', [canvas, paper, pale], false, 3),
     success: dark ? '#9CE8B5' : '#145A3B',

@@ -5,7 +5,6 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -149,20 +148,14 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.screen}>
-      <Image
-        accessible={false}
-        source={require("@/assets/images/auth-background.jpg")}
-        resizeMode="stretch"
-        style={styles.background}
-      />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.keyboardArea}
       >
         <ScrollView
           contentContainerStyle={[styles.scrollContent, {
-            paddingTop: Math.max(insets.top, 24),
-            paddingBottom: Math.max(insets.bottom, 24) + (isRegistering ? 0 : 48),
+            paddingTop: insets.top + 24,
+            paddingBottom: 24,
           }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -311,7 +304,6 @@ export default function LoginScreen() {
 
 const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: themeColors.canvas },
-  background: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   keyboardArea: { flex: 1 },
   closeButton: {
     position: "absolute",
@@ -331,7 +323,7 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     paddingHorizontal: 18,
   },
   content: { width: "100%", maxWidth: 440 },
-  header: { marginHorizontal: 19, marginBottom: 29 },
+  header: { marginHorizontal: 8, paddingRight: 48, marginBottom: 28 },
   title: { color: themeColors.forest, fontSize: 42, fontWeight: "900", letterSpacing: -0.9, marginBottom: 8 },
   subtitle: { color: themeColors.muted, fontSize: 15, lineHeight: 21, maxWidth: 280 },
   form: {
@@ -368,8 +360,8 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   dimmed: { opacity: 0.6 },
   linkTarget: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8, paddingVertical: 8 },
   toggleTarget: { marginVertical: 7 },
-  toggleText: { color: themeColors.green, fontSize: 15, textAlign: "center" },
-  toggleAction: { fontWeight: "800" },
+  toggleText: { color: themeColors.forest, fontSize: 15, textAlign: "center" },
+  toggleAction: { color: themeColors.green, fontWeight: "800" },
   footer: {
     flexDirection: "row",
     flexWrap: "wrap",
