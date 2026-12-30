@@ -69,7 +69,7 @@ export default function MapModal({ visible, onClose, floors, allMachines, target
       </View>
       {isOutOfOrder(status) && <Text style={styles.status}>This equipment is out of order.</Text>}
 
-      {!!orderedFloors.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.floorPicker}
+      {!!orderedFloors.length && <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} style={styles.floorPicker}
         contentContainerStyle={styles.floorTabs}>
         <View accessibilityRole="tablist" style={styles.floorTabList}>
           {orderedFloors.map(floor => {

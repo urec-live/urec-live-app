@@ -71,7 +71,7 @@ export default function PlanExercisePicker({ existingIds, dayName, addLabel = "A
         </View>
         {catalog.loading ? <ActivityIndicator color={themeColors.green} style={{ margin: 24 }} /> : null}
         {!!catalog.error && <View style={s.message}><Text>Couldn’t refresh exercises. Check your connection and try again.</Text><Pressable onPress={() => void catalog.refresh()}><Text style={s.link}>Retry</Text></Pressable></View>}
-        <FlatList style={s.results} contentContainerStyle={s.resultContent} data={results} keyExtractor={e => String(e.id)} keyboardShouldPersistTaps="handled"
+        <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={s.results} contentContainerStyle={s.resultContent} data={results} keyExtractor={e => String(e.id)} keyboardShouldPersistTaps="handled"
           ListEmptyComponent={!catalog.loading && !catalog.error ? <Text style={s.message}>No exercises match. Try another search or clear the filters.</Text> : null}
           renderItem={({ item }) => {
             const added = existingIds.includes(item.id);
@@ -87,7 +87,7 @@ export default function PlanExercisePicker({ existingIds, dayName, addLabel = "A
           }} />
         {detail && <View style={s.message}><View style={s.summary}><Text style={s.name}>{detail.name}</Text><Pressable accessibilityLabel="Close exercise details" onPress={() => setDetail(null)}><MaterialCommunityIcons name="close" size={24} /></Pressable></View><Text style={s.caption}>{detail.instructions || "No instructions available for this exercise."}</Text></View>}
         <View style={s.footer}>
-          {selected.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 56, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>{selected.map(item => <Pressable key={item.id} accessibilityLabel={`Deselect ${item.name}`} onPress={() => setSelected(prev => prev.filter(e => e.id !== item.id))} style={s.selection}><Text style={s.selectionText}>{item.name}</Text><MaterialCommunityIcons name="close" size={15} color={themeColors.forest} /></Pressable>)}</ScrollView>}
+          {selected.length > 0 && <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 56, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>{selected.map(item => <Pressable key={item.id} accessibilityLabel={`Deselect ${item.name}`} onPress={() => setSelected(prev => prev.filter(e => e.id !== item.id))} style={s.selection}><Text style={s.selectionText}>{item.name}</Text><MaterialCommunityIcons name="close" size={15} color={themeColors.forest} /></Pressable>)}</ScrollView>}
           <View style={s.footerRow}><View style={{ flex: 1 }}><Text style={s.selectionCount}>{selected.length} selected</Text><Text style={s.caption}>For {dayName}</Text></View><Pressable accessibilityRole="button" disabled={!selected.length} style={[s.add, !selected.length && s.addDisabled]} onPress={() => onAdd(selected)}><Text style={s.addText}>{addLabel}</Text><MaterialCommunityIcons name="arrow-right" size={20} color={themeColors.forest} /></Pressable></View>
         </View>
         </View>
@@ -98,7 +98,7 @@ export default function PlanExercisePicker({ existingIds, dayName, addLabel = "A
               <Text accessibilityRole="header" style={s.panelTitle}>{filter === "muscleGroup" ? "Choose muscle focus" : "Choose equipment"}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close filter options" onPress={() => setFilter(null)} style={s.close}><MaterialCommunityIcons name="close" size={23} color={themeColors.forest} /></Pressable>
             </View>
-            <ScrollView key={filter} style={s.options} keyboardShouldPersistTaps="handled" contentContainerStyle={s.optionsContent}>
+            <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} key={filter} style={s.options} keyboardShouldPersistTaps="handled" contentContainerStyle={s.optionsContent}>
               {["", ...options].map(value => {
                 const active = value === (filter === "muscleGroup" ? muscle : equipment);
                 return <Pressable key={value} style={[s.option, active && s.activeOption]} accessibilityRole="radio" accessibilityState={{ selected: active }} onPress={() => { if (filter === "muscleGroup") setMuscle(value); else setEquipment(value); setFilter(null); }}>

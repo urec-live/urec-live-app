@@ -29,7 +29,7 @@ export function ProfilePage({ title, subtitle, back, onBack, action, children, b
   const focused = useIsFocused();
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={styles.page} contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       {focused && <StatusBar style={dark ? "light" : "dark"} />}
       <View style={styles.heading}>

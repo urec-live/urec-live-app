@@ -48,7 +48,7 @@ function PreviewMachineDetails({ id }: { id: string }) {
   const exercisePathname = useMachineExercisePathname();
   const machine = getPreviewEquipment(id);
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.scrollContent}>
       <View style={styles.header}>
         <TouchableOpacity
           accessibilityRole="button"
@@ -175,7 +175,7 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
   const statusLower = status.toLowerCase();
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.scrollContent}>
       <View style={styles.header}>
         <TouchableOpacity
           accessibilityRole="button"
@@ -332,7 +332,7 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
 
   return (
     <View style={styles.demoCarousel}>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}
         horizontal
         pagingEnabled

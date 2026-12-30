@@ -300,7 +300,7 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
               <Text style={[styles.emptyText, community && styles.communityMuted]}>{isBlocked ? "This member is blocked. You can unblock them in Settings." : emptyText}</Text>
             </View>
           ) : (
-            <FlatList
+            <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
               inverted
               data={visibleRows}
               keyExtractor={(row) => row.key}

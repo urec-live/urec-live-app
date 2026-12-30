@@ -183,7 +183,7 @@ export default function GifStickerPicker({ visible, onClose, onSelect }: GifStic
               <Text style={styles.message}>{debouncedQuery ? `Nothing found for "${debouncedQuery}"` : "Nothing to show yet"}</Text>
             </View>
           ) : (
-            <FlatList
+            <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
               data={items}
               key={category}
               numColumns={COLUMNS}

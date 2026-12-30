@@ -64,7 +64,7 @@ export default function CustomExercise() {
     }
   };
   return (
-    <ScrollView style={s.page} contentContainerStyle={{ paddingBottom: 60 }}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={s.page} contentContainerStyle={{ paddingBottom: 60 }}>
       <Link href="/workout/library" style={s.link}>
         Back to exercises
       </Link>

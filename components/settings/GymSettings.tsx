@@ -91,7 +91,7 @@ export default function GymSettings() {
     </View>
   );
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={s.page} contentContainerStyle={s.content}>
       <StatusBar style={dark ? "light" : "dark"} />
       <View style={s.header}>
         <Pressable

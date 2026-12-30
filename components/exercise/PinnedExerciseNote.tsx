@@ -38,7 +38,7 @@ export default function PinnedExerciseNote({ exerciseId, compact = false, embedd
   };
   if (compact) {
     if (!note.data?.note) return null;
-    return <View style={s.compact}><Text style={s.label}>Pinned note</Text><ScrollView nestedScrollEnabled style={{ maxHeight: 70 }}><Text style={s.body}>{note.data.note}</Text></ScrollView></View>;
+    return <View style={s.compact}><Text style={s.label}>Pinned note</Text><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} nestedScrollEnabled style={{ maxHeight: 70 }}><Text style={s.body}>{note.data.note}</Text></ScrollView></View>;
   }
   return <View style={embedded ? s.embedded : s.card}>
     <View style={s.heading}>

@@ -94,7 +94,7 @@ const Wheel = memo(function Wheel({ part, count, selected, label, unit, onPick }
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
       onAccessibilityAction={(event) => moveTo(shownRef.current + (event.nativeEvent.actionName === "increment" ? 1 : -1))}
       style={s.wheel}>
-      <ScrollView ref={scroll} testID={`${part}-wheel`} style={webSnap} nestedScrollEnabled
+      <ScrollView showsHorizontalScrollIndicator={false} ref={scroll} testID={`${part}-wheel`} style={webSnap} nestedScrollEnabled
         showsVerticalScrollIndicator={false} snapToInterval={ROW} decelerationRate="fast"
         contentOffset={start} contentContainerStyle={s.content}
         scrollEventThrottle={16} onScroll={onScroll}

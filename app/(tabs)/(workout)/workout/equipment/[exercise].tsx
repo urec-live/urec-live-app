@@ -209,7 +209,7 @@ export default function EquipmentAvailability() {
             <Text style={styles.loadingText}>Loading machines...</Text>
           </View>
         ) : (
-          <FlatList
+          <FlatList showsHorizontalScrollIndicator={false}
             data={machines}
             keyExtractor={(item) => item.code}
             style={{ flex: 1 }}
@@ -402,7 +402,7 @@ export default function EquipmentAvailability() {
                 <Text style={styles.modalTitle}>Log Workout</Text>
                 <Text style={styles.modalSubtitle}>Optional — fill in what you did</Text>
 
-                <ScrollView style={{ width: "100%" }} showsVerticalScrollIndicator={false}>
+                <ScrollView showsHorizontalScrollIndicator={false} style={{ width: "100%" }} showsVerticalScrollIndicator={false}>
                   <View style={styles.inputGroup}>
                     <Text style={styles.inputLabel}>Sets</Text>
                     <TextInput

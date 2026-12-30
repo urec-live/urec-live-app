@@ -213,7 +213,7 @@ export default function FloorMap(p: FloorMapProps) {
   return (
     <GestureHandlerRootView style={styles.wrapper}>
       {!p.hideFloorPicker && (
-        <ScrollView
+        <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
           horizontal
           style={{ maxHeight: 48 }}
           contentContainerStyle={{ gap: 8 }}

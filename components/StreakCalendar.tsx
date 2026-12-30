@@ -76,7 +76,7 @@ export default function StreakCalendar({ workoutDates }: Props) {
         <View style={styles.dayLabels}>
           {DAYS.map((label, i) => <Text key={i} style={styles.dayLabel}>{label}</Text>)}
         </View>
-        <ScrollView ref={calendarScroll} horizontal showsHorizontalScrollIndicator={false}
+        <ScrollView showsVerticalScrollIndicator={false} ref={calendarScroll} horizontal showsHorizontalScrollIndicator={false}
           onContentSizeChange={() => calendarScroll.current?.scrollToEnd({ animated: false })}>
           {/* Week columns */}
           <View style={styles.weeksRow}>

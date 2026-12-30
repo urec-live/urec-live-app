@@ -88,7 +88,7 @@ function LeagueContent() {
           <ActivityIndicator size="large" color={themeColors.green} />
         </View>
       ) : (
-        <FlatList
+        <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.content}
           ListHeaderComponent={
             <>

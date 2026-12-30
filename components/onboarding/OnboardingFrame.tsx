@@ -52,7 +52,7 @@ export default function OnboardingFrame({ step, title, hint, children, nextLabel
         </Pressable>
         <Text accessibilityRole="header" style={styles.headerTitle}>{title}</Text>
       </View>}
-      <ScrollView contentContainerStyle={[styles.content, headerBack && styles.memberContent]} keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.content, headerBack && styles.memberContent]} keyboardShouldPersistTaps="handled">
         {onSkip ? (
           <Pressable accessibilityRole="button" style={styles.skip} onPress={onSkip}>
             <Text style={styles.backText}>Skip</Text>

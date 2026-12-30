@@ -145,7 +145,7 @@ function HelpRequestContent() {
   const display = HELP_STATUS_DISPLAY[request.status];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={styles.screen} contentContainerStyle={styles.container}>
 
 
       <Text accessibilityRole="header" style={styles.title}>{open ? "Help is on its way" : "Help request"}</Text>

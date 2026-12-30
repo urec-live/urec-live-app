@@ -85,13 +85,13 @@ export default function WorkoutScreen() {
   );
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={[s.content, currentSession && s.withTracker]}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={s.page} contentContainerStyle={[s.content, currentSession && s.withTracker]}>
       {focused && <StatusBar style={dark ? "light" : "dark"} />}
       <View style={s.intro}>
         <View style={s.row}>
           <MainScreenTitle>Workout</MainScreenTitle>
           {user && <Pressable accessibilityRole="button" accessibilityLabel={gym ? `Manage gym: ${gym.name}` : "Manage optional gym connection"}
-            onPress={() => router.push("/(tabs)/(workout)/settings/gym")} style={s.badge}>
+            onPress={() => router.push("/(tabs)/(workout)/settings/gym")} style={[s.badge, { boxShadow: dark ? "0px 0px 12px rgba(255, 255, 255, 0.16)" : "0px 2px 12px rgba(0, 0, 0, 0.12)" }]}>
             <Text style={[s.badgeText, s.gymBadgeText]}>{gym?.name ?? "Independent training"}</Text>
           </Pressable>}
         </View>

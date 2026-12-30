@@ -27,7 +27,7 @@ export default function ExerciseProgressChart({ points, unit }: { points: { date
   const dateLabel = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   return <View onLayout={event => setContainerWidth(event.nativeEvent.layout.width)}>
     <View style={s.readout}><Text style={s.value}>{formatValue(current.value)} <Text style={s.caption}>{unit}</Text></Text><Text style={s.caption}>{new Date(current.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</Text></View>
-    <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
       <View>
         <Svg width={width} height={205} accessibilityLabel="Exercise progress chart">
           {[0, 1, 2, 3].map(i => {
@@ -44,7 +44,7 @@ export default function ExerciseProgressChart({ points, unit }: { points: { date
         </Svg>
       </View>
     </ScrollView>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false}>
       {points.map((point, i) => <Pressable key={point.date} accessibilityRole="button" accessibilityLabel={`View ${dateLabel(point.date)}: ${formatValue(point.value)} ${unit}`} accessibilityState={{ selected: index === i }} onPress={() => setSelected(i)} style={[s.point, index === i && s.selected]}><Text style={s.caption}>{dateLabel(point.date)}</Text></Pressable>)}
     </ScrollView>
   </View>;

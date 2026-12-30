@@ -159,7 +159,7 @@ export default function StandaloneExerciseTracker() {
         />
       )}
       {currentSession.exerciseId && <PinnedExerciseNote key={currentSession.exerciseId} exerciseId={currentSession.exerciseId} compact />}
-      <ScrollView style={{ maxHeight: 200 }}>
+      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{ maxHeight: 200 }}>
         {rows.map((row, i) => (
           <View key={i} style={s.row}>
             <Text>Set {i + 1}</Text>
