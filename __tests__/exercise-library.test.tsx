@@ -70,13 +70,18 @@ it("puts a Stretching category next to Mobility and loads stretches from the cat
 
   expect(screen.getAllByText(/^(All|Strength|Cardio|Mobility|Stretching)$/).map(label => label.props.children))
     .toEqual(["All", "Strength", "Cardio", "Mobility", "Stretching"]);
+  expect(await screen.findByText("Explore the library (0)")).toBeTruthy();
+  expect(screen.getByText("Find a movement that works for you")).toBeTruthy();
   mockList.mockResolvedValue({
     totalPages: 1,
+    totalElements: 1,
     content: [{ id: 9, name: "Butterfly Stretch", muscleGroup: "Glutes", equipmentType: "BODYWEIGHT", trainingType: "STRETCHING", loggingMode: "DURATION" }],
   });
   fireEvent.press(screen.getByText("Stretching"));
 
   expect(await screen.findByText("Butterfly Stretch")).toBeTruthy();
+  expect(screen.getByText("Explore the library (1)")).toBeTruthy();
+  expect(screen.getByText("Find a movement that works for you")).toBeTruthy();
   await waitFor(() => expect(mockList).toHaveBeenLastCalledWith(expect.objectContaining({ trainingType: "STRETCHING" })));
 });
 
@@ -88,4 +93,33 @@ it("shows canonical API catalog names and searches aliases while signed out", ()
   fireEvent.changeText(screen.getByLabelText("Search exercises"), "lat pull down");
   expect(screen.getByText("Lat Pulldown")).toBeTruthy();
   expect(screen.queryByText("Original pulldown")).toBeNull();
+});
+
+it("switches categories immediately without stale cards or a loading spinner", async () => {
+  mockUseAuth.mockReturnValue({ user: { username: "sam" } });
+  mockList.mockReset();
+  mockList.mockResolvedValueOnce({ totalPages: 1, content: [
+    { id: 9, name: "Dumbbell Press", muscleGroup: "Chest", equipmentType: "DUMBBELL", trainingType: "STRENGTH", loggingMode: "WEIGHT_REPS" },
+  ] });
+  render(<WorkoutLibrary />);
+  expect(await screen.findByText("Dumbbell Press")).toBeTruthy();
+
+  mockList.mockImplementation(() => new Promise(() => {}));
+  fireEvent.press(screen.getByText("Cardio"));
+  expect(screen.queryByText("Dumbbell Press")).toBeNull();
+  expect(screen.getByText("Explore the library (1)")).toBeTruthy();
+  expect(screen.getByText("Select an exercise to start")).toBeTruthy();
+  expect(screen.queryByText("Finding your exercises…")).toBeNull();
+});
+
+it("uses the latest category when switching quickly", async () => {
+  mockUseAuth.mockReturnValue({ user: { username: "sam" } });
+  mockList.mockReset();
+  mockList.mockResolvedValue({ totalPages: 1, totalElements: 0, content: [] });
+  render(<WorkoutLibrary />);
+  expect(await screen.findByText("Explore the library (0)")).toBeTruthy();
+  fireEvent.press(screen.getByText("Strength"));
+  fireEvent.press(screen.getByText("Cardio"));
+  await waitFor(() => expect(mockList).toHaveBeenLastCalledWith(expect.objectContaining({ trainingType: "CARDIO" })));
+  expect(mockList.mock.calls.some(([params]) => params.trainingType === "STRENGTH")).toBe(false);
 });

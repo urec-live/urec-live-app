@@ -20,7 +20,7 @@ Exercise and machine details are shared between Workout and Equipment. Machine l
 
 `ExerciseNavigationContext` keeps variation links in the current exercise stack. Other shared destinations (Matt, reports) also use qualified paths where the caller needs a particular tab. Ordinary unique destinations can keep their public URLs.
 
-Each stack declares its landing screen with `unstable_settings.initialRouteName` for direct links and back navigation. Tabs preserve their own stack when switching destinations. Profile retains the existing behavior of returning to Profile home when its tab is pressed. Workout and Profile tab presses reuse an existing home route when it is already selected inside the target tab; do not inject a fresh nested state on an ordinary tab switch, because that pushes a duplicate home screen and plays a slide during the fade. Authentication guards remain next to the protected stack screens. Gym prerequisites render inside the affected tab through `GymRouteGate`, rather than replacing the root navigator.
+Each stack declares its landing screen with `unstable_settings.initialRouteName` for direct links and back navigation. Switching bottom tabs restores the destination tab's last-open screen, including Workout's exercise library and Profile settings. Tapping the already-selected tab again returns to that tab's landing screen; tapping it at home does nothing. Workout and Profile reset both of their nested stacks only on reselection. Do not reset stacks on blur or inject fresh nested state on an ordinary tab switch. Authentication guards remain next to the protected stack screens. Gym prerequisites render inside the affected tab through `GymRouteGate`, rather than replacing the root navigator.
 
 ## Transitions
 
@@ -52,4 +52,4 @@ On iOS/Android:
 3. Open Report a problem. Confirm its content height, 65% maximum and scrolling. Switch tabs and return, then close it without submitting.
 4. Open an existing help request (or `/help-request` for its empty state), then close it. Do not create a staff request solely to validate navigation.
 5. Swipe the carousels in both screens; their number badges should move with the pages while the outer card stays fixed.
-6. Open Profile settings, switch away and tap Profile; Profile home should open. Check guest sign-in and confirm main tabs remain accessible.
+6. Open Profile settings, switch away and tap Profile; settings should remain open. Tap Profile again; Profile home should open. Repeat with Workout → Exercise library → Explore → Workout: the library should return, then a second Workout tap should open Workout home. Check guest sign-in and confirm main tabs remain accessible.

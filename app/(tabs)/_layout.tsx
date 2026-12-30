@@ -123,17 +123,15 @@ export default function TabLayout() {
         name="(workout)"
         listeners={({ navigation }) => ({
           tabPress: (event) => {
-            event.preventDefault();
-            if (isTabHome(navigation.getState(), "(workout)", "workout")) return;
-            // Return home through both Workout stacks, including library/equipment pages.
             const state = navigation.getState();
-            const atHome = tabHasHome(state, "(workout)", "workout");
-            const navigate = () => navigation.dispatch({
-              ...CommonActions.navigate("(workout)", atHome ? undefined : { state: { routes: [{ name: "workout", state: { routes: [{ name: "index" }] } }] } }),
+            if (state.routes[state.index]?.name !== "(workout)") return;
+            event.preventDefault();
+            if (isTabHome(state, "(workout)", "workout")) return;
+            // Only reselecting Workout returns home through both nested stacks.
+            resetWithFade(() => navigation.dispatch({
+              ...CommonActions.navigate("(workout)", { state: { routes: [{ name: "workout", state: { routes: [{ name: "index" }] } }] } }),
               target: state.key,
-            });
-            if (atHome) navigate();
-            else resetWithFade(navigate);
+            }));
           },
         })}
         options={{
@@ -203,22 +201,18 @@ export default function TabLayout() {
         name="(profile)"
         listeners={({ navigation }) => ({
           tabPress: (event) => {
-            event.preventDefault();
-            if (isTabHome(navigation.getState(), "(profile)", "profile")) return;
-            // Select Profile and reset its nested stack in the same action.
             const state = navigation.getState();
-            const atHome = tabHasHome(state, "(profile)", "profile");
-            const navigate = () => navigation.dispatch({
-              ...CommonActions.navigate("(profile)", atHome ? undefined : { state: { routes: [{ name: "profile", state: { routes: [{ name: "index" }] } }] } }),
+            if (state.routes[state.index]?.name !== "(profile)") return;
+            event.preventDefault();
+            if (isTabHome(state, "(profile)", "profile")) return;
+            resetWithFade(() => navigation.dispatch({
+              ...CommonActions.navigate("(profile)", { state: { routes: [{ name: "profile", state: { routes: [{ name: "index" }] } }] } }),
               target: state.key,
-            });
-            if (atHome) navigate();
-            else resetWithFade(navigate);
+            }));
           },
         })}
         options={() => ({
           title: "Profile",
-          popToTopOnBlur: true,
           tabBarIcon: ({ color, size, focused }) => (
             <View style={iconBackground(focused)}>
             <MaterialCommunityIcons

@@ -1,7 +1,7 @@
 import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
 import type { AppColors } from '@/constants/displayTheme';
 import { useGuestCatalog } from "@/services/guestWorkouts";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -23,6 +23,20 @@ import { isSelectableExercise } from "@/utils/exerciseCatalog";
 import { exerciseCatalogPreviewEnabled, filterPreviewExercises, previewCatalog } from "@/utils/exerciseCatalogPreview";
 import { useGym } from "@/contexts/GymContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
+import Animated, { cancelAnimation, Easing, FadeIn, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+
+const categoryFade = FadeIn.duration(220).reduceMotion(ReduceMotion.System);
+const ListRevealContext = createContext<SharedValue<number> | null>(null);
+
+function LibraryCell({ style, index = 0, ...props }: React.ComponentProps<typeof View> & { index?: number }) {
+  const reveal = useContext(ListRevealContext);
+  const fadeStyle = useAnimatedStyle(() => {
+    // Stagger the first screenful; offscreen rows never accumulate a long delay.
+    const delay = Math.min(index, 5) * 28;
+    return { opacity: Math.min(1, Math.max(0, ((reveal?.value ?? 1) * 280 - delay) / 140)) };
+  });
+  return <Animated.View {...props} style={[style, fadeStyle]} />;
+}
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -157,11 +171,16 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
   const [memberItems, setItems] = useState<Exercise[]>([]);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(0);
+  const [memberTotal, setMemberTotal] = useState<number | null>(null);
   const [memberLoading, setLoading] = useState(true);
   const [memberError, setError] = useState("");
+  const queryKey = JSON.stringify([search, muscleGroup, equipmentType, trainingType, atMyGym, gym?.id]);
+  const [memberQueryKey, setMemberQueryKey] = useState<string | null>(null);
+  const previousSearch = useRef(search);
+  const queryPending = memberQueryKey !== queryKey;
   const generation = useRef(0);
   const previewItems = useMemo(() => filterPreviewExercises(search, muscleGroup, equipmentType, trainingType), [search, muscleGroup, equipmentType, trainingType]);
-  const items = preview ? previewItems : signedIn ? memberItems : (guestCatalog.data ?? []).filter(exercise =>
+  const items = preview ? previewItems : signedIn ? (queryPending ? [] : memberItems) : (guestCatalog.data ?? []).filter(exercise =>
     isSelectableExercise(exercise) &&
     matchesLibrarySearch(exercise, search) &&
     (!muscleGroup || exercise.muscleGroup.toLowerCase() === muscleGroup.toLowerCase() ||
@@ -169,9 +188,30 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
       (muscleGroup === "Quads" && exercise.muscleGroup === "Legs")) &&
     (!equipmentType || exercise.equipmentType === equipmentType) &&
     (!trainingType || exercise.trainingType === trainingType));
-  const loading = !preview && (signedIn ? memberLoading : guestCatalog.loading);
-  const error = preview ? "" : signedIn ? memberError : guestCatalog.error && !guestCatalog.data
+  const loading = !preview && (signedIn ? memberLoading || queryPending : guestCatalog.loading);
+  const error = preview ? "" : signedIn ? (queryPending ? "" : memberError) : guestCatalog.error && !guestCatalog.data
     ? "Connect to download the exercise library for offline use." : "";
+  const listReveal = useSharedValue(1);
+  const revealedQuery = useRef<string | null>(null);
+  const [categoryTransition, setCategoryTransition] = useState<"idle" | "waiting">("idle");
+  const selectCategory = (value: string) => {
+    if (value === trainingType) return;
+    cancelAnimation(listReveal);
+    listReveal.value = 0;
+    setTraining(value);
+    setCategoryTransition("waiting");
+  };
+  useLayoutEffect(() => {
+    if (loading) return;
+    if (categoryTransition !== "waiting" && revealedQuery.current === queryKey) return;
+    revealedQuery.current = queryKey;
+    listReveal.value = 0;
+    listReveal.value = withTiming(1, { duration: 280, easing: Easing.linear, reduceMotion: ReduceMotion.System });
+    if (categoryTransition === "waiting") setCategoryTransition("idle");
+  }, [categoryTransition, loading, queryKey, listReveal]);
+  useEffect(() => () => {
+    cancelAnimation(listReveal);
+  }, [listReveal]);
   const filterCount =
     Number(!!muscleGroup) + Number(!!equipmentType) + Number(!!gym && atMyGym);
   const load = useCallback(
@@ -200,27 +240,35 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
         setItems((old) => (next ? [...old, ...visible] : visible));
         setPage(loadedPage);
         setPages(data.totalPages);
+        setMemberTotal(data.totalElements ?? (data.totalPages <= 1 ? visible.length : null));
       } catch {
-        if (version === generation.current)
+        if (version === generation.current) {
+          if (!next) setItems([]);
           setError(
             "Could not load exercises. Check your connection and retry.",
           );
+        }
       } finally {
-        if (version === generation.current) setLoading(false);
+        if (version === generation.current) {
+          setMemberQueryKey(queryKey);
+          setLoading(false);
+        }
       }
     },
-    [search, muscleGroup, equipmentType, trainingType, atMyGym, gym?.id, signedIn, preview],
+    [search, muscleGroup, equipmentType, trainingType, atMyGym, gym?.id, signedIn, preview, queryKey],
   );
   useFocusEffect(
     useCallback(() => {
+      const searchChanged = previousSearch.current !== search;
+      previousSearch.current = search;
       const timer = setTimeout(() => {
         void load();
-      }, 250);
+      }, searchChanged ? 250 : 0);
       return () => {
         clearTimeout(timer);
         generation.current++;
       };
-    }, [load]),
+    }, [load, search]),
   );
   useEffect(() => {
     setAtGym(false);
@@ -329,16 +377,14 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
       </View>}
     </>
   );
-  const selectedCategory =
-    categories.find((c) => c.value === trainingType)?.label || "All exercises";
-  const total = !loading && !error && (preview || !signedIn || page + 1 >= pages) ? items.length : null;
+  const total = error ? null
+    : preview || !signedIn ? (loading ? null : items.length)
+    : memberTotal ?? (!loading && page + 1 >= pages ? items.length : null);
   const libraryHeading = (
         <View style={!desktop && styles.headerCopy}>
           <Text accessibilityRole="header" style={[styles.libraryTitle, !desktop && styles.mobileTitle]}>Exercise library</Text>
           <Text style={styles.smallText}>
-            {preview ? `Local catalog preview · ${total} ${total === 1 ? "exercise" : "exercises"}` : total === null
-              ? "Find a movement that works for you"
-              : `${total} ${total === 1 ? "exercise" : "exercises"}${trainingType ? ` in ${selectedCategory.toLowerCase()}` : " to explore"}`}
+            Find a movement that works for you
           </Text>
         </View>
   );
@@ -472,14 +518,13 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
           </View>
         </View>
       )}
-      {!loading && !error && items.length > 0 && (
-        <View style={styles.resultsLabel}>
-          <Text style={styles.resultsText}>
-            {search ? `Results for “${search}”` : "Explore the library"}
-          </Text>
-          <Text style={styles.resultsHint}>Select an exercise to start</Text>
-        </View>
-      )}
+      <View style={styles.resultsLabel}>
+        <Text style={styles.resultsText}>
+          {search ? `Results for “${search}”` : "Explore the library"}
+          {total !== null ? ` (${total})` : ""}
+        </Text>
+        <Text style={styles.resultsHint}>Select an exercise to start</Text>
+      </View>
     </>
   );
   const pageHeader = (
@@ -501,7 +546,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
               accessibilityRole="button"
               accessibilityState={{ selected }}
               key={category.value}
-              onPress={() => setTraining(category.value)}
+              onPress={() => selectCategory(category.value)}
               style={({ pressed }) => [
                 styles.category,
                 selected && styles.categorySelected,
@@ -547,11 +592,13 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
             </View>
           )}
           <View style={styles.library}>
+            <ListRevealContext.Provider value={listReveal}>
             <FlatList<Exercise | (typeof previewItems)[number]> showsHorizontalScrollIndicator={false}
               key={twoColumns ? "grid" : "list"}
               data={items}
               numColumns={twoColumns ? 2 : 1}
-              keyExtractor={(item) => String(item.id)}
+              keyExtractor={(item) => `${trainingType}:${item.id}`}
+              CellRendererComponent={LibraryCell}
               columnWrapperStyle={twoColumns ? styles.gridRow : undefined}
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{
@@ -569,6 +616,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                 return (
                   <Pressable
                     accessibilityRole="button"
+                    disabled={categoryTransition !== "idle"}
                     accessibilityLabel={`${exerciseDisplayName(item)}, ${item.muscleGroup}, ${metricLabels[item.loggingMode]}`}
                     onPress={() =>
                       router.push({
@@ -641,15 +689,15 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                 );
               }}
               ListEmptyComponent={
-                loading ? (
-                  <View style={styles.loadingState}>
+                loading ? categoryTransition !== "idle" ? null : (
+                  <Animated.View key={`loading:${queryKey}`} entering={categoryFade} style={styles.loadingState}>
                     <ActivityIndicator color={themeColors.green} />
                     <Text style={styles.smallText}>
                       Finding your exercises…
                     </Text>
-                  </View>
+                  </Animated.View>
                 ) : error ? null : (
-                  <View style={styles.emptyState}>
+                  <View key={`empty:${queryKey}`} style={styles.emptyState}>
                     <View style={styles.emptyIcon}>
                       <MaterialCommunityIcons
                         name="magnify"
@@ -679,7 +727,8 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                 )
               }
               ListFooterComponent={
-                items.length > 0 ? (
+                <View>
+                {items.length > 0 ? (
                   loading ? (
                     <ActivityIndicator
                       style={{ marginVertical: 20 }}
@@ -705,9 +754,11 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                       Your next personal best starts with showing up.
                     </Text>
                   )
-                ) : null
+                ) : null}
+                </View>
               }
             />
+            </ListRevealContext.Provider>
           </View>
         </View>
         <Modal
