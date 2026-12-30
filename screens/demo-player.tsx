@@ -46,7 +46,7 @@ export default function DemoPlayerScreen() {
   const placeholder = current === "video" ? media.videoPlaceholder : media.gifPlaceholder;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={styles.screen} contentContainerStyle={styles.container}>
       <Pressable accessibilityRole="button" onPress={goBack} style={styles.backButton}>
         <Text style={styles.backText}>← Back</Text>
       </Pressable>

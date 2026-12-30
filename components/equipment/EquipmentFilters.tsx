@@ -50,7 +50,7 @@ export default function EquipmentFilters({ count, onClear, children }: {
             <Text style={s.title}>Filters</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Done filtering" style={s.action} onPress={() => setOpen(false)}><Text style={s.text}>Done</Text></Pressable>
           </View>
-          <ScrollView contentContainerStyle={s.content}>{children}</ScrollView>
+          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.content}>{children}</ScrollView>
           <Pressable accessibilityRole="button" onPress={onClear} style={s.action}><Text style={s.text}>Clear filters</Text></Pressable>
         </View>
       </View>

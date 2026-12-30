@@ -242,7 +242,7 @@ function Workout({ username }: { username: string }) {
         .catch((err) => Alert.alert("Matt", err.message));
   }
   return (
-    <ScrollView
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
       style={styles.page}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"

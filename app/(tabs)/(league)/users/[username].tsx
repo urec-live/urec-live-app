@@ -86,7 +86,7 @@ export default function PublicProfile() {
           <Text style={styles.notFoundSub}>This profile is private or does not exist.</Text>
         </View>
       ) : profile ? (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.content}>
           {/* User header */}
           <View style={styles.userSection}>
             <MaterialCommunityIcons name="account-circle" size={64} color={themeColors.green} />

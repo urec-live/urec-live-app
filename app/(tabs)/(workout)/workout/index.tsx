@@ -85,7 +85,7 @@ export default function WorkoutScreen() {
   );
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={[s.content, currentSession && s.withTracker]}>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={s.page} contentContainerStyle={[s.content, currentSession && s.withTracker]}>
       {focused && <StatusBar style={dark ? "light" : "dark"} />}
       <View style={s.intro}>
         <View style={s.row}>

@@ -137,7 +137,7 @@ export default function HistoryScreen() {
           <Text style={styles.loadingText}>Loading history...</Text>
         </View>
       ) : (
-        <ScrollView
+        <ScrollView showsHorizontalScrollIndicator={false}
           ref={list}
           onLayout={({ nativeEvent }) => setCalendarHeight(nativeEvent.layout.height)}
           contentInsetAdjustmentBehavior="never"

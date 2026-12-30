@@ -405,7 +405,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
           </EquipmentFilters>
         </View>
         <View style={s.floorRow}>
-          <ScrollView
+          <ScrollView showsVerticalScrollIndicator={false}
             horizontal
             showsHorizontalScrollIndicator={false}
             style={s.floors}
@@ -553,7 +553,7 @@ function ConnectedEquipment({ gymName }: { gymName: string }) {
             <Text style={s.muted}>Loading machines...</Text>
           </View>
         ) : (
-          <FlatList
+          <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
             ref={list}
             data={results}
             keyExtractor={(r) => r.key}

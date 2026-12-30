@@ -57,7 +57,7 @@ export default function BadgeGrid({ earned, compact = false }: Props) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Achievements</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {BADGE_DEFS.map(def => {
           const isEarned = earnedTypes.has(def.type);
           return (

@@ -194,7 +194,7 @@ export default function ActiveExerciseTracker() {
           <Text style={[styles.colHeader, styles.colWeight]}>Weight (lbs)</Text>
         </View>
 
-        <ScrollView
+        <ScrollView showsHorizontalScrollIndicator={false}
           ref={scrollRef}
           style={styles.setScroll}
           showsVerticalScrollIndicator={false}

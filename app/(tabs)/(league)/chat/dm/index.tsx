@@ -84,7 +84,7 @@ export default function DMInboxScreen() {
           <Text style={styles.emptySub}>{'Tap "Message" on someone\'s profile to start a conversation.'}</Text>
         </View>
       ) : (
-        <FlatList
+        <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
           data={conversations}
           keyExtractor={(item) => item.partnerUsername}
           renderItem={renderItem}

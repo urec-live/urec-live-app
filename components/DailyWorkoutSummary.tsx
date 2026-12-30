@@ -89,7 +89,7 @@ export default function DailyWorkoutSummary() {
               </View>
             </View>
 
-            <ScrollView style={styles.workoutList}>
+            <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={styles.workoutList}>
               {modalVisible && <WeeklyWorkoutGoal editable={false} />}
               {todayWorkouts.map((workout, index) => (
                 <View key={index} style={styles.workoutCard}>

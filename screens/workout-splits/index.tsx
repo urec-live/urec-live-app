@@ -210,7 +210,7 @@ export default function WorkoutSplits() {
           </Pressable>
         )}
       </View>
-      <ScrollView contentContainerStyle={s.content}>
+      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.content}>
         {splits.loading ? <ActivityIndicator accessibilityLabel="Loading your splits" color={c.green} />
           : !list ? (
             <View style={s.notice}>

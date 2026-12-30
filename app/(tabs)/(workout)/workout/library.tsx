@@ -540,7 +540,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
         <View style={styles.workspace}>
           {desktop && (
             <View style={styles.sidebar}>
-              <ScrollView
+              <ScrollView showsHorizontalScrollIndicator={false}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.sidebarContent}
               >
@@ -549,7 +549,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
             </View>
           )}
           <View style={styles.library}>
-            <FlatList<Exercise | (typeof previewItems)[number]>
+            <FlatList<Exercise | (typeof previewItems)[number]> showsHorizontalScrollIndicator={false}
               key={twoColumns ? "grid" : "list"}
               data={items}
               numColumns={twoColumns ? 2 : 1}
@@ -735,7 +735,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
                   />
                 </Pressable>
               </View>
-              <ScrollView contentContainerStyle={{ padding: 24 }}>
+              <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 24 }}>
                 {filters}
               </ScrollView>
               <Pressable

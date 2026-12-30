@@ -246,7 +246,7 @@ export default function MyReportsScreen() {
           <ActivityIndicator size="large" color={colors.green} accessibilityLabel="Loading reports" />
         </View>
       ) : (
-        <FlatList
+        <FlatList showsHorizontalScrollIndicator={false}
           data={reports}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (

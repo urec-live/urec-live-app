@@ -25,7 +25,7 @@ export function WorkoutSheet({ title, subtitle, close, children, busy = false }:
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} disabled={busy} />
         <View accessibilityViewIsModal style={styles.sheet}>
           <View style={styles.handle} />
-          <ScrollView bounces={false} keyboardShouldPersistTaps="handled"
+          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} bounces={false} keyboardShouldPersistTaps="handled"
             contentContainerStyle={[styles.content, { paddingBottom: Math.max(20, insets.bottom + 10) }]}>
             <View style={styles.header}>
               <Text accessibilityRole="header" style={styles.title}>{title}</Text>

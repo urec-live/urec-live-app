@@ -285,7 +285,7 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
 
   return (
     <View style={styles.carousel} onLayout={event => setMeasuredWidth(event.nativeEvent.layout.width)}>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}

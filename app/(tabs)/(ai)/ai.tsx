@@ -350,7 +350,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
           </Text>}
         </View>}
         {showEmpty ? (
-          <ScrollView contentContainerStyle={styles.emptyState} keyboardShouldPersistTaps="handled">
+          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.emptyState} keyboardShouldPersistTaps="handled">
             <View style={styles.emptyAvatar}>
               <MattAvatar size={72} />
             </View>
@@ -381,7 +381,7 @@ function ChatScreen({ gymName }: { gymName?: string }) {
             </View>
           </ScrollView>
         ) : (
-          <FlatList
+          <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             ref={flatListRef}
             data={messages}

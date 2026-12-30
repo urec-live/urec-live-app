@@ -71,7 +71,7 @@ export default function FilterSelect({
             >
               {label}
             </Text>
-            <ScrollView>
+            <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
               {options.map((o) => (
                 <Pressable
                   accessibilityRole="button"

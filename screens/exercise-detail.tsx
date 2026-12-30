@@ -91,7 +91,7 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
   const records = useMemo(() => exercise ? personalRecords(sessions, exercise.loggingMode) : [], [exercise, sessions]);
   const repRecords = useMemo(() => setRecords(sessions), [sessions]);
   return <View style={s.page}>
-    <ScrollView contentContainerStyle={[s.content, { paddingBottom: currentSession ? 460 : 40 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={[s.content, { paddingBottom: currentSession ? 460 : 40 }]} keyboardShouldPersistTaps="handled">
       <View style={s.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back to exercises" hitSlop={{ left: 7, right: 7 }} onPress={() => router.canGoBack() ? router.back() : router.replace("/workout/library")} style={s.back}>
           <MaterialCommunityIcons name="chevron-left" size={26} color={c.green} />
@@ -158,7 +158,7 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
               </View>
               <Text style={s.caption}>{sessions.length} completed workout{sessions.length === 1 ? "" : "s"}</Text>
               {rangeOpen && <View style={s.rangeOptions}>{ranges.map((value, index) => <Pressable key={value.label} accessibilityRole="button" accessibilityState={{ selected: index === range }} onPress={() => { setRange(index); setRangeOpen(false); }} style={[s.rangeOption, index === range && s.selectedRange]}><Text style={s.link}>{value.label}</Text></Pressable>)}</View>}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.metricScroll} contentContainerStyle={s.metricOptions}>{metrics.map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: activeMetric === value }} onPress={() => setMetric(value)} style={[s.metricButton, activeMetric === value && s.metricSelected]}><Text style={activeMetric === value ? s.metricSelectedText : s.metricText}>{metricLabels[value]}</Text></Pressable>)}</ScrollView>
+              <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} style={s.metricScroll} contentContainerStyle={s.metricOptions}>{metrics.map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: activeMetric === value }} onPress={() => setMetric(value)} style={[s.metricButton, activeMetric === value && s.metricSelected]}><Text style={activeMetric === value ? s.metricSelectedText : s.metricText}>{metricLabels[value]}</Text></Pressable>)}</ScrollView>
               {history.loading ? <ActivityIndicator color={c.green} style={{ margin: 20 }} /> : (!history.error || history.data) && <ExerciseProgressChart points={points} unit={metricUnit[activeMetric]} />}
               {points.length > 0 && <Text style={s.chartFootnote}>Daily best · Select a date to explore your progress.</Text>}
             </View>
@@ -243,7 +243,7 @@ function CatalogFormCueTabs({ cues, tempo }: { cues: FormCues; tempo?: FormCueTe
   return <View style={s.formCues}>
     <Text accessibilityRole="header" style={s.sectionTitle}>Form cues</Text>
     <View style={s.formCueList}>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
         horizontal
         style={s.formCueTrack}
         contentContainerStyle={s.formCueTabs}
@@ -342,7 +342,7 @@ function CatalogMuscleDetails({ exercise }: { exercise: ExerciseCatalogMetadata 
               <MaterialCommunityIcons name="close" size={22} color={c.green} />
             </Pressable>
           </View>
-          <ScrollView bounces={false}>
+          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} bounces={false}>
             {!!selectedMuscle.description && <Text style={s.body}>{selectedMuscle.description}</Text>}
           </ScrollView>
         </View>
