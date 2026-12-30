@@ -160,6 +160,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           `matt:session:${username}`,
           `weekly_workout_targets:${username}`,
           `body-measurements:${encodeURIComponent(username)}`,
+          `body-details:${encodeURIComponent(username)}`,
           `workout-nudge-token:${username}`,
         );
       }

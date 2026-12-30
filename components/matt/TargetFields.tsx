@@ -69,7 +69,7 @@ export function TargetFields({
 }
 
 export function TargetInput({
-  label, value, min = 0, max, decimal = false, placeholder = "—", onChange,
+  label, value, min = 0, max, decimal = false, placeholder = "—", editable = true, onChange,
 }: {
   label: string;
   value?: number | null;
@@ -77,6 +77,8 @@ export function TargetInput({
   max: number;
   decimal?: boolean;
   placeholder?: string;
+  // False shows the value without letting it change (Today's workout before Start and after Finish)
+  editable?: boolean;
   onChange: (n: number | null) => void;
 }) {
   const themeColors = useAppColors();
@@ -86,6 +88,7 @@ export function TargetInput({
   return (
     <TextInput
       accessibilityLabel={label}
+      editable={editable}
       placeholder={placeholder}
       placeholderTextColor={themeColors.muted}
       keyboardType={decimal ? "decimal-pad" : "number-pad"}

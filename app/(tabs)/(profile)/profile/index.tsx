@@ -10,7 +10,6 @@ import StreakCalendar from "@/components/StreakCalendar";
 import { ProfileGroup, ProfilePage, ProfileRow } from "@/components/profile/ProfilePage";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { usePlan } from "@/contexts/PlanContext";
 import { useBodyMeasurements } from "@/hooks/useBodyMeasurements";
 import { useWeeklyWorkoutGoal } from "@/hooks/useWeeklyWorkoutGoal";
 import { useMemberProfile } from "@/hooks/useMemberProfile";
@@ -26,8 +25,9 @@ export default function Profile() {
       <ProfileGroup title="Your progress">
         <ProfileRow icon="chart-line" title="Training progress" description="Sessions, volume and personal records"
           onPress={() => router.push("/profile/training-progress")} />
+        {/* Members have this in Settings > Training, a page guests don't have */}
         <ProfileRow icon="calendar-check-outline" title="Workout plan" description="Set your weekly workout schedule"
-          onPress={() => router.push("/settings/plan")} />
+          onPress={() => router.push("/profile/plan")} />
       </ProfileGroup>
     </ProfilePage>
   );
@@ -40,7 +40,6 @@ function MemberProfile() {
 
   const router = useRouter();
   const { user } = useAuth();
-  const { activePlan } = usePlan();
   const { data: profile, error, refresh } = useMemberProfile(user?.username);
   const goal = useWeeklyWorkoutGoal(user?.username);
   const streakReady = !!goal.targets && !!goal.data;
@@ -90,14 +89,12 @@ function MemberProfile() {
         </Pressable>
       )}
       <ProfileGroup title="Your Progress">
-        <ProfileRow icon="ruler-square" title="Body measurements" description="Weight and height" separator
+        <ProfileRow icon="ruler-square" title="Body measurements" description="Weight, height, gender and age" separator
           onPress={() => router.push("/profile/body-measurements")} />
         <ProfileRow icon="chart-line" title="Weight progress" description={weightSummary} separator
           onPress={() => router.push("/profile/weight-progress")} />
-        <ProfileRow icon="dumbbell" title="Training progress" description="Sessions, volume and personal records" separator
+        <ProfileRow icon="dumbbell" title="Training progress" description="Sessions, volume and personal records"
           onPress={() => router.push("/profile/training-progress")} />
-        <ProfileRow icon="calendar-check-outline" title="Workout plan" description={activePlan?.name ?? "Set your weekly workout schedule"}
-          onPress={() => router.push("/settings/plan")} />
       </ProfileGroup>
       {profile && <BadgeGrid earned={profile.badges} compact />}
     </ProfilePage>

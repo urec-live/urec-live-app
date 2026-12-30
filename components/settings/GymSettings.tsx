@@ -183,9 +183,9 @@ export default function GymSettings() {
 
 const createS = (themeColors: AppColors) => (StyleSheet.create({
   page: { flex: 1, backgroundColor: "transparent" },
-  content: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 28 },
-  header: { flexDirection: "row", alignItems: "center", gap: 8 },
-  back: { width: 28, minHeight: 44, justifyContent: "center" },
+  content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 28 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  back: { minWidth: 30, minHeight: 44, justifyContent: "center" },
   title: { flexShrink: 1, color: themeColors.forest, fontSize: 28, fontWeight: "700" },
   subtitle: { marginTop: 12, color: themeColors.muted, fontSize: 14, lineHeight: 20 },
   mode: { borderWidth: 1, borderColor: themeColors.line,

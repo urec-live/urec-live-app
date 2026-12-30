@@ -223,3 +223,28 @@ it("shows the originating equipment without an enabled return link", () => {
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "65", fromExerciseId: "7" } });
   mockFromMachineId = undefined;
 });
+
+
+it("puts the originating equipment first while preserving the other cards", () => {
+  mockFromMachineId = "65";
+  try {
+    render(<ExerciseDetail />);
+    const gallery = screen.getByLabelText("Equipment demos");
+    const { within } = require("@testing-library/react-native");
+    expect(within(gallery).getAllByText(/^(Smith Machine|Flat Bench)$/).map((node: { props: { children: string } }) => node.props.children))
+      .toEqual(["Smith Machine", "Flat Bench"]);
+  } finally {
+    mockFromMachineId = undefined;
+  }
+});
+
+it("keeps the originating numbered machine as its equipment type representative", () => {
+  mockFromMachineId = "43";
+  try {
+    render(<ExerciseDetail />);
+    expect(screen.getByText("Flat Bench")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Flat Bench" })).toBeNull();
+  } finally {
+    mockFromMachineId = undefined;
+  }
+});

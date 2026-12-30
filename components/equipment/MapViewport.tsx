@@ -89,7 +89,7 @@ export function MapPin(p: PinProps) {
             {
               position: "absolute",
               top: 36,
-              backgroundColor: p.selected ? "#193D75" : "white",
+              backgroundColor: p.selected ? themeColors.primary : themeColors.paper,
               padding: 3,
               borderRadius: 4,
               width: 130,
@@ -102,7 +102,7 @@ export function MapPin(p: PinProps) {
             style={{
               fontSize: 11,
               textAlign: "center",
-              color: p.selected ? "white" : themeColors.forest,
+              color: p.selected ? themeColors.onPrimary : themeColors.forest,
             }}
           >
             {p.label}

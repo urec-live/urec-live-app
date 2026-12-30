@@ -14,6 +14,7 @@ export default function ProfileLayout() {
     <Stack.Screen name="index" options={fadeTransition} />
     <Stack.Protected guard={!!user}>
       <Stack.Screen name="settings" />
+      <Stack.Screen name="sessions" />
       <Stack.Screen name="display" />
       <Stack.Screen name="body-measurements" />
       <Stack.Screen name="weight-progress" />

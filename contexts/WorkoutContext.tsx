@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { isAxiosError } from "axios";
 import React, {
   createContext,
   useContext,
@@ -63,9 +64,24 @@ interface WorkoutContextType {
   resetWorkout: () => void;
   flushPendingSessions: () => Promise<void>;
   saveWorkoutSessions: (requests: CreateSessionRequest[]) => Promise<void>;
+  /**
+   * Finish after Resume on Today's workout: queues `requests` (the whole workout) to replace every
+   * History row of that workout, clientSessionId "<workoutId>-…", in one go. Its rows still waiting
+   * to upload from the first Finish are dropped, since the swap covers them.
+   */
+  replaceWorkoutSessions: (workoutId: string, requests: CreateSessionRequest[]) => Promise<void>;
+  /**
+   * Drops queued sessions whose clientSessionId starts with `prefix` before they're sent (and a
+   * queued swap of that workout's rows). Reset on Today's workout uses it, so a finished workout
+   * that hasn't reached the backend yet never does.
+   */
+  discardPendingSessions: (prefix: string) => Promise<void>;
 }
 
 const PENDING_SESSIONS_KEY = "pending_workout_sessions";
+// Swaps waiting to be sent: a resumed workout finished again, and the rows that replace its History rows
+const PENDING_REPLACEMENTS_KEY = "pending_workout_replacements";
+type PendingReplacement = { workoutId: string; sessions: CreateSessionRequest[] };
 
 const WorkoutContext = createContext<WorkoutContextType | undefined>(undefined);
 
@@ -101,23 +117,51 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!account) return;
     await serialize(async () => {
       const key = `${PENDING_SESSIONS_KEY}:${account}`;
+      const replacementsKey = `${PENDING_REPLACEMENTS_KEY}:${account}`;
       const pending: CreateSessionRequest[] = JSON.parse(
         (await AsyncStorage.getItem(key)) || "[]",
       );
       const failed: CreateSessionRequest[] = [];
-      for (const request of pending) {
-        if (accountRef.current !== account) {
-          failed.push(request);
-          continue;
-        }
+      let saved = 0;
+      const post = async (request: CreateSessionRequest) => {
         try {
           await sessionAPI.postSession(request);
+          saved++;
         } catch {
           failed.push(request);
         }
+      };
+      for (const request of pending) {
+        if (accountRef.current !== account) failed.push(request);
+        else await post(request);
+      }
+      // Then the swaps, after any rows of the same workout, so the swap is what stays
+      const replacements: PendingReplacement[] = JSON.parse(
+        (await AsyncStorage.getItem(replacementsKey)) || "[]",
+      );
+      const waiting: PendingReplacement[] = [];
+      for (const replacement of replacements) {
+        if (accountRef.current !== account) {
+          waiting.push(replacement);
+          continue;
+        }
+        try {
+          await sessionAPI.replaceWorkoutSessions(replacement.workoutId, replacement.sessions);
+          saved++;
+        } catch (error) {
+          if (!isAxiosError(error) || error.response?.status !== 404) {
+            waiting.push(replacement);
+            continue;
+          }
+          // A backend from before Resume can't swap rows. The rows are saved one by one instead:
+          // exercises added since the first Finish get theirs, and the ones it already has keep
+          // their first Finish's sets.
+          for (const request of replacement.sessions) await post(request);
+        }
       }
       await AsyncStorage.setItem(key, JSON.stringify(failed));
-      if (failed.length < pending.length) invalidateCached(cacheKeys.userPrefix(account));
+      if (replacements.length) await AsyncStorage.setItem(replacementsKey, JSON.stringify(waiting));
+      if (saved) invalidateCached(cacheKeys.userPrefix(account));
     });
   };
   useEffect(() => {
@@ -161,6 +205,56 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({
     // Saved stats, history and the league now include it (or will, once the queue is sent)
     invalidateCached(cacheKeys.userPrefix(account));
     void flushPendingSessions().catch(() => {});
+  };
+
+  const replaceWorkoutSessions = async (workoutId: string, requests: CreateSessionRequest[]) => {
+    const account = user?.username;
+    if (!account) throw new Error("Sign in to save");
+    const prefix = `${workoutId}-`;
+    await serialize(async () => {
+      const key = `${PENDING_SESSIONS_KEY}:${account}`;
+      const replacementsKey = `${PENDING_REPLACEMENTS_KEY}:${account}`;
+      const replacements: PendingReplacement[] = JSON.parse(
+        (await AsyncStorage.getItem(replacementsKey)) || "[]",
+      );
+      // A newer swap of the same workout replaces an older one that hasn't been sent yet
+      await AsyncStorage.setItem(replacementsKey, JSON.stringify([
+        ...replacements.filter((item) => item.workoutId !== workoutId),
+        { workoutId, sessions: requests.map((request) => ({ ...request, ownerUsername: account })) },
+      ]));
+      // Only once the swap is saved are the workout's own waiting rows dropped. If the app closed in
+      // between, the rows would go first and the swap after them, which still ends right.
+      const pending: CreateSessionRequest[] = JSON.parse(
+        (await AsyncStorage.getItem(key)) || "[]",
+      );
+      const kept = pending.filter((request) => !request.clientSessionId?.startsWith(prefix));
+      if (kept.length !== pending.length) await AsyncStorage.setItem(key, JSON.stringify(kept));
+    });
+    invalidateCached(cacheKeys.userPrefix(account));
+    void flushPendingSessions().catch(() => {});
+  };
+
+  const discardPendingSessions = async (prefix: string) => {
+    const account = user?.username;
+    if (!account) return;
+    // Queued with the other queue operations, so a send that's under way finishes first: its
+    // sessions are then on the backend, where the reset deletes them
+    await serialize(async () => {
+      const key = `${PENDING_SESSIONS_KEY}:${account}`;
+      const pending: CreateSessionRequest[] = JSON.parse(
+        (await AsyncStorage.getItem(key)) || "[]",
+      );
+      const kept = pending.filter((request) => !request.clientSessionId?.startsWith(prefix));
+      if (kept.length !== pending.length) await AsyncStorage.setItem(key, JSON.stringify(kept));
+      const replacementsKey = `${PENDING_REPLACEMENTS_KEY}:${account}`;
+      const replacements: PendingReplacement[] = JSON.parse(
+        (await AsyncStorage.getItem(replacementsKey)) || "[]",
+      );
+      const keptReplacements = replacements.filter((item) => !`${item.workoutId}-`.startsWith(prefix));
+      if (keptReplacements.length !== replacements.length)
+        await AsyncStorage.setItem(replacementsKey, JSON.stringify(keptReplacements));
+    });
+    invalidateCached(cacheKeys.userPrefix(account));
   };
 
   const persistSession = async (session: WorkoutSession, endTime: number) => {
@@ -302,6 +396,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({
     resetWorkout,
     flushPendingSessions,
     saveWorkoutSessions,
+    replaceWorkoutSessions,
+    discardPendingSessions,
   };
 
   return (

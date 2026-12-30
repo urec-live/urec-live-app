@@ -321,6 +321,10 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
   const styles = useThemedStyles(createStyles);
   const { fromExerciseId } = useLocalSearchParams<{ fromExerciseId?: string }>();
 
+  const orderedExercises = [...exercises].sort((a, b) =>
+    Number(String(b.id) === fromExerciseId) - Number(String(a.id) === fromExerciseId),
+  );
+
   const { width: windowWidth } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const pageWidth = measuredWidth || Math.max(1, windowWidth - 36);
@@ -336,7 +340,7 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
         accessibilityLabel="Exercise demonstrations"
 
       >
-        {exercises.map((exercise, index) => (
+        {orderedExercises.map((exercise, index) => (
           <View key={exercise.id} style={{ width: pageWidth }}>
             <ExerciseDemo
               exercise={exercise}
@@ -425,7 +429,7 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     backgroundColor: themeColors.paper,
   },
   scrollContent: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 36,
     gap: 16,
@@ -433,7 +437,7 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 12,
   },
   locateButton: {
     width: 44,

@@ -18,6 +18,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useLiveMachineUpdates } from '@/hooks/useLiveMachineUpdates';
 import { setCacheGymScope } from '@/services/cachedResources';
 import ActiveExerciseTracker from '../components/ActiveExerciseTracker';
+import AssistantWorkoutPublisher from '../components/AssistantWorkoutPublisher';
 import BackendUnreachableNotice from '../components/BackendUnreachableNotice';
 import DailyWorkoutSummary from '../components/DailyWorkoutSummary';
 import HelpRequestBanner from '../components/HelpRequestBanner';
@@ -52,8 +53,12 @@ function RootLayoutNav() {
       {user ? <DailyWorkoutSummary /> : null}
       {user ? <WorkoutNudgeListener username={user.username} /> : null}
       {user && <GuestBackupWorker />}
+      {user ? <AssistantWorkoutPublisher username={user.username} /> : null}
       <Stack key={gym?.id ?? "independent"} screenOptions={{ ...fadeTransition, headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        {/* Everything else lives in a tab's own stack (docs/NAVIGATION.md). Onboarding covers the tab bar. */}
+        {/* Open signed in or out: pages 1 to 3 run before the account exists, page 4 right after */}
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack>
       {user ? <ActiveExerciseTracker /> : null}
     </>

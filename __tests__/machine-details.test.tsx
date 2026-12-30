@@ -187,11 +187,12 @@ it("disables the source exercise while leaving other linked exercises available"
   mockGetMachineIssueStatus.mockResolvedValue(NOTHING_OPEN);
   mockGetMachineById.mockResolvedValue({ id: 12, name: "Bench", status: "Available" });
   mockGetExercises.mockResolvedValue([
-    { id: 7, name: "Bench Press", muscleGroup: "Chest" },
     { id: 18, name: "Incline Press", muscleGroup: "Chest" },
+    { id: 7, name: "Bench Press", muscleGroup: "Chest" },
   ]);
   render(<MachineDetails />);
   const source = await screen.findByRole("link", { name: "View Bench Press" });
+  expect(screen.getAllByRole("link")[0]).toBe(source);
   expect(source.props.accessibilityState.disabled).toBe(true);
   fireEvent.press(source);
   expect(mockRouter.push).not.toHaveBeenCalled();

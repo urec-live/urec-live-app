@@ -8,13 +8,23 @@ import type { LoggerExercise } from "./mattLogger";
 import type { WorkoutPlanRequest } from "./planAPI";
 import type { CreateSessionRequest, SessionResponse } from "./sessionAPI";
 
+// A rest timer sits between two exercises, keyed by the exercise above it
+export type RestSetting = { enabled: boolean; seconds: number };
+// The rest counting down after a logged set. While it's paused, pausedAt holds when it was paused and
+// the time left (deadline - pausedAt) stands still; see utils/restTimer.ts.
+export type ActiveRest = { key: string; startedAt: number; deadline: number; pausedAt?: number | null };
+
 export type GuestDraft = {
   id: string;
+  // The plan weekday (1 = Monday … 7 = Sunday) this workout is for; drafts saved before the weekday strip have none
+  dayOfWeek?: number;
   blocks: LoggerExercise[];
   startedAt: number | null;
-  restEnabled: boolean;
-  restDuration: number;
-  restDeadline: number | null;
+  // Only timers that were changed; the rest use the default (on, 2 minutes). Drafts saved before
+  // the timers moved between exercises have restEnabled/restDuration/restDeadline instead; those are
+  // ignored, so such a draft opens with the default timers.
+  rest?: Record<string, RestSetting>;
+  activeRest?: ActiveRest | null;
 };
 
 export type GuestRoutine = { id: string; plan: WorkoutPlanRequest };
@@ -129,6 +139,33 @@ export function finishGuestWorkout(requests: CreateSessionRequest[]) {
     }
     await db.put("draft", null);
     return { draft: null, sessions: [...added, ...current.sessions] };
+  });
+}
+
+// Reset on Today's workout: removes a guest workout's saved sets, whose ids all start with `prefix`.
+// Rows already handed to an account by the sign-up backup belong to that account and stay.
+export function deleteGuestSessions(prefix: string) {
+  return write(async (db, current) => {
+    await db.deleteUnownedSessions(prefix);
+    return {
+      sessions: current.sessions.filter(row => row.owner !== null || !(row.request.clientSessionId ?? "").startsWith(prefix)),
+    };
+  });
+}
+
+// Replace a resumed guest workout atomically, keeping sessions already assigned to an account.
+export function replaceGuestWorkout(prefix: string, requests: CreateSessionRequest[]) {
+  return write(async (db, current) => {
+    const added: StoredSession[] = [];
+    await db.deleteUnownedSessions(prefix);
+    for (const request of requests) {
+      if (!request.clientSessionId?.startsWith(prefix)) throw new Error("Missing local session identifier");
+      const row = await db.addSession(request);
+      if (row) added.push(row);
+    }
+    const replaced = (row: StoredSession) =>
+      row.owner === null && (row.request.clientSessionId ?? "").startsWith(prefix);
+    return { sessions: [...added, ...current.sessions.filter(row => !replaced(row))] };
   });
 }
 

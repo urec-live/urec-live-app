@@ -92,6 +92,16 @@ describe("Root layout", () => {
     expect(mockLiveUpdates).toHaveBeenLastCalledWith(true);
   });
 
+  it("puts only onboarding above the tabs", async () => {
+    render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getAllByText(/^screen:/).map(node => node.props.children)).toEqual(["screen:(tabs)", "screen:onboarding"]);
+
+    mockUser = null;
+    screen.rerender(<RootLayout />);
+    expect(screen.getAllByText(/^screen:/).map(node => node.props.children)).toEqual(["screen:(tabs)", "screen:onboarding"]);
+  });
+
   it("keeps Matt available without letting a saved preference override startup", async () => {
     await AsyncStorage.setItem("matt:enabled:sam", "true");
     try {

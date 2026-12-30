@@ -305,10 +305,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
     paddingHorizontal: 20,
-    paddingTop: 2,
+    paddingTop: 18,
   },
-  header: { flexDirection: "row", alignItems: "center", gap: 8 },
-  backButton: { width: 28, minHeight: 44, justifyContent: "center" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  backButton: { minWidth: 30, minHeight: 44, justifyContent: "center" },
   title: { flexShrink: 1, color: colors.ink, fontSize: 28, fontWeight: "700" },
   subtitle: { marginTop: 12, marginBottom: 16, color: colors.muted, fontSize: 14, lineHeight: 20 },
   centered: {

@@ -135,7 +135,8 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
     const name = machine.name.trim().replace(/\s+#?\d+$/, "").replace(/\s+/g, " ");
     const type = name.toLowerCase();
     const existing = equipmentTypes.get(type);
-    if (!existing || machine.id < existing.machineId) {
+    if (!existing || String(machine.id) === fromMachineId ||
+      (String(existing.machineId) !== fromMachineId && machine.id < existing.machineId)) {
       equipmentTypes.set(type, { name, machineId: machine.id });
     }
   }
@@ -177,9 +178,13 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
     );
   }
 
-  const demos: Demo[] = previewEquipment?.length
+  const linkedDemos: Demo[] = previewEquipment?.length
     ? previewEquipment
     : hasGym ? Array.from(equipmentTypes.values()) : [{ name: genericEquipmentName }];
+  const demos = [...linkedDemos].sort((a, b) =>
+    Number(b.machineId !== undefined && String(b.machineId) === fromMachineId) -
+    Number(a.machineId !== undefined && String(a.machineId) === fromMachineId),
+  );
 
   return (
     <View style={styles.section}>
