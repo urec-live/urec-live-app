@@ -124,6 +124,8 @@ it("keeps machine and exercise details in Equipment and returns to the machine",
   await expectTab(result, "history");
   fireEvent.press(screen.getByText("Explore"));
   await expectPath(result, "/machine/12", "equipment");
+  fireEvent.press(screen.getByText("Explore"));
+  await expectPath(result, "/equipment", "equipment");
 });
 
 it.each([["Call staff", "/help-request", "help request"], ["Report problem", "/report-issue", "report a problem"]])("keeps tabs visible during %s and closes back to the machine", async (button, path, label) => {
@@ -149,7 +151,7 @@ it.each(["/workout/library", "/workout/equipment/3", "/workout-session"])("retur
   await expectPath(result, "/workout", "workout");
 });
 
-it("returns to Workout home from exercise details and after switching tabs", async () => {
+it("restores Workout details on a tab switch and returns home on a second tap", async () => {
   const result = start("/workout/library");
   press("Open workout exercise");
   await expectPath(result, "/exercise/3", "workout");
@@ -158,6 +160,18 @@ it("returns to Workout home from exercise details and after switching tabs", asy
   press("Open workout exercise");
   fireEvent.press(screen.getByText("History"));
   await expectTab(result, "history");
+  fireEvent.press(screen.getByText("Workout"));
+  await expectPath(result, "/exercise/3", "workout");
+  fireEvent.press(screen.getByText("Workout"));
+  await expectPath(result, "/workout", "workout");
+});
+
+it("restores the library from Explore and returns home when Workout is tapped again", async () => {
+  const result = start("/workout/library");
+  fireEvent.press(screen.getByText("Explore"));
+  await expectTab(result, "equipment");
+  fireEvent.press(screen.getByText("Workout"));
+  await expectPath(result, "/workout/library", "workout");
   fireEvent.press(screen.getByText("Workout"));
   await expectPath(result, "/workout", "workout");
 });
@@ -174,10 +188,24 @@ it("explores exercises and equipment inside AI and returns to the chat", async (
   await expectPath(result, "/ai", "ai");
 });
 
-it("resets Profile's nested stack when its tab is pressed", async () => {
+it("restores AI details on a switch and returns to chat on reselection", async () => {
+  const result = start("/ai");
+  press("Explore AI exercise");
+  await expectPath(result, "/explore/exercise/3", "ai");
+  fireEvent.press(screen.getByText("History"));
+  await expectTab(result, "history");
+  fireEvent.press(screen.getByText("AI"));
+  await expectPath(result, "/explore/exercise/3", "ai");
+  fireEvent.press(screen.getByText("AI"));
+  await expectPath(result, "/ai", "ai");
+});
+
+it("restores Profile settings and resets them only when Profile is tapped again", async () => {
   const result = start("/profile/settings");
   fireEvent.press(screen.getByText("Workout"));
   await expectTab(result, "workout");
+  fireEvent.press(screen.getByText("Profile"));
+  await expectPath(result, "/profile/settings", "profile");
   fireEvent.press(screen.getByText("Profile"));
   await expectPath(result, "/profile", "profile");
 });
