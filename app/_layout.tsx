@@ -1,4 +1,5 @@
 import { fadeTransition } from "@/components/navigation/transitions";
+import { StartupReveal } from '@/components/navigation/StartupReveal';
 import * as Sentry from '@sentry/react-native';
 import { BackgroundArt } from '@/components/display/BackgroundArt';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,6 +12,7 @@ import { Stack, usePathname, useSegments } from 'expo-router';
 import { Platform } from 'react-native';
 import { GymProvider, useGym } from '@/contexts/GymContext';
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import React from 'react';
 import 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -28,25 +30,30 @@ import { HelpRequestProvider } from '../contexts/HelpRequestContext';
 import { PlanProvider } from '../contexts/PlanContext';
 import { WorkoutProvider } from '../contexts/WorkoutContext';
 
+// Run before the first render so native startup stays covered during restoration.
+SplashScreen.setOptions({ fade: true, duration: 300 });
+void SplashScreen.preventAutoHideAsync().catch(error => console.warn('Unable to retain splash screen', error));
+
 export const unstable_settings = {
   anchor: '(tabs)',
 };
 
 function RootLayoutNav() {
   const { loading, user } = useAuth();
-  const { gym } = useGym();
+  const { gym, loading: gymLoading } = useGym();
   // Machine statuses stay live on every screen, not just the Equipment tab (before the early return: it's a hook)
   useLiveMachineUpdates(!!user);
   // Saved machine lists and floor plans are per gym. Set before the screens below build their keys;
   // the Stack is keyed by gym, so they remount when it changes.
   setCacheGymScope(gym?.id ?? null);
 
-  if (loading) {
+  // A null gym is only independent training once restoration has finished.
+  if (loading || gymLoading) {
     return null;
   }
 
   return (
-    <>
+    <StartupReveal>
       {/* Signed in or not: the sign-in screen needs it too */}
       <BackendUnreachableNotice />
       {user ? <HelpRequestBanner /> : null}
@@ -61,7 +68,7 @@ function RootLayoutNav() {
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack>
       {user ? <ActiveExerciseTracker /> : null}
-    </>
+    </StartupReveal>
   );
 }
 

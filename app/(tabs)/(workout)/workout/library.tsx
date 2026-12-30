@@ -492,7 +492,8 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
         </Pressable>
         {!desktop && libraryHeading}
       </View>
-      <View style={styles.categoryRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+        style={styles.categoryRow} contentContainerStyle={styles.categoryContent}>
         {categories.map((category) => {
           const selected = category.value === trainingType;
           return (
@@ -517,9 +518,6 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
               )}
               <Text
                 numberOfLines={1}
-                // A long label like "Stretching" shrinks a little on small phones instead of being cut off
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
                 style={[
                   styles.categoryText,
                   selected && styles.categoryTextSelected,
@@ -530,7 +528,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
     </>
   );
   return (
@@ -774,20 +772,20 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   back: { minHeight: 44, minWidth: 30, justifyContent: "center" },
   createButtonText: { color: themeColors.onPrimary, fontSize: 14, fontWeight: "700" },
   categoryRow: {
-    flexDirection: "row",
+    flexGrow: 0,
     marginTop: 22,
     marginBottom: 22,
     borderBottomWidth: 1,
     borderColor: themeColors.line,
-    gap: 4,
   },
+  categoryContent: { flexGrow: 1, gap: 4 },
   category: {
     flexDirection: "row",
-    flex: 1,
-    maxWidth: 190,
+    flexGrow: 1,
+    flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 5,
+    paddingHorizontal: 14,
     gap: 7,
     paddingVertical: 14,
     borderBottomWidth: 3,
@@ -798,7 +796,6 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     fontSize: 13,
     color: themeColors.muted,
     fontWeight: "500",
-    flexShrink: 1,
   },
   categoryTextSelected: { color: themeColors.green, fontWeight: "700" },
   workspace: { flex: 1, flexDirection: "row", gap: 28 },

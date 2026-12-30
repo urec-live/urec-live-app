@@ -122,7 +122,7 @@ export default function MapTopPanel({
           importantForAccessibility={open ? "auto" : "no-hide-descendants"}
           style={[s.panel, panelStyle]}
         >
-          <PanelBackdrop />
+          <PanelBackdrop style={s.backdrop} />
           {children}
           <Pressable
             accessibilityRole="button"
@@ -140,6 +140,7 @@ export default function MapTopPanel({
 }
 
 const createS = (themeColors: AppColors) => (StyleSheet.create({
+  backdrop: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   panel: {
     position: "absolute",
     top: 0,
