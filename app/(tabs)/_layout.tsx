@@ -154,7 +154,7 @@ export default function TabLayout() {
             <View style={iconBackground(focused)}>
             <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <MaterialCommunityIcons name="compass-outline" size={size} color={color} />
-              <View style={{ position: "absolute", right: -3, bottom: -1, backgroundColor: themeColors.paper, borderRadius: 7, padding: 1 }}>
+              <View style={{ position: "absolute", right: -3, bottom: -1, borderRadius: 7, padding: 1 }}>
                 <MaterialCommunityIcons name="dumbbell" size={12} color={color} />
               </View>
             </View>
