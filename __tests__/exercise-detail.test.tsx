@@ -3,6 +3,7 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import ExerciseDetail from "@/screens/exercise-detail";
 
+let mockFromMachineId: string | undefined;
 const mockPush = jest.fn();
 const mockExerciseName = jest.fn(() => "Close Grip Bench Press");
 const mockUseGym = jest.fn((): { gym: { id: number; name: string } | null } => ({ gym: { id: 1, name: "UREC" } }));
@@ -17,7 +18,7 @@ const mockHistory = [
 ];
 const mockCatalog = jest.fn<ExerciseCatalogMetadata | null, []>(() => null);
 jest.mock("expo-router", () => ({
-  useLocalSearchParams: () => ({ id: "7" }), useRouter: () => ({ canGoBack: () => true, back: jest.fn(), push: mockPush }),
+  useLocalSearchParams: () => ({ id: "7", fromMachineId: mockFromMachineId }), useRouter: () => ({ canGoBack: () => true, back: jest.fn(), push: mockPush }),
   useFocusEffect: jest.fn(), Link: jest.requireActual("react-native").Text,
 }));
 jest.mock("expo-image", () => ({ Image: require("react-native").View }));
@@ -74,9 +75,9 @@ it("shows one demo per equipment type and opens a representative machine", () =>
   expect(screen.getByLabelText("Equipment demos")).toBeTruthy();
   expect(screen.getAllByText("GIF placeholder")).toHaveLength(2);
   fireEvent.press(screen.getByRole("link", { name: "Flat Bench" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/machine/[id]", params: { id: "42" } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "42", fromExerciseId: "7" } });
   fireEvent.press(screen.getByRole("link", { name: "Smith Machine" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/machine/[id]", params: { id: "65" } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "65", fromExerciseId: "7" } });
 });
 
 it("shows a catalog equipment demo without a machine link when no gym is connected", () => {
@@ -211,4 +212,14 @@ it("renders API cadence guidance without appending a seconds unit", () => {
   } finally {
     mockCatalog.mockReturnValue(null);
   }
+});
+
+it("shows the originating equipment without an enabled return link", () => {
+  mockFromMachineId = "42";
+  render(<ExerciseDetail />);
+  expect(screen.getByText("Flat Bench")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Flat Bench" })).toBeNull();
+  fireEvent.press(screen.getByRole("link", { name: "Smith Machine" }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "65", fromExerciseId: "7" } });
+  mockFromMachineId = undefined;
 });

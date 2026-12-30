@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react-native";
+import { act, render, waitFor } from "@testing-library/react-native";
 import React from "react";
 import { Platform, StyleSheet, type ViewStyle } from "react-native";
 
@@ -11,7 +11,7 @@ type ScreenProps = {
     navigation: { getState: () => unknown; dispatch: jest.Mock };
   }) => { tabPress: (event: { preventDefault: () => void }) => void };
 };
-let mockTabs: { screenOptions: { tabBarStyle: ViewStyle }; screens: ScreenProps[] };
+let mockTabs: { screenOptions: { tabBarStyle: ViewStyle }; screens: ScreenProps[]; fadeOnReset: boolean };
 let mockGym: { id: number; name: string } | null = null;
 
 jest.mock("expo-router", () => {
@@ -19,7 +19,8 @@ jest.mock("expo-router", () => {
   function Tabs({ screenOptions, children }: { screenOptions: { tabBarStyle: ViewStyle }; children?: React.ReactNode }) {
     const screens: ScreenProps[] = [];
     ReactActual.Children.forEach(children, (child: React.ReactElement<ScreenProps>) => screens.push(child.props));
-    mockTabs = { screenOptions, screens };
+    const { TabResetFadeContext } = jest.requireActual("@/components/navigation/transitions");
+    mockTabs = { screenOptions, screens, fadeOnReset: ReactActual.useContext(TabResetFadeContext) };
     return null;
   }
   Tabs.Screen = function Screen() {
@@ -86,12 +87,30 @@ describe("tab bar", () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it("resets both Profile stacks when its native tab is pressed", () => {
+  it.each(["workout", "profile"])("reuses the existing %s home when switching from another tab", (home) => {
+    render(<TabLayout />);
+    const tab = mockTabs.screens.find(({ name }) => name === `(${home})`)!;
+    const dispatch = jest.fn();
+    const state = { key: "tabs", index: 0, routes: [
+      { name: "(history)" },
+      { name: `(${home})`, state: { index: 0, routes: [
+        { name: home, state: { index: 0, routes: [{ name: "index", key: "existing-home" }] } },
+      ] } },
+    ] };
+    tab.listeners!({ navigation: { dispatch, getState: () => state } }).tabPress({ preventDefault: jest.fn() });
+    const action = dispatch.mock.calls[0][0];
+    expect(action.payload.name).toBe(`(${home})`);
+    expect(action.payload.params).toBeUndefined();
+  });
+
+  it("resets both Profile stacks when its native tab is pressed", async () => {
     render(<TabLayout />);
     const profile = mockTabs.screens.find(({ name }) => name === "(profile)")!;
     const dispatch = jest.fn();
     const preventDefault = jest.fn();
-    profile.listeners!({ navigation: { dispatch, getState: () => ({ key: "tabs", routes: [] }) } }).tabPress({ preventDefault });
+    act(() => { profile.listeners!({ navigation: { dispatch, getState: () => ({ key: "tabs", routes: [] }) } }).tabPress({ preventDefault }); });
+    await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(1));
+    expect(mockTabs.fadeOnReset).toBe(true);
     expect(preventDefault).toHaveBeenCalledTimes(1);
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
       target: "tabs",

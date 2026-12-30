@@ -1,3 +1,4 @@
+import { useMachineDetailPathname } from "@/components/navigation/exercise-navigation-context";
 import { localSessionResponses, mergeLocalSessions, useGuestData } from "@/services/guestWorkouts";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppColors, useDisplay, useThemedStyles } from "@/contexts/DisplayContext";
@@ -40,7 +41,7 @@ export default function ExerciseDetail() {
 function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPreviewExercise> }) {
   const c = useAppColors();
   const s = useThemedStyles(createStyles);
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, fromMachineId } = useLocalSearchParams<{ id: string; fromMachineId?: string }>();
   const router = useRouter();
   const { dark } = useDisplay();
   useFocusEffect(useCallback(() => {
@@ -110,6 +111,8 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
       {!!detail.error && <View style={s.card}><Text style={s.error}>Couldn’t load exercise details. Check your connection.</Text><Pressable onPress={() => void detail.refresh()}><Text style={s.link}>Retry exercise</Text></Pressable></View>}
       {exercise && <>
         <EquipmentDemoGallery
+          sourceExerciseId={id}
+          fromMachineId={fromMachineId}
           key={exercise.id}
           exercise={exercise}
           username={preview ? undefined : user?.username}
@@ -349,6 +352,8 @@ function CatalogMuscleDetails({ exercise }: { exercise: ExerciseCatalogMetadata 
 }
 
 function CatalogEquipmentDetails({ exercise }: { exercise: PreviewExercise }) {
+  const machineDetailPathname = useMachineDetailPathname();
+  const { fromMachineId } = useLocalSearchParams<{ fromMachineId?: string }>();
   const c = useAppColors();
   const s = useThemedStyles(createStyles);
   const router = useRouter();
@@ -362,7 +367,9 @@ function CatalogEquipmentDetails({ exercise }: { exercise: PreviewExercise }) {
         key={equipmentKey}
         accessibilityRole="link"
         accessibilityLabel={`View ${name}, floor ${floor}`}
-        onPress={() => router.push({ pathname: "/machine/[id]", params: { id: `urec-preview-${equipmentKey}` } })}
+        disabled={fromMachineId === `urec-preview-${equipmentKey}`}
+        accessibilityState={{ disabled: fromMachineId === `urec-preview-${equipmentKey}` }}
+        onPress={() => router.push({ pathname: machineDetailPathname, params: { id: `urec-preview-${equipmentKey}`, fromExerciseId: exercise.id } })}
         style={s.heading}
       >
         <View style={s.headerCopy}>

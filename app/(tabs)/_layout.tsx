@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { FADE_DURATION_MS, TabResetFadeContext } from "@/components/navigation/transitions";
 import { useAppColors, useDisplay } from '@/contexts/DisplayContext';
 import { useAuth } from "@/contexts/AuthContext";
 // urec-live-app/app/(tabs)/_layout.tsx
@@ -19,6 +21,17 @@ type RouteState = {
   routes: readonly { name: string; state?: RouteState }[];
 };
 
+function tabHasHome(state: RouteState, tab: string, home: string) {
+  const route = state.routes.find(({ name }) => name === tab);
+  if (!route) return false;
+  // An uninitialized tab will use its declared initial route.
+  if (!route.state) return true;
+  const page = route.state.routes[route.state.index ?? 0];
+  if (page?.name !== home) return false;
+  const screen = page.state?.routes[page.state.index ?? 0];
+  return !screen || screen.name === "index";
+}
+
 function isTabHome(state: RouteState, tab: string, home: string) {
   const selectedTab = state.routes[state.index ?? 0];
   if (selectedTab?.name !== tab) return false;
@@ -30,6 +43,22 @@ function isTabHome(state: RouteState, tab: string, home: string) {
 
 export default function TabLayout() {
   const themeColors = useAppColors();
+  const [tabReset, setTabReset] = useState<{ navigate: () => void } | null>(null);
+  useEffect(() => {
+    if (!tabReset) return;
+    // The descendants have committed their fade options before navigation runs.
+    let frame: number;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    frame = requestAnimationFrame(() => {
+      // Allow native screen options to reach UIKit before changing stack state.
+      frame = requestAnimationFrame(() => {
+        tabReset.navigate();
+        timer = setTimeout(() => setTabReset(null), FADE_DURATION_MS + 100);
+      });
+    });
+    return () => { cancelAnimationFrame(frame); if (timer) clearTimeout(timer); };
+  }, [tabReset]);
+  const resetWithFade = (navigate: () => void) => setTabReset({ navigate });
 
   const { dark } = useDisplay();
   const { user } = useAuth();
@@ -39,9 +68,33 @@ export default function TabLayout() {
     backgroundColor: focused && !dark ? mixColor(themeColors.paper, themeColors.green, 0.12) : "transparent",
   });
   return (
+    <TabResetFadeContext.Provider value={tabReset !== null}>
     <Tabs
       initialRouteName="(workout)"
+      // Keep nested native stacks attached while their scene opacity animates.
+      detachInactiveScreens={false}
+      screenListeners={({ navigation, route }) => ({
+        tabPress: (event) => {
+          // Workout/Profile handle their two nested stacks below. Other tabs keep
+          // their details on switches, but reselecting their tab returns home.
+          if (route.name === "(workout)" || route.name === "(profile)") return;
+          const state = navigation.getState();
+          const selected = state.routes[state.index];
+          if (selected.key !== route.key) return;
+          event.preventDefault();
+          const home = route.name.replace(/[()]/g, "");
+          if (tabHasHome(state, route.name, home)) return;
+          resetWithFade(() => navigation.dispatch({
+            ...CommonActions.navigate(route.name, { state: { routes: [{ name: home }] } }),
+            target: state.key,
+          }));
+        },
+      })}
       screenOptions={{
+        // Mount tab stacks before the first fade so their native content is ready.
+        lazy: false,
+        animation: "fade",
+        transitionSpec: { animation: "timing", config: { duration: FADE_DURATION_MS } },
         headerShown: false,
         tabBarStyle: {
           backgroundColor: themeColors.paper,
@@ -81,10 +134,14 @@ export default function TabLayout() {
             event.preventDefault();
             if (isTabHome(navigation.getState(), "(workout)", "workout")) return;
             // Return home through both Workout stacks, including library/equipment pages.
-            navigation.dispatch({
-              ...CommonActions.navigate("(workout)", { state: { routes: [{ name: "workout", state: { routes: [{ name: "index" }] } }] } }),
-              target: navigation.getState().key,
+            const state = navigation.getState();
+            const atHome = tabHasHome(state, "(workout)", "workout");
+            const navigate = () => navigation.dispatch({
+              ...CommonActions.navigate("(workout)", atHome ? undefined : { state: { routes: [{ name: "workout", state: { routes: [{ name: "index" }] } }] } }),
+              target: state.key,
             });
+            if (atHome) navigate();
+            else resetWithFade(navigate);
           },
         })}
         options={{
@@ -156,10 +213,14 @@ export default function TabLayout() {
             event.preventDefault();
             if (isTabHome(navigation.getState(), "(profile)", "profile")) return;
             // Select Profile and reset its nested stack in the same action.
-            navigation.dispatch({
-              ...CommonActions.navigate("(profile)", { state: { routes: [{ name: "profile", state: { routes: [{ name: "index" }] } }] } }),
-              target: navigation.getState().key,
+            const state = navigation.getState();
+            const atHome = tabHasHome(state, "(profile)", "profile");
+            const navigate = () => navigation.dispatch({
+              ...CommonActions.navigate("(profile)", atHome ? undefined : { state: { routes: [{ name: "profile", state: { routes: [{ name: "index" }] } }] } }),
+              target: state.key,
             });
+            if (atHome) navigate();
+            else resetWithFade(navigate);
           },
         })}
         options={() => ({
@@ -177,5 +238,6 @@ export default function TabLayout() {
         })}
       />
     </Tabs>
+    </TabResetFadeContext.Provider>
   );
 }

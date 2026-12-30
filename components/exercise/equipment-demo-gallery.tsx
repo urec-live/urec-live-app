@@ -1,6 +1,6 @@
 import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
 import type { AppColors } from '@/constants/displayTheme';
-import { useExerciseDetailPathname } from "@/components/navigation/exercise-navigation-context";
+import { useExerciseDetailPathname, useMachineDetailPathname } from "@/components/navigation/exercise-navigation-context";
 import { Image } from "expo-image";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
@@ -102,14 +102,17 @@ interface Props {
   hasGym: boolean;
   aliases?: string[];
   previewEquipment?: { name: string; machineId: string }[];
+  sourceExerciseId?: string;
+  fromMachineId?: string;
 }
 
-export default function EquipmentDemoGallery({ exercise, username, genericEquipmentName, hasGym, aliases, previewEquipment }: Props) {
+export default function EquipmentDemoGallery({ exercise, username, genericEquipmentName, hasGym, aliases, previewEquipment, sourceExerciseId, fromMachineId }: Props) {
   const themeColors = useAppColors();
   const styles = useThemedStyles(createStyles);
 
   const router = useRouter();
   const exerciseDetailPathname = useExerciseDetailPathname();
+  const machineDetailPathname = useMachineDetailPathname();
   const { name: exerciseName, custom: isCustomExercise } = exercise;
   const names = [exerciseName, ...(aliases ?? [])].map(name => name.trim().toLowerCase());
   const setupName = isCustomExercise ? undefined : names.find(name => variationSetups(name));
@@ -155,6 +158,7 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
         <DemoCarousel
           key={demos.map(demo => demo.name).join("|")}
           demos={demos}
+          blockedMachineId={fromMachineId}
           openDemo={demo => {
             if (demo.exercise && demo.exercise.id !== exercise.id) {
               router.push({ pathname: exerciseDetailPathname, params: { id: demo.exercise.id } });
@@ -196,9 +200,10 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
           key={JSON.stringify(demos)}
           locateExercise={hasGym && username ? exerciseName : undefined}
           demos={demos}
+          blockedMachineId={fromMachineId}
           openDemo={({ machineId }) => {
             if (machineId !== undefined) {
-              router.push({ pathname: "/machine/[id]", params: { id: String(machineId) } });
+              router.push({ pathname: machineDetailPathname, params: { id: String(machineId), fromExerciseId: sourceExerciseId ?? String(exercise.id) } });
             }
           }}
         />
@@ -256,12 +261,13 @@ export function ExerciseReplacementSheet({ name, demos, close, replace }: {
   );
 }
 
-function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locateExercise }: {
+function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locateExercise, blockedMachineId }: {
   demos: Demo[];
   locateExercise?: string;
   openDemo?: (demo: Demo) => void;
   renderAction?: (demo: Demo) => ReactNode;
   currentExerciseId?: number;
+  blockedMachineId?: string;
 }) {
   const themeColors = useAppColors();
   const styles = useThemedStyles(createStyles);
@@ -287,7 +293,9 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
       >
         {demos.map((demo, index) => {
           const { name, machineId, exercise, bundled } = demo;
-          const canOpen = machineId !== undefined || (exercise && exercise.id !== currentExerciseId);
+          const canOpen = machineId !== undefined
+            ? String(machineId) !== blockedMachineId
+            : exercise && exercise.id !== currentExerciseId;
           const title = (
             <Text style={styles.name}>{name}</Text>
           );

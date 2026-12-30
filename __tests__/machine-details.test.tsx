@@ -5,13 +5,14 @@ import MachineDetails from "@/app/(tabs)/(equipment)/machine/[id]";
 import { cacheKeys } from "@/services/cachedResources";
 import { clearCache, patchCachedMachine, writeCached } from "@/services/resourceCache";
 
+let mockFromExerciseId: string | undefined;
 const mockRouter = { push: jest.fn(), back: jest.fn() };
 
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return {
     useRouter: () => mockRouter,
-    useLocalSearchParams: () => ({ id: "12" }),
+    useLocalSearchParams: () => ({ id: "12", fromExerciseId: mockFromExerciseId }),
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
@@ -46,6 +47,7 @@ const NOTHING_OPEN = { equipmentId: 12, openReportCount: 0, worstSeverity: null,
 describe("Machine details screen", () => {
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockFromExerciseId = undefined;
     // Saved machine data would otherwise carry over from the previous test
     await clearCache();
     mockGetMachineById.mockResolvedValue({ id: 12, name: "Leg Press", status: "Available", exercise: "Leg Press" });
@@ -156,7 +158,7 @@ describe("Machine details screen", () => {
     ]);
     render(<MachineDetails />);
     fireEvent.press(await screen.findByRole("link", { name: "View Bench Press" }));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 7 } });
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 7, fromMachineId: "12" } });
     expect(screen.getByLabelText("Bench Press demonstration")).toBeTruthy();
     expect(screen.getByRole("header", { name: "Linked exercises" })).toBeTruthy();
     expect(screen.getByText("Muscle groups")).toBeTruthy();
@@ -165,7 +167,7 @@ describe("Machine details screen", () => {
     expect(screen.getByText("2 / 2")).toBeTruthy();
     expect(screen.getByText("No demonstration available yet.")).toBeTruthy();
     fireEvent.press(screen.getByRole("link", { name: "View Incline Press" }));
-    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 18 } });
+    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 18, fromMachineId: "12" } });
   });
 
   it("opens the report form for this machine", async () => {
@@ -176,4 +178,24 @@ describe("Machine details screen", () => {
 
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/report-issue", params: { id: "12" } });
   });
+});
+
+it("disables the source exercise while leaving other linked exercises available", async () => {
+  jest.clearAllMocks();
+  await clearCache();
+  mockFromExerciseId = "7";
+  mockGetMachineIssueStatus.mockResolvedValue(NOTHING_OPEN);
+  mockGetMachineById.mockResolvedValue({ id: 12, name: "Bench", status: "Available" });
+  mockGetExercises.mockResolvedValue([
+    { id: 7, name: "Bench Press", muscleGroup: "Chest" },
+    { id: 18, name: "Incline Press", muscleGroup: "Chest" },
+  ]);
+  render(<MachineDetails />);
+  const source = await screen.findByRole("link", { name: "View Bench Press" });
+  expect(source.props.accessibilityState.disabled).toBe(true);
+  fireEvent.press(source);
+  expect(mockRouter.push).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByRole("link", { name: "View Incline Press" }));
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 18, fromMachineId: "12" } });
+  mockFromExerciseId = undefined;
 });

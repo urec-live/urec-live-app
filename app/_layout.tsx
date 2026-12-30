@@ -1,3 +1,4 @@
+import { fadeTransition } from "@/components/navigation/transitions";
 import * as Sentry from '@sentry/react-native';
 import { BackgroundArt } from '@/components/display/BackgroundArt';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -51,7 +52,7 @@ function RootLayoutNav() {
       {user ? <DailyWorkoutSummary /> : null}
       {user ? <WorkoutNudgeListener username={user.username} /> : null}
       {user && <GuestBackupWorker />}
-      <Stack key={gym?.id ?? "independent"} screenOptions={{ headerShown: false }}>
+      <Stack key={gym?.id ?? "independent"} screenOptions={{ ...fadeTransition, headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack>
       {user ? <ActiveExerciseTracker /> : null}

@@ -1,3 +1,4 @@
+import { useMachineDetailPathname, useMachineExercisePathname } from "@/components/navigation/exercise-navigation-context";
 import React from "react";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -31,8 +32,12 @@ function Root() {
 }
 function FixtureScreen() {
   const pathname = usePathname();
+  const machinePathname = useMachineDetailPathname();
+  const machineExercisePathname = useMachineExercisePathname();
   const content = <View>
     <Text>{`Screen ${pathname}`}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open equipment in current tab" onPress={() => router.push({ pathname: machinePathname, params: { id: 12 } })}><Text>Current tab equipment</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open linked machine exercise" onPress={() => router.push({ pathname: machineExercisePathname, params: { id: 3 } })}><Text>Linked exercise</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open machine" onPress={() => router.push({ pathname: "/machine/[id]", params: { id: 12 } })}><Text>Machine</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open equipment exercise" onPress={() => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 3 } })}><Text>Exercise</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open workout exercise" onPress={() => router.push({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 3 } })}><Text>Workout exercise</Text></Pressable>
@@ -203,4 +208,18 @@ it("returns from gym settings to Profile when opened there", async () => {
   await expectPath(result, "/settings/gym", "profile");
   press("Go back");
   await expectPath(result, "/profile/settings", "profile");
+});
+
+it("keeps Workout equipment and its linked exercises inside Workout", async () => {
+  const result = start("/workout");
+  press("Open workout exercise");
+  await expectPath(result, "/exercise/3", "workout");
+  press("Open equipment in current tab");
+  await expectPath(result, "/machine/12", "workout");
+  press("Open linked machine exercise");
+  await expectPath(result, "/exercise/3", "workout");
+  press("Go back");
+  await expectPath(result, "/machine/12", "workout");
+  press("Go back");
+  await expectPath(result, "/exercise/3", "workout");
 });

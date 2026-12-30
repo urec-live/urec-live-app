@@ -82,11 +82,11 @@ it("finds the same catalog exercise by name and alias and displays linked detail
 
     fireEvent.press(screen.getByRole("link", { name: "View Cybex Prestige Cable Column, floor 1" }));
     expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/machine/[id]", params: { id: "urec-preview-F1-13" },
+      pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "urec-preview-F1-13", fromExerciseId: "urec-preview-cable-triceps-pushdown" },
     });
     fireEvent.press(within(screen.getByLabelText("Equipment demos")).getByRole("link", { name: "Cybex Prestige Cable Column" }));
     expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/machine/[id]", params: { id: "urec-preview-F1-13" },
+      pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "urec-preview-F1-13", fromExerciseId: "urec-preview-cable-triceps-pushdown" },
     });
 
     detail.unmount();
@@ -97,7 +97,7 @@ it("finds the same catalog exercise by name and alias and displays linked detail
     expect(screen.getByText(/^Floor 1/)).toBeTruthy();
     fireEvent.press(screen.getByRole("link", { name: "View Leg Extension" }));
     expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: "urec-preview-leg-extension" },
+      pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: "urec-preview-leg-extension", fromMachineId: "urec-preview-F1-44" },
     });
 
     machine.unmount();
