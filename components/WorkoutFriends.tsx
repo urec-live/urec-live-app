@@ -4,7 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { WorkoutSheet, WorkoutSheetButton } from "./workout/WorkoutSheet";
 
 import { isAxiosError } from "axios";
-import { useFocusEffect } from "expo-router";
+import { useDeferredFocusEffect } from "@/hooks/useDeferredFocusEffect";
 import { useCallback, useRef, useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { workoutFriendsAPI } from "@/services/workoutFriendsAPI";
@@ -45,11 +45,15 @@ export default function WorkoutFriends({ username, target, compact = false }: { 
     }
   }, []);
 
-  useFocusEffect(useCallback(() => {
+  useDeferredFocusEffect(useCallback(() => {
+    let active = true;
     void refresh();
-    void getNudgeToken(username).then((token) => setNotifications(!!token)).catch(() => {});
+    void getNudgeToken(username).then((token) => {
+      if (active) setNotifications(!!token);
+    }).catch(() => {});
     const timer = setInterval(() => void refresh(), 30_000);
     return () => {
+      active = false;
       clearInterval(timer);
       refreshId.current++;
     };

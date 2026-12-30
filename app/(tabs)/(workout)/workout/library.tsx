@@ -23,9 +23,8 @@ import { isSelectableExercise } from "@/utils/exerciseCatalog";
 import { exerciseCatalogPreviewEnabled, filterPreviewExercises, previewCatalog } from "@/utils/exerciseCatalogPreview";
 import { useGym } from "@/contexts/GymContext";
 import { useWorkout } from "@/contexts/WorkoutContext";
-import Animated, { cancelAnimation, Easing, FadeIn, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { cancelAnimation, Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
-const categoryFade = FadeIn.duration(220).reduceMotion(ReduceMotion.System);
 const ListRevealContext = createContext<SharedValue<number> | null>(null);
 
 function LibraryCell({ style, index = 0, ...props }: React.ComponentProps<typeof View> & { index?: number }) {
@@ -192,7 +191,7 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
   const error = preview ? "" : signedIn ? (queryPending ? "" : memberError) : guestCatalog.error && !guestCatalog.data
     ? "Connect to download the exercise library for offline use." : "";
   const listReveal = useSharedValue(1);
-  const revealedQuery = useRef<string | null>(null);
+  const libraryFocused = useRef(true);
   const [categoryTransition, setCategoryTransition] = useState<"idle" | "waiting">("idle");
   const selectCategory = (value: string) => {
     if (value === trainingType) return;
@@ -202,16 +201,22 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
     setCategoryTransition("waiting");
   };
   useLayoutEffect(() => {
-    if (loading) return;
-    if (categoryTransition !== "waiting" && revealedQuery.current === queryKey) return;
-    revealedQuery.current = queryKey;
+    // Content stays opaque during navigation. Only a deliberate category change
+    // reveals rows; mounting, refocusing, and fetching must not start a second
+    // animation alongside the native screen transition.
+    if (!libraryFocused.current || loading || categoryTransition !== "waiting") return;
     listReveal.value = 0;
     listReveal.value = withTiming(1, { duration: 280, easing: Easing.linear, reduceMotion: ReduceMotion.System });
-    if (categoryTransition === "waiting") setCategoryTransition("idle");
-  }, [categoryTransition, loading, queryKey, listReveal]);
-  useEffect(() => () => {
-    cancelAnimation(listReveal);
-  }, [listReveal]);
+    setCategoryTransition("idle");
+  }, [categoryTransition, loading, listReveal]);
+  useFocusEffect(useCallback(() => {
+    libraryFocused.current = true;
+    return () => {
+      libraryFocused.current = false;
+      cancelAnimation(listReveal);
+      listReveal.value = 1;
+    };
+  }, [listReveal]));
   const filterCount =
     Number(!!muscleGroup) + Number(!!equipmentType) + Number(!!gym && atMyGym);
   const load = useCallback(
@@ -690,12 +695,12 @@ function LibraryContent({ signedIn }: { signedIn: boolean }) {
               }}
               ListEmptyComponent={
                 loading ? categoryTransition !== "idle" ? null : (
-                  <Animated.View key={`loading:${queryKey}`} entering={categoryFade} style={styles.loadingState}>
+                  <View key={`loading:${queryKey}`} style={styles.loadingState}>
                     <ActivityIndicator color={themeColors.green} />
                     <Text style={styles.smallText}>
                       Finding your exercises…
                     </Text>
-                  </Animated.View>
+                  </View>
                 ) : error ? null : (
                   <View key={`empty:${queryKey}`} style={styles.emptyState}>
                     <View style={styles.emptyIcon}>

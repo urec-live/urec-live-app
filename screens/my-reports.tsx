@@ -1,3 +1,6 @@
+import { useAppColors, useDisplay, useThemedStyles } from "@/contexts/DisplayContext";
+import type { AppColors } from "@/constants/displayTheme";
+import { useIsFocused } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -18,15 +21,6 @@ import { SEVERITY_DISPLAY, STATUS_DISPLAY, STATUS_STEPS, WITHDRAWN_DISPLAY } fro
 import { issueAPI, IssueReport, IssueStatus } from "@/services/issueAPI";
 import { toWithdrawErrorMessage } from "@/utils/issueErrors";
 
-const colors = {
-  background: "#F4F7F3",
-  ink: "#16392E",
-  muted: "#60756A",
-  green: "#22694F",
-  soft: "#E7EEE3",
-  border: "#DCE4DB",
-};
-
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, {
     month: "short",
@@ -37,6 +31,7 @@ function formatDate(iso: string): string {
 
 /** Submitted → Seen → Repairing → Fixed, filled up to the report's current status. */
 function ProgressStrip({ status }: { status: IssueStatus }) {
+  const styles = useThemedStyles(createStyles);
   const currentIndex = STATUS_STEPS.indexOf(status);
   return (
     <View style={styles.progress}>
@@ -84,12 +79,24 @@ function ReportCard({
   onWithdrawn: (updated: IssueReport) => void;
   onStale: () => void;
 }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
   const [confirming, setConfirming] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const severity = SEVERITY_DISPLAY[report.severity];
   const status = report.withdrawnAt ? WITHDRAWN_DISPLAY : STATUS_DISPLAY[report.status];
+  const statusColor = report.withdrawnAt || report.status === "REPORTED" ? themeColors.muted
+    : report.status === "RESOLVED" ? themeColors.success
+    : report.status === "IN_PROGRESS" ? themeColors.warning : themeColors.info;
+  const statusFill = report.withdrawnAt || report.status === "REPORTED" ? themeColors.pale
+    : report.status === "RESOLVED" ? themeColors.successFill
+    : report.status === "IN_PROGRESS" ? themeColors.warningFill : themeColors.infoFill;
+  const severityColor = report.severity === "OUT_OF_ORDER" ? themeColors.error
+    : report.severity === "DAMAGED" ? themeColors.warning : themeColors.info;
+  const severityFill = report.severity === "OUT_OF_ORDER" ? themeColors.errorFill
+    : report.severity === "DAMAGED" ? themeColors.warningFill : themeColors.infoFill;
   const isOpen = report.status !== "RESOLVED";
 
   const withdraw = async () => {
@@ -113,14 +120,14 @@ function ReportCard({
         <Text style={styles.machineName} numberOfLines={1}>
           {report.equipmentName}
         </Text>
-        <View style={[styles.statusPill, { backgroundColor: `${status.color}1A` }]}>
-          <Text style={[styles.statusPillText, { color: status.color }]}>{status.label}</Text>
+        <View style={[styles.statusPill, { backgroundColor: statusFill }]}>
+          <Text style={[styles.statusPillText, { color: statusColor }]}>{status.label}</Text>
         </View>
       </View>
       <View style={styles.metaRow}>
-        <View style={[styles.severityChip, { backgroundColor: severity.tint }]}>
-          <MaterialCommunityIcons name={severity.icon} size={13} color={severity.color} />
-          <Text style={[styles.severityChipText, { color: severity.color }]}>{severity.short}</Text>
+        <View style={[styles.severityChip, { backgroundColor: severityFill }]}>
+          <MaterialCommunityIcons name={severity.icon} size={13} color={severityColor} />
+          <Text style={[styles.severityChipText, { color: severityColor }]}>{severity.short}</Text>
         </View>
         <Text style={styles.date}>Reported {formatDate(report.reportedAt)}</Text>
       </View>
@@ -172,7 +179,7 @@ function ReportCard({
               style={[styles.withdrawButton, withdrawing && styles.buttonDisabled]}
             >
               {withdrawing ? (
-                <ActivityIndicator size="small" color="#fff" />
+                <ActivityIndicator size="small" color={themeColors.onError} />
               ) : (
                 <Text style={styles.withdrawButtonText}>Withdraw report</Text>
               )}
@@ -190,6 +197,10 @@ function ReportCard({
 }
 
 export default function MyReportsScreen() {
+  const themeColors = useAppColors();
+  const { dark } = useDisplay();
+  const focused = useIsFocused();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const [reports, setReports] = useState<IssueReport[]>([]);
   const [loading, setLoading] = useState(true);
@@ -227,7 +238,7 @@ export default function MyReportsScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="dark" />
+      {focused && <StatusBar style={dark ? "light" : "dark"} />}
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -235,7 +246,7 @@ export default function MyReportsScreen() {
           onPress={goBack}
           style={styles.backButton}
         >
-          <MaterialCommunityIcons name="chevron-left" size={30} color={colors.green} />
+          <MaterialCommunityIcons name="chevron-left" size={30} color={themeColors.green} />
         </Pressable>
         <Text accessibilityRole="header" style={styles.title}>Equipment reports</Text>
       </View>
@@ -243,7 +254,7 @@ export default function MyReportsScreen() {
 
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.green} accessibilityLabel="Loading reports" />
+          <ActivityIndicator size="large" color={themeColors.green} accessibilityLabel="Loading reports" />
         </View>
       ) : (
         <FlatList showsHorizontalScrollIndicator={false}
@@ -258,14 +269,14 @@ export default function MyReportsScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => load(true)}
-              tintColor={colors.green}
-              colors={[colors.green]}
+              tintColor={themeColors.green}
+              colors={[themeColors.green]}
             />
           }
           ListEmptyComponent={
             loadFailed ? (
               <View style={styles.empty}>
-                <MaterialCommunityIcons name="wifi-off" size={44} color="#ccc" />
+                <MaterialCommunityIcons name="wifi-off" size={44} color={themeColors.muted} />
                 <Text style={styles.emptyTitle}>{"Couldn't load your reports"}</Text>
                 <Text style={styles.emptyText}>Pull down to try again.</Text>
               </View>
@@ -273,7 +284,7 @@ export default function MyReportsScreen() {
               <View style={styles.emptyContent}>
                 <View style={styles.emptyCard}>
                   <View style={styles.emptyIcon}>
-                    <MaterialCommunityIcons name="clipboard-check-outline" size={34} color={colors.green} />
+                    <MaterialCommunityIcons name="clipboard-check-outline" size={34} color={themeColors.green} />
                   </View>
                   <Text accessibilityRole="header" style={styles.emptyCardTitle}>No reports yet</Text>
                   <Text style={styles.emptyCardText}>
@@ -300,17 +311,17 @@ export default function MyReportsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: "transparent",
     paddingHorizontal: 20,
     paddingTop: 18,
   },
   header: { flexDirection: "row", alignItems: "center", gap: 12 },
   backButton: { minWidth: 30, minHeight: 44, justifyContent: "center" },
-  title: { flexShrink: 1, color: colors.ink, fontSize: 28, fontWeight: "700" },
-  subtitle: { marginTop: 12, marginBottom: 16, color: colors.muted, fontSize: 14, lineHeight: 20 },
+  title: { flexShrink: 1, color: themeColors.forest, fontSize: 28, fontWeight: "700" },
+  subtitle: { marginTop: 12, marginBottom: 16, color: themeColors.muted, fontSize: 14, lineHeight: 20 },
   centered: {
     flex: 1,
     justifyContent: "center",
@@ -321,12 +332,12 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   card: {
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderRadius: 14,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: themeColors.line,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -343,7 +354,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 17,
     fontWeight: "800",
-    color: "#1a1a1a",
+    color: themeColors.forest,
   },
   statusPill: {
     borderRadius: 12,
@@ -374,11 +385,11 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: 12,
-    color: "#999",
+    color: themeColors.muted,
   },
   description: {
     fontSize: 14,
-    color: "#444",
+    color: themeColors.muted,
     lineHeight: 20,
     marginTop: 10,
   },
@@ -398,7 +409,7 @@ const styles = StyleSheet.create({
   progressLine: {
     flex: 1,
     height: 2,
-    backgroundColor: "#e0e0e0",
+    backgroundColor: themeColors.line,
   },
   progressLineHidden: {
     backgroundColor: "transparent",
@@ -407,23 +418,23 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#e0e0e0",
+    backgroundColor: themeColors.line,
   },
   progressReached: {
-    backgroundColor: "#4CAF50",
+    backgroundColor: themeColors.green,
   },
   progressLabel: {
     fontSize: 11,
-    color: "#aaa",
+    color: themeColors.muted,
     marginTop: 4,
   },
   progressLabelReached: {
-    color: "#1a1a1a",
+    color: themeColors.forest,
     fontWeight: "600",
   },
   withdrawnNote: {
     fontSize: 13,
-    color: "#757575",
+    color: themeColors.muted,
     marginTop: 12,
   },
   withdrawLink: {
@@ -433,12 +444,12 @@ const styles = StyleSheet.create({
   withdrawLinkText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#757575",
+    color: themeColors.muted,
     textDecorationLine: "underline",
   },
   confirmBox: {
-    backgroundColor: "#FDECEA",
-    borderColor: "#F5C2C0",
+    backgroundColor: themeColors.errorFill,
+    borderColor: themeColors.error,
     borderWidth: 1,
     borderRadius: 10,
     padding: 12,
@@ -447,11 +458,11 @@ const styles = StyleSheet.create({
   confirmTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#1a1a1a",
+    color: themeColors.forest,
   },
   confirmText: {
     fontSize: 13,
-    color: "#555",
+    color: themeColors.muted,
     lineHeight: 18,
     marginTop: 4,
   },
@@ -464,19 +475,19 @@ const styles = StyleSheet.create({
   keepButton: {
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#ccc",
-    backgroundColor: "#fff",
+    borderColor: themeColors.line,
+    backgroundColor: themeColors.paper,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
   keepButtonText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#444",
+    color: themeColors.muted,
   },
   withdrawButton: {
     borderRadius: 20,
-    backgroundColor: "#D32F2F",
+    backgroundColor: themeColors.error,
     paddingHorizontal: 14,
     paddingVertical: 8,
     minWidth: 130,
@@ -485,13 +496,13 @@ const styles = StyleSheet.create({
   withdrawButtonText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#fff",
+    color: themeColors.onError,
   },
   buttonDisabled: {
     opacity: 0.6,
   },
   withdrawError: {
-    color: "#B71C1C",
+    color: themeColors.error,
     fontSize: 13,
     marginTop: 8,
   },
@@ -500,8 +511,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: "#fff",
+    borderColor: themeColors.line,
+    backgroundColor: themeColors.paper,
     paddingHorizontal: 27,
     paddingTop: 30,
     paddingBottom: 23,
@@ -510,20 +521,20 @@ const styles = StyleSheet.create({
     width: 65,
     height: 65,
     borderRadius: 21,
-    backgroundColor: colors.soft,
+    backgroundColor: themeColors.pale,
     alignItems: "center",
     justifyContent: "center",
   },
   emptyCardTitle: {
     marginTop: 29,
-    color: colors.ink,
+    color: themeColors.forest,
     fontSize: 24,
     fontWeight: "700",
     textAlign: "center",
   },
   emptyCardText: {
     marginTop: 20,
-    color: colors.muted,
+    color: themeColors.muted,
     fontSize: 14,
     lineHeight: 19,
     textAlign: "center",
@@ -536,18 +547,18 @@ const styles = StyleSheet.create({
     marginTop: 25,
     padding: 10,
     borderRadius: 14,
-    backgroundColor: colors.soft,
+    backgroundColor: themeColors.pale,
   },
-  gymButtonText: { color: colors.green, fontSize: 14, fontWeight: "700", textAlign: "center" },
+  gymButtonText: { color: themeColors.green, fontSize: 14, fontWeight: "700", textAlign: "center" },
   note: {
     minHeight: 111,
     padding: 17,
     borderRadius: 20,
-    backgroundColor: colors.soft,
+    backgroundColor: themeColors.pale,
     gap: 12,
   },
-  noteTitle: { color: colors.ink, fontSize: 15, fontWeight: "700" },
-  noteText: { color: colors.muted, fontSize: 13, lineHeight: 18, maxWidth: 265 },
+  noteTitle: { color: themeColors.forest, fontSize: 15, fontWeight: "700" },
+  noteText: { color: themeColors.muted, fontSize: 13, lineHeight: 18, maxWidth: 265 },
   empty: {
     alignItems: "center",
     paddingVertical: 60,
@@ -556,12 +567,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#1a1a1a",
+    color: themeColors.forest,
     marginTop: 12,
   },
   emptyText: {
     fontSize: 14,
-    color: "#888",
+    color: themeColors.muted,
     textAlign: "center",
     marginTop: 6,
     lineHeight: 20,

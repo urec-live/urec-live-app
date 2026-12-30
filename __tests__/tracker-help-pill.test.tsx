@@ -57,7 +57,7 @@ describe("Workout tracker: call staff", () => {
 
     await screen.findByRole("button", { name: "Call staff for help" });
     expect(mockContext.callStaff).not.toHaveBeenCalled();
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/help-request", params: { equipmentCode: "LP01", exerciseName: "Leg Press" } });
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/(tabs)/(workout)/help-request", params: { equipmentCode: "LP01", exerciseName: "Leg Press" } });
   });
 
   it("shows the open request's status and opens it without calling again", () => {
@@ -67,7 +67,7 @@ describe("Workout tracker: call staff", () => {
     expect(screen.getByText("Help: Too busy")).toBeTruthy();
     fireEvent.press(pill("View your help request"));
 
-    expect(mockRouter.push).toHaveBeenCalledWith("/help-request");
+    expect(mockRouter.push).toHaveBeenCalledWith("/(tabs)/(workout)/help-request");
     expect(mockContext.callStaff).not.toHaveBeenCalled();
   });
 

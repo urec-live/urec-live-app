@@ -136,10 +136,10 @@ export default function ActiveExerciseTracker() {
 
   const handleHelp = async () => {
     if (activeRequest) {
-      router.push("/help-request");
+      router.push("/(tabs)/(workout)/help-request");
       return;
     }
-    router.push({ pathname: "/help-request", params: { equipmentCode: currentSession.machineCode, exerciseName: currentSession.exerciseName } });
+    router.push({ pathname: "/(tabs)/(workout)/help-request", params: { equipmentCode: currentSession.machineCode, exerciseName: currentSession.exerciseName } });
   };
 
   return (
@@ -164,7 +164,7 @@ export default function ActiveExerciseTracker() {
         <TouchableOpacity
           style={styles.reportButton}
           onPress={() =>
-            router.push({ pathname: "/report-issue", params: { code: currentSession.machineCode } })
+            router.push({ pathname: "/(tabs)/(workout)/report-issue", params: { code: currentSession.machineCode } })
           }
           accessibilityLabel="Report a problem with this machine"
         >
