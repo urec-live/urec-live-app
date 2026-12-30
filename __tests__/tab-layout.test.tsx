@@ -62,16 +62,17 @@ describe("tab bar", () => {
     expect(tabBarAsDrawn()).toMatchObject({ height: 64, paddingBottom: 8 });
   });
 
-  it("always shows Workout, History, League and Profile; AI for every member and Equipment only with a gym", () => {
+  it("hides League while keeping its route; shows Explore for members with a gym", () => {
     asPlatform("android");
     render(<TabLayout />);
     const shown = () => mockTabs.screens.filter((s) => s.options?.href !== null).map((s) => s.name.replace(/[()]/g, ""));
 
-    expect(shown()).toEqual(["workout", "history", "league", "ai", "profile"]);
+    expect(shown()).toEqual(["workout", "history", "ai", "profile"]);
+    expect(mockTabs.screens.find((s) => s.name === "(league)")?.options?.href).toBeNull();
 
     mockGym = { id: 1, name: "UREC" };
     render(<TabLayout />);
-    expect(shown()).toEqual(["workout", "equipment", "history", "league", "ai", "profile"]);
+    expect(shown()).toEqual(["workout", "equipment", "history", "ai", "profile"]);
   });
 
   it.each(["workout", "profile"])("does not navigate or reset when %s home is already selected", (home) => {

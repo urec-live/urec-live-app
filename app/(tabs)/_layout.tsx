@@ -6,9 +6,8 @@ import { useAuth } from "@/contexts/AuthContext";
 
 import { CommonActions } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { BlurView } from "expo-blur";
 import { Tabs } from "expo-router";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, View } from "react-native";
 
 import { MattAvatar } from "@/components/matt/MattAvatar";
 import { useGym } from "@/contexts/GymContext";
@@ -97,22 +96,15 @@ export default function TabLayout() {
         transitionSpec: { animation: "timing", config: { duration: FADE_DURATION_MS } },
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: themeColors.paper,
-          borderTopWidth: 1,
-          borderTopColor: themeColors.line,
+          backgroundColor: "transparent",
+          borderTopWidth: 0,
           elevation: 0,
           paddingTop: 7,
+          paddingHorizontal: 16,
           // Web only. On a phone, even `height: undefined` here replaces the height and bottom inset
           // React Navigation works out, and the tab bar collapses to nothing.
           ...(Platform.OS === "web" && { height: 64, paddingBottom: 8 }),
         },
-        tabBarBackground: () => (
-          <BlurView
-            intensity={60}
-            tint={dark ? "dark" : "light"}
-            style={StyleSheet.absoluteFill}
-          />
-        ),
         tabBarActiveTintColor: themeColors.green,
         tabBarInactiveTintColor: themeColors.muted,
         tabBarLabelPosition: "below-icon",
@@ -162,7 +154,7 @@ export default function TabLayout() {
             <View style={iconBackground(focused)}>
             <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <MaterialCommunityIcons name="compass-outline" size={size} color={color} />
-              <View style={{ position: "absolute", right: -3, bottom: -1, backgroundColor: themeColors.paper, borderRadius: 7, padding: 1 }}>
+              <View style={{ position: "absolute", right: -3, bottom: -1, borderRadius: 7, padding: 1 }}>
                 <MaterialCommunityIcons name="dumbbell" size={12} color={color} />
               </View>
             </View>
@@ -185,6 +177,7 @@ export default function TabLayout() {
         name="(league)"
         options={{
           title: "League",
+          href: null,
           tabBarIcon: ({ color, size, focused }) => (
             <View style={iconBackground(focused)}>
             <MaterialCommunityIcons name="trophy" size={size} color={color} />
