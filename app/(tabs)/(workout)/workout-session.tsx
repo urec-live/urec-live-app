@@ -905,13 +905,9 @@ function Logger({ days, date, day, session, sessionId, live, actions, catalog, h
 
   function openEquipment(block: ExerciseBlock) {
     closeExerciseMenu();
-    if (block.exerciseId == null) {
-      router.push("/equipment");
-      return;
-    }
     router.push({
-      pathname: "/workout/equipment/[exercise]",
-      params: { exercise: block.name, exerciseId: block.exerciseId, loggingMode: block.mode, muscle: block.muscle },
+      pathname: "/(tabs)/(workout)/workout/equipment/[exercise]",
+      params: { exercise: block.name, exerciseId: block.exerciseId ?? undefined, loggingMode: block.mode, muscle: block.muscle },
     });
   }
 

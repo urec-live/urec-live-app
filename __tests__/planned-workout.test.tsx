@@ -270,7 +270,7 @@ it("offers workout and equipment details for a card", () => {
   fireEvent.press(screen.getByLabelText("About Pulldown"));
   fireEvent.press(screen.getByRole("button", { name: "Open Equipment" }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 11 } });
-  expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/workout/equipment/[exercise]" }));
+  expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/(tabs)/(workout)/workout/equipment/[exercise]" }));
 });
 
 

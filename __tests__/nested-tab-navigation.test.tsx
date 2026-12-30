@@ -1,3 +1,4 @@
+import { useMachineDetailPathname, useMachineExercisePathname } from "@/components/navigation/exercise-navigation-context";
 import React from "react";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -33,8 +34,12 @@ function Root() {
 }
 function FixtureScreen() {
   const pathname = usePathname();
+  const machinePathname = useMachineDetailPathname();
+  const machineExercisePathname = useMachineExercisePathname();
   const content = <View>
     <Text>{`Screen ${pathname}`}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open equipment in current tab" onPress={() => router.push({ pathname: machinePathname, params: { id: 12 } })}><Text>Current tab equipment</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open linked machine exercise" onPress={() => router.push({ pathname: machineExercisePathname, params: { id: 3 } })}><Text>Linked exercise</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open machine" onPress={() => router.push({ pathname: "/machine/[id]", params: { id: 12 } })}><Text>Machine</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open equipment exercise" onPress={() => router.push({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 3 } })}><Text>Exercise</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open workout exercise" onPress={() => router.push({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 3 } })}><Text>Workout exercise</Text></Pressable>
@@ -99,9 +104,9 @@ async function expectPath(result: ReturnType<typeof start>, pathname: string, ta
 const press = (name: string) => fireEvent.press(screen.getByRole("button", { name }));
 beforeEach(() => { mockUser = { username: "sam" }; mockGym = { id: 7, name: "UREC" }; });
 
-it("switches all six native tabs with no separate navigation bar", async () => {
+it("switches all five native tabs with no separate navigation bar", async () => {
   const result = start("/workout");
-  for (const tab of ["Explore", "History", "League", "AI", "Profile", "Workout"]) {
+  for (const tab of ["Explore", "History", "AI", "Profile", "Workout"]) {
     fireEvent.press(screen.getByText(tab));
     await expectTab(result, tab === "Explore" ? "equipment" : tab.toLowerCase());
   }
@@ -224,4 +229,18 @@ it.each(["workout", "profile"] as const)("keeps every split screen inside the %s
   await expectPath(result, "/workout-splits/2", tab);
   fireEvent.press(screen.getByText("History"));
   await expectTab(result, "history");
+});
+
+it("keeps Workout equipment and its linked exercises inside Workout", async () => {
+  const result = start("/workout");
+  press("Open workout exercise");
+  await expectPath(result, "/exercise/3", "workout");
+  press("Open equipment in current tab");
+  await expectPath(result, "/machine/12", "workout");
+  press("Open linked machine exercise");
+  await expectPath(result, "/exercise/3", "workout");
+  press("Go back");
+  await expectPath(result, "/machine/12", "workout");
+  press("Go back");
+  await expectPath(result, "/exercise/3", "workout");
 });

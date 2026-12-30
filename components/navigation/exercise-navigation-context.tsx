@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 
 /** Shared exercise details stay in the stack that opened them. */
-export const ExerciseNavigationContext = createContext<"workout" | "equipment" | "ai">("workout");
+export const ExerciseNavigationContext = createContext<"workout" | "equipment" | "ai" | null>(null);
 export function useExerciseDetailPathname() {
   const stack = useContext(ExerciseNavigationContext);
   return stack === "ai" ? "/(tabs)/(ai)/explore/exercise/[id]" as const : stack === "equipment"
@@ -9,9 +9,18 @@ export function useExerciseDetailPathname() {
     : "/(tabs)/(workout)/exercise/[id]" as const;
 }
 
-/** Machine pages normally belong to Equipment, including isolated screen renders. */
+/** Equipment links retain the tab that opened the exercise or equipment list. */
+export function useMachineDetailPathname() {
+  const stack = useContext(ExerciseNavigationContext);
+  return stack === "ai" ? "/(tabs)/(ai)/explore/machine/[id]" as const : stack === "equipment"
+    ? "/(tabs)/(equipment)/machine/[id]" as const
+    : "/(tabs)/(workout)/machine/[id]" as const;
+}
+
+/** Isolated machine renders default to Equipment; mounted routes use their tab's provider. */
 export function useMachineExercisePathname() {
-  return useContext(ExerciseNavigationContext) === "ai"
-    ? "/(tabs)/(ai)/explore/exercise/[id]" as const
+  const stack = useContext(ExerciseNavigationContext);
+  return stack === "ai" ? "/(tabs)/(ai)/explore/exercise/[id]" as const : stack === "workout"
+    ? "/(tabs)/(workout)/exercise/[id]" as const
     : "/(tabs)/(equipment)/exercise/[id]" as const;
 }

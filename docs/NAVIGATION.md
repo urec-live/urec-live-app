@@ -13,14 +13,18 @@ The root Stack contains `(tabs)` and onboarding, which covers the tab bar (see A
 
 Parenthesized groups do not change public URLs. Existing links such as `/machine/12`, `/report-issue`, and `/settings/plan` continue to resolve. Shared screens have thin route files that import one implementation from `screens/`; do not restore duplicate routes at the root.
 
-Exercise details are shared between Workout and Equipment. Use a group-qualified pathname when opening a shared route so the originating stack is explicit:
+Exercise and machine details are shared between Workout and Equipment. Machine links use the originating tab via `useMachineDetailPathname`; linked exercises use the same tab on the machine page. Workout equipment cards and name-only equipment searches remain in Workout. Exercise-to-machine links carry `fromExerciseId`; machine-to-exercise links carry `fromMachineId`. The destination disables the reciprocal link to that exact source and removes its navigation chevron, while other linked items and Back remain available. Use a group-qualified pathname when opening a shared route so the originating stack is explicit:
 
 - Workout: `/(tabs)/(workout)/exercise/[id]`
 - Equipment: `/(tabs)/(equipment)/exercise/[id]`
 
 `ExerciseNavigationContext` keeps variation links in the current exercise stack. Other shared destinations (Matt, reports) also use qualified paths where the caller needs a particular tab. Ordinary unique destinations can keep their public URLs.
 
-Each stack declares its landing screen with `unstable_settings.initialRouteName` for direct links and back navigation. Tabs preserve their own stack when switching destinations. Profile retains the existing behavior of returning to Profile home when its tab is pressed. Authentication guards remain next to the protected stack screens. Gym prerequisites render inside the affected tab through `GymRouteGate`, rather than replacing the root navigator.
+Each stack declares its landing screen with `unstable_settings.initialRouteName` for direct links and back navigation. Tabs preserve their own stack when switching destinations. Profile retains the existing behavior of returning to Profile home when its tab is pressed. Workout and Profile tab presses reuse an existing home route when it is already selected inside the target tab; do not inject a fresh nested state on an ordinary tab switch, because that pushes a duplicate home screen and plays a slide during the fade. Authentication guards remain next to the protected stack screens. Gym prerequisites render inside the affected tab through `GymRouteGate`, rather than replacing the root navigator.
+
+## Transitions
+
+Bottom-navigation changes always fade over 150 ms, including reselecting a tab from one of its detail pages. Tab-driven stack resets commit the fade preset before dispatch; normal detail links and back navigation retain directional slides. Repeated taps on an already visible home screen remain a no-op. Main tabs crossfade over 150 ms. Tabs are mounted eagerly and keep their native stacks attached to avoid empty first frames and attachment flashes during fades. Each native stack screen renders an opaque themed gradient/artwork backdrop so sliding pages do not reveal text from the page underneath; transparent Equipment sheets keep their existing see-through presentation. Root and authentication/onboarding transitions use a 150 ms native fade. Detail screens push from the side and reverse when going back; iOS uses a 280 ms simple push, while Android uses native slide timing. Equipment action sheets slide up over 150 ms on iOS. Shared stack presets live in `components/navigation/transitions.ts`.
 
 ## Above the tabs
 

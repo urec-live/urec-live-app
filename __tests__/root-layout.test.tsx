@@ -29,6 +29,7 @@ jest.mock("expo-router", () => {
     Stack,
     router: { navigate: mockNavigate },
     usePathname: () => mockPathname,
+    useSegments: () => mockPathname.startsWith('/onboarding') ? ['onboarding'] : ['(tabs)'],
     Link: ({ children }: { children?: React.ReactNode }) => <RNText>{children}</RNText>,
   };
 });

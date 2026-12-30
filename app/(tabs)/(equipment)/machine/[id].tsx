@@ -67,7 +67,7 @@ function PreviewMachineDetails({ id }: { id: string }) {
           <LinkedExercisesHeading count={machine.exercises.length} />
           <ExerciseDemos
             exercises={machine.exercises.map(exercise => ({ id: exercise.id, name: exercise.name, gifUrl: null }))}
-            openExercise={id => router.push({ pathname: exercisePathname, params: { id } })}
+            openExercise={exerciseId => router.push({ pathname: exercisePathname, params: { id: exerciseId, fromMachineId: id } })}
           />
         </View>
       </>}
@@ -217,7 +217,7 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
           <ExerciseDemos
             key={machine.id}
             exercises={exercises}
-            openExercise={(id) => router.push({ pathname: exercisePathname, params: { id } })}
+            openExercise={(id) => router.push({ pathname: exercisePathname, params: { id, fromMachineId: String(machineId) } })}
           />
         )}
         {exercisesLoading && !exercises.length && (
@@ -319,6 +319,11 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
   openExercise: (id: Id) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const { fromExerciseId } = useLocalSearchParams<{ fromExerciseId?: string }>();
+
+  const orderedExercises = [...exercises].sort((a, b) =>
+    Number(String(b.id) === fromExerciseId) - Number(String(a.id) === fromExerciseId),
+  );
 
   const { width: windowWidth } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
@@ -335,10 +340,11 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
         accessibilityLabel="Exercise demonstrations"
 
       >
-        {exercises.map((exercise, index) => (
+        {orderedExercises.map((exercise, index) => (
           <View key={exercise.id} style={{ width: pageWidth }}>
             <ExerciseDemo
               exercise={exercise}
+              disabled={String(exercise.id) === fromExerciseId}
               position={exercises.length > 1 ? `${index + 1} / ${exercises.length}` : undefined}
               onPress={() => openExercise(exercise.id)}
             />
@@ -350,9 +356,10 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
   );
 }
 
-function ExerciseDemo({ exercise, position, onPress }: {
+function ExerciseDemo({ exercise, position, onPress, disabled }: {
   exercise: { name: string; gifUrl: string | null };
   position?: string;
+  disabled?: boolean;
   onPress: () => void;
 }) {
 
@@ -366,7 +373,9 @@ function ExerciseDemo({ exercise, position, onPress }: {
     <TouchableOpacity
       accessibilityRole="link"
       accessibilityLabel={`View ${exercise.name}`}
-      accessibilityHint="Opens exercise instructions and details"
+      accessibilityHint={disabled ? "Use Back to return to this exercise" : "Opens exercise instructions and details"}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       activeOpacity={0.9}
       style={styles.demoCard}
       onPress={onPress}
@@ -374,7 +383,7 @@ function ExerciseDemo({ exercise, position, onPress }: {
       <View style={styles.demoHeadingRow}>
       <View style={styles.demoHeader}>
         <Text style={styles.exerciseName}>{exercise.name}</Text>
-        <MaterialCommunityIcons name="chevron-right" size={18} color={themeColors.green} />
+        {!disabled && <MaterialCommunityIcons name="chevron-right" size={18} color={themeColors.green} />}
       </View>
       {position && (
         <View pointerEvents="none" style={styles.demoPosition} accessible accessibilityLabel={`Demo ${position.replace(" / ", " of ")}`}>

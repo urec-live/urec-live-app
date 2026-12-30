@@ -1,3 +1,4 @@
+import { fadeTransition } from "@/components/navigation/transitions";
 import * as Sentry from '@sentry/react-native';
 import { BackgroundArt } from '@/components/display/BackgroundArt';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -6,7 +7,7 @@ import { useDisplay } from '@/contexts/DisplayContext';
 import { DisplayProvider } from '@/contexts/DisplayProvider';
 import { GuestBackupWorker } from "@/components/profile/GuestBackup";
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack, usePathname } from 'expo-router';
+import { Stack, usePathname, useSegments } from 'expo-router';
 import { Platform } from 'react-native';
 import { GymProvider, useGym } from '@/contexts/GymContext';
 import { StatusBar } from 'expo-status-bar';
@@ -53,7 +54,7 @@ function RootLayoutNav() {
       {user ? <WorkoutNudgeListener username={user.username} /> : null}
       {user && <GuestBackupWorker />}
       {user ? <AssistantWorkoutPublisher username={user.username} /> : null}
-      <Stack key={gym?.id ?? "independent"} screenOptions={{ headerShown: false }}>
+      <Stack key={gym?.id ?? "independent"} screenOptions={{ ...fadeTransition, headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* Everything else lives in a tab's own stack (docs/NAVIGATION.md). Onboarding covers the tab bar. */}
         {/* Open signed in or out: pages 1 to 3 run before the account exists, page 4 right after */}
@@ -69,13 +70,16 @@ function AppViewport() {
   const { user } = useAuth();
   const { colors, dark, preferences } = useDisplay();
   const pathname = usePathname();
+  const segments = useSegments();
   const isLogin = !user && pathname === '/login';
+  const isTabs = segments[0] === '(tabs)';
 
   return (
     <LinearGradient colors={colors.canvasGradient} locations={[0, 0.48, 1]}
       start={{ x: 0, y: 0 }} end={{ x: 0.85, y: 1 }} style={styles.viewport}>
       <BackgroundArt pattern={preferences.background} color={colors.green} dark={dark} />
-      <SafeAreaView edges={isLogin ? [] : undefined} style={styles.viewport}>
+      {/* The tab bar owns its bottom inset; the canvas continues behind it. */}
+      <SafeAreaView edges={isLogin ? [] : isTabs ? ['top', 'left', 'right'] : undefined} style={styles.viewport}>
         <RootLayoutNav />
         <StatusBar style={dark ? "light" : "dark"} />
       </SafeAreaView>

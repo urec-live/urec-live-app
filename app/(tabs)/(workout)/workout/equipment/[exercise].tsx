@@ -256,7 +256,7 @@ export default function EquipmentAvailability() {
                   ]}
                   onPress={() => {
                     if (LIVE_AVAILABILITY_ENABLED) openModal(item);
-                    else router.push({ pathname: "/machine/[id]", params: { id: String(item.id) } });
+                    else router.push({ pathname: "/(tabs)/(workout)/machine/[id]", params: { id: String(item.id), ...(exerciseId ? { fromExerciseId: String(exerciseId) } : {}) } });
                   }}
                   disabled={shouldBeVisuallyDisabled}
                 >
