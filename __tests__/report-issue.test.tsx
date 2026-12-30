@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { PanResponder } from "react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 
@@ -223,4 +224,44 @@ describe("Report a problem screen", () => {
     expect(await screen.findByText("Thanks, staff have been notified")).toBeTruthy();
     expect(mockReportIssue).toHaveBeenCalledTimes(2);
   });
+});
+
+
+it("dismisses the report by dragging its top handle without submitting", async () => {
+  jest.clearAllMocks();
+  mockGetMachineById.mockResolvedValue(LEG_PRESS);
+  const responder = jest.spyOn(PanResponder, "create");
+  try {
+    await renderScreen();
+    const config = responder.mock.calls[responder.mock.calls.length - 1][0];
+    const gesture = { dy: 100, dx: 0, vy: 0.2 } as never;
+    expect(config.onMoveShouldSetPanResponder?.({} as never, gesture)).toBe(true);
+    act(() => config.onPanResponderRelease?.({} as never, gesture));
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(mockReportIssue).not.toHaveBeenCalled();
+  } finally {
+    responder.mockRestore();
+  }
+});
+
+
+it("keeps the report panel height stable when its machine finishes loading", async () => {
+  jest.clearAllMocks();
+  mockParams = { id: "12" };
+  let finishLoading!: (value: typeof LEG_PRESS) => void;
+  mockGetMachineById.mockReturnValueOnce(new Promise(resolve => { finishLoading = resolve; }));
+  const responder = jest.spyOn(PanResponder, "create");
+  try {
+    render(<ReportIssueScreen />);
+    expect(screen.getByLabelText("Loading machine")).toBeTruthy();
+    expect(screen.getByTestId("equipment-action-sheet")).toHaveStyle({ height: "65%" });
+    const createdResponders = responder.mock.calls.length;
+    await act(async () => finishLoading(LEG_PRESS));
+    expect(screen.getByText("Leg Press")).toBeTruthy();
+    expect(screen.getByTestId("equipment-action-sheet")).toHaveStyle({ height: "65%" });
+    fireEvent.changeText(descriptionInput(), "Loose cable");
+    expect(responder.mock.calls.length).toBe(createdResponders);
+  } finally {
+    responder.mockRestore();
+  }
 });

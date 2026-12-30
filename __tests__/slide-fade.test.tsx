@@ -31,7 +31,7 @@ it("uses one progress for fade and slide on entry, exit, and cancelled swipes", 
   }
   expect(closing).toEqual([...opening].reverse());
   act(() => progress.setValue(0.5));
-  expect(values().transform).toEqual([{ translateX: 200 }]);
+  expect(values().transform).toEqual([{ translateX: 12 }]);
   expect(values().opacity).toBe(0.5);
   act(() => progress.setValue(1));
   expect(values().opacity).toBe(1);
@@ -45,4 +45,5 @@ it("keeps the underlying card opaque during the page transition", () => {
     act(() => nextProgress.setValue(p));
     expect(values().opacity).toBe(1);
   }
+  expect(values().transform).toEqual([{ translateX: -6 }]);
 });

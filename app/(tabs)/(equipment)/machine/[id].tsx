@@ -1,6 +1,6 @@
 import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
 import type { AppColors } from '@/constants/displayTheme';
-import { useMachineExercisePathname } from "@/components/navigation/exercise-navigation-context";
+import { useMachineActionPathnames, useMachineExercisePathname } from "@/components/navigation/exercise-navigation-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -81,6 +81,7 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
   const styles = useThemedStyles(createStyles);
 
   const router = useRouter();
+  const actionPaths = useMachineActionPathnames();
   const exercisePathname = useMachineExercisePathname();
   const [updating, setUpdating] = useState(false);
   const [issue, setIssue] = useState<MachineIssueStatus | null>(null);
@@ -261,7 +262,7 @@ function LiveMachineDetails({ machineId }: { machineId: number }) {
           accessibilityRole="button"
           style={styles.reportButton}
           onPress={() =>
-            router.push({ pathname: "/report-issue", params: { id: String(machine.id) } })
+            router.push({ pathname: actionPaths.report, params: { id: String(machine.id) } })
           }
         >
           <MaterialCommunityIcons name="alert-circle-outline" size={17} color={themeColors.green} />
@@ -421,12 +422,12 @@ function ExerciseDemo({ exercise, position, onPress, disabled }: {
 const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: themeColors.paper,
+    backgroundColor: "transparent",
     padding: 18,
   },
   scroll: {
     flex: 1,
-    backgroundColor: themeColors.paper,
+    backgroundColor: "transparent",
   },
   scrollContent: {
     paddingHorizontal: 20,

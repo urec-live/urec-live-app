@@ -24,3 +24,17 @@ export function useMachineExercisePathname() {
     ? "/(tabs)/(workout)/exercise/[id]" as const
     : "/(tabs)/(equipment)/exercise/[id]" as const;
 }
+
+/** Machine actions open sheets in the same tab as the machine. */
+export function useMachineActionPathnames() {
+  const stack = useContext(ExerciseNavigationContext);
+  if (stack === "workout") return {
+    help: "/(tabs)/(workout)/help-request" as const,
+    report: "/(tabs)/(workout)/report-issue" as const,
+  };
+  if (stack === "ai") return {
+    help: "/(tabs)/(ai)/help-request" as const,
+    report: "/(tabs)/(ai)/report-issue" as const,
+  };
+  return { help: "/help-request" as const, report: "/report-issue" as const };
+}

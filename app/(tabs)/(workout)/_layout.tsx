@@ -1,7 +1,7 @@
 import { ExerciseNavigationContext } from "@/components/navigation/exercise-navigation-context";
 import { exerciseCatalogPreviewEnabled } from "@/utils/exerciseCatalogPreview";
 import { ScreenBackdrop } from "@/components/navigation/screen-backdrop";
-import { innerFadeTransition, useInnerTransition } from "@/components/navigation/inner-transitions";
+import { innerFadeTransition, innerSheetTransition, useInnerTransition } from "@/components/navigation/inner-transitions";
 import { InnerStack as Stack } from "@/components/navigation/inner-stack";
 import { useAuth } from "@/contexts/AuthContext";
 import GymRouteGate from "@/components/navigation/gym-route-gate";
@@ -23,6 +23,8 @@ export default function WorkoutTabStackLayout() {
           <Stack.Screen name="machine/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={!!user}>
+          <Stack.Screen name="help-request" options={innerSheetTransition} />
+          <Stack.Screen name="report-issue" options={innerSheetTransition} />
           <Stack.Screen name="workout-splits" />
           <Stack.Screen name="settings/gym" />
           <Stack.Screen name="exercise/custom" />

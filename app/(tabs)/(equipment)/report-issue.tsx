@@ -418,5 +418,5 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
 }));
 
 export default function ReportIssueScreen() {
-  return <EquipmentActionSheet label="report a problem"><ReportIssueContent /></EquipmentActionSheet>;
+  return <EquipmentActionSheet label="report a problem" draggable expanded><ReportIssueContent /></EquipmentActionSheet>;
 }
