@@ -1,3 +1,4 @@
+import { useMachineActionPathnames } from "@/components/navigation/exercise-navigation-context";
 import { useThemedStyles } from '@/contexts/DisplayContext';
 import React from "react";
 import { Pressable, Text, View } from "react-native";
@@ -15,12 +16,13 @@ export default function MachineWorkoutActions({
 
   const { activeRequest } = useHelpRequest();
   const router = useRouter();
+  const actionPaths = useMachineActionPathnames();
   const help = async () => {
     if (activeRequest) {
-      router.push("/help-request");
+      router.push(actionPaths.help);
       return;
     }
-    router.push({ pathname: "/help-request", params: { equipmentCode: code, exerciseName } });
+    router.push({ pathname: actionPaths.help, params: { equipmentCode: code, exerciseName } });
   };
   return (
     <View>
@@ -31,7 +33,7 @@ export default function MachineWorkoutActions({
           </Text>
         </Pressable>
         <Link
-          href={{ pathname: "/report-issue", params: { code } }}
+          href={{ pathname: actionPaths.report, params: { code } }}
           style={s.link}
         >
           Report machine

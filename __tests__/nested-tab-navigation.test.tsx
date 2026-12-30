@@ -32,7 +32,10 @@ jest.mock("@/utils/exerciseCatalogPreview", () => ({ exerciseCatalogPreviewEnabl
 function Root() {
   return <Stack screenOptions={{ headerShown: false }}><Stack.Screen name="(tabs)" /></Stack>;
 }
+import { useMachineActionPathnames } from "@/components/navigation/exercise-navigation-context";
+
 function FixtureScreen() {
+  const actionPaths = useMachineActionPathnames();
   const pathname = usePathname();
   const machinePathname = useMachineDetailPathname();
   const machineExercisePathname = useMachineExercisePathname();
@@ -45,8 +48,8 @@ function FixtureScreen() {
     <Pressable accessibilityRole="button" accessibilityLabel="Open workout exercise" onPress={() => router.push({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 3 } })}><Text>Workout exercise</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Explore AI exercise" onPress={() => router.push({ pathname: "/(tabs)/(ai)/explore/exercise/[id]", params: { id: 3 } })}><Text>AI exercise</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Explore AI equipment" onPress={() => router.push({ pathname: "/(tabs)/(ai)/explore/machine/[id]", params: { id: 12 } })}><Text>AI equipment</Text></Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel="Call staff" onPress={() => router.push("/help-request")}><Text>Help</Text></Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel="Report problem" onPress={() => router.push("/report-issue")}><Text>Report</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Call staff" onPress={() => router.push(actionPaths.help)}><Text>Help</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Report problem" onPress={() => router.push(actionPaths.report)}><Text>Report</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open profile settings" onPress={() => router.push("/profile/settings")}><Text>Settings</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open workout gym" onPress={() => router.push("/(tabs)/(workout)/settings/gym")}><Text>Gym</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open profile gym" onPress={() => router.push("/(tabs)/(profile)/settings/gym")}><Text>Profile gym</Text></Pressable>
@@ -271,4 +274,18 @@ it("keeps Workout equipment and its linked exercises inside Workout", async () =
   await expectPath(result, "/machine/12", "workout");
   press("Go back");
   await expectPath(result, "/exercise/3", "workout");
+});
+
+
+it.each(["workout", "ai"])("keeps machine action sheets in %s and returns to the same machine", async (tab) => {
+  const result = start(tab === "workout" ? "/workout" : "/ai");
+  press(tab === "workout" ? "Open equipment in current tab" : "Explore AI equipment");
+  const machinePath = tab === "workout" ? "/machine/12" : "/explore/machine/12";
+  await expectPath(result, machinePath, tab);
+  for (const [button, path, label] of [["Call staff", "/help-request", "help request"], ["Report problem", "/report-issue", "report a problem"]]) {
+    press(button);
+    await expectPath(result, path, tab);
+    press(`Close ${label}`);
+    await expectPath(result, machinePath, tab);
+  }
 });

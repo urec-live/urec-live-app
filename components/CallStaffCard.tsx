@@ -1,3 +1,4 @@
+import { useMachineActionPathnames } from "@/components/navigation/exercise-navigation-context";
 import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
 import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -18,12 +19,13 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
   const styles = useThemedStyles(createStyles);
 
   const router = useRouter();
+  const actionPaths = useMachineActionPathnames();
   const { activeRequest } = useHelpRequest();
 
-  const openRequest = () => router.push("/help-request");
+  const openRequest = () => router.push(actionPaths.help);
 
   const handleCall = async () => {
-    router.push({ pathname: "/help-request", params: { equipmentId: String(equipmentId), exerciseName } });
+    router.push({ pathname: actionPaths.help, params: { equipmentId: String(equipmentId), exerciseName } });
   };
 
   if (activeRequest) {
