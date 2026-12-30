@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useFocusEffect } from "expo-router";
+import { useDeferredFocusEffect } from "@/hooks/useDeferredFocusEffect";
 import { useCallback, useState } from "react";
 import { useWorkout } from "@/contexts/WorkoutContext";
 import { useCachedResource } from "@/hooks/useCachedResource";
@@ -35,7 +35,7 @@ export function useWeeklyWorkoutGoal(username?: string, includeDays = false) {
     }
   }, [storageKey]);
 
-  useFocusEffect(useCallback(() => {
+  useDeferredFocusEffect(useCallback(() => {
     let active = true;
     void reloadTargets(() => active);
     revalidate();

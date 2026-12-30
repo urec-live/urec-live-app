@@ -2,7 +2,8 @@ import { MainScreenTitle } from "@/components/MainScreenTitle";
 import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
 import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { useDeferredFocusEffect } from "@/hooks/useDeferredFocusEffect";
 import { useIsFocused } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
@@ -47,7 +48,7 @@ export default function WorkoutScreen() {
     { staleTime: STALE_MS.user },
   );
 
-  useFocusEffect(useCallback(() => {
+  useDeferredFocusEffect(useCallback(() => {
     revalidate();
   }, [revalidate]));
 
