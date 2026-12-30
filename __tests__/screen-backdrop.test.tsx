@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react-native";
 import { Text } from "react-native";
+import { BackgroundCanvas } from "@/components/display/BackgroundCanvas";
 import { ScreenBackdrop } from "@/components/navigation/screen-backdrop";
 
 jest.mock("@/components/display/BackgroundArt", () => ({ BackgroundArt: () => null }));
@@ -11,8 +12,8 @@ jest.mock("expo-linear-gradient", () => ({
 }));
 
 it("covers underlying content on ordinary sliding pages", () => {
-  const screen = render(<ScreenBackdrop options={{}}><Text>Detail</Text></ScreenBackdrop>);
-  expect(screen.getByTestId("opaque-page-backdrop")).toBeTruthy();
+  const screen = render(<BackgroundCanvas><ScreenBackdrop options={{}}><Text>Detail</Text></ScreenBackdrop></BackgroundCanvas>);
+  expect(screen.getAllByTestId("opaque-page-backdrop", { includeHiddenElements: true })).toHaveLength(2);
   expect(screen.getByText("Detail")).toBeTruthy();
 });
 
