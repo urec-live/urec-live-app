@@ -1,3 +1,4 @@
+import { PanelBackdrop } from '@/components/display/PanelBackdrop';
 import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
 import type { AppColors } from '@/constants/displayTheme';
 import React, { ReactNode, useEffect, useState } from "react";
@@ -121,6 +122,7 @@ export default function MapTopPanel({
           importantForAccessibility={open ? "auto" : "no-hide-descendants"}
           style={[s.panel, panelStyle]}
         >
+          <PanelBackdrop />
           {children}
           <Pressable
             accessibilityRole="button"
