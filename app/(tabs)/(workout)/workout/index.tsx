@@ -95,7 +95,7 @@ export default function WorkoutScreen() {
             <Text style={[s.badgeText, s.gymBadgeText]}>{gym?.name ?? "Independent training"}</Text>
           </Pressable>}
         </View>
-        <Text style={s.subtitle}>A little progress, every session.</Text>
+        <Text style={[s.subtitle, s.introSubtitle]}>A little progress, every session.</Text>
       </View>
 
       <View style={s.hero}>
@@ -180,6 +180,7 @@ const createS = (themeColors: AppColors) => (StyleSheet.create({
   gymBadgeText: { color: themeColors.onPale },
   badgeText: { color: themeColors.green, fontWeight: "700", flexShrink: 1 },
   subtitle: { color: themeColors.muted, fontSize: 14, lineHeight: 20 },
+  introSubtitle: { textAlign: "left", alignSelf: "flex-start" },
   hero: { padding: 20, borderRadius: 22, borderWidth: 1, borderColor: themeColors.cardOutline, backgroundColor: themeColors.hero, gap: 9 },
   eyebrow: { color: themeColors.green, fontWeight: "700", fontSize: 11, letterSpacing: 0.5 },
   heroTitle: { color: themeColors.onHero, fontSize: 24, fontWeight: "700", letterSpacing: -0.4 },

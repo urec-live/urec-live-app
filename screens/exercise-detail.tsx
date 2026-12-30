@@ -101,7 +101,7 @@ function ExerciseDetailContent({ preview }: { preview?: ReturnType<typeof getPre
             <Text accessibilityRole="header" style={s.title}>{catalog?.name || exercise.name}</Text>
             <Text style={s.metadata}>{pretty(exercise.trainingType)} · {exercise.muscleGroup} · {pretty(exercise.equipmentType)}{exercise.custom ? " · Your exercise" : ""}</Text>
           </View>
-          {!preview && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/settings/plan", params: { addExerciseId: String(exercise.id) } })} style={s.addToPlan}>
+          {!preview && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/settings/plan", params: { addExerciseId: String(exercise.id) } })} style={[s.addToPlan, { boxShadow: dark ? "0px 0px 12px rgba(255, 255, 255, 0.16)" : "0px 2px 12px rgba(0, 0, 0, 0.12)" }]}>
             <Text style={s.addToPlanText}>Add to Plan</Text>
           </Pressable>}
         </>}
