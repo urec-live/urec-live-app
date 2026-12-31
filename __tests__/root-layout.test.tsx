@@ -1,13 +1,16 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo, Animated } from 'react-native';
 import React from "react";
 
 import RootLayout from "@/app/_layout";
+import * as SplashScreen from "expo-splash-screen";
 import { cacheKeys, setCacheGymScope } from "@/services/cachedResources";
 
 let mockUser: { username: string } | null = null;
 let mockGym: { id: number; name: string } | null = null;
 let mockGymLoading = false;
+let mockAuthLoading = false;
 let mockPathname = "/";
 const mockLiveUpdates = jest.fn();
 const mockNavigate = jest.fn();
@@ -29,12 +32,13 @@ jest.mock("expo-router", () => {
     Stack,
     router: { navigate: mockNavigate },
     usePathname: () => mockPathname,
+    useSegments: () => mockPathname.startsWith('/onboarding') ? ['onboarding'] : ['(tabs)'],
     Link: ({ children }: { children?: React.ReactNode }) => <RNText>{children}</RNText>,
   };
 });
 jest.mock("../contexts/AuthContext", () => ({
   AuthProvider: passThrough,
-  useAuth: () => ({ loading: false, user: mockUser }),
+  useAuth: () => ({ loading: mockAuthLoading, user: mockUser }),
 }));
 jest.mock("@/contexts/GymContext", () => ({
   GymProvider: passThrough,
@@ -57,6 +61,11 @@ jest.mock("../components/DailyWorkoutSummary", () => () => null);
 jest.mock("../components/ActiveExerciseTracker", () => () => null);
 jest.mock("react-native-reanimated", () => ({}));
 jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
+jest.mock("expo-splash-screen", () => ({
+  setOptions: jest.fn(),
+  preventAutoHideAsync: jest.fn(() => Promise.resolve(true)),
+  hideAsync: jest.fn(() => Promise.resolve()),
+}));
 jest.mock("react-native-safe-area-context", () => ({ SafeAreaProvider: passThrough, SafeAreaView: passThrough }));
 jest.mock("@/hooks/use-color-scheme", () => ({ useColorScheme: () => "light" }));
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -67,67 +76,136 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 describe("Root layout", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     mockUser = { username: "sam" };
     mockGym = { id: 7, name: "UREC" };
     mockGymLoading = false;
+    mockAuthLoading = false;
     mockPathname = "/";
     setCacheGymScope(null);
   });
+  afterEach(() => jest.restoreAllMocks());
 
-  it("keys saved machine data by the member's gym", () => {
+  it("keys saved machine data by the member's gym", async () => {
     render(<RootLayout />);
+    await act(async () => {});
     expect(cacheKeys.machines).toBe("machines@7");
 
     mockGym = null;
     render(<RootLayout />);
+    await act(async () => {});
     expect(cacheKeys.machines).toBe("machines@none");
   });
 
-  it("keeps machine statuses live for a signed-in member", () => {
+  it("keeps machine statuses live for a signed-in member", async () => {
     render(<RootLayout />);
+    await act(async () => {});
     expect(mockLiveUpdates).toHaveBeenLastCalledWith(true);
+  });
+
+  it("puts only onboarding above the tabs", async () => {
+    render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.getAllByText(/^screen:/).map(node => node.props.children)).toEqual(["screen:(tabs)", "screen:onboarding"]);
+
+    mockUser = null;
+    screen.rerender(<RootLayout />);
+    expect(screen.getAllByText(/^screen:/).map(node => node.props.children)).toEqual(["screen:(tabs)", "screen:onboarding"]);
   });
 
   it("keeps Matt available without letting a saved preference override startup", async () => {
     await AsyncStorage.setItem("matt:enabled:sam", "true");
     try {
       render(<RootLayout />);
+    await act(async () => {});
       await act(async () => {});
       expect(screen.getByText("screen:(tabs)")).toBeTruthy();
-      expect(screen.getByText("screen:matt")).toBeTruthy();
+      expect(screen.queryByText("screen:matt")).toBeNull();
       expect(mockNavigate).not.toHaveBeenCalled();
     } finally {
       await AsyncStorage.removeItem("matt:enabled:sam");
     }
   });
 
-  it("shows the unreachable notice on the sign-in screen", () => {
+  it("shows the unreachable notice on the sign-in screen", async () => {
     mockUser = null;
     render(<RootLayout />);
+    await act(async () => {});
 
     expect(screen.getByText("backend notice")).toBeTruthy();
-    expect(screen.getByText("screen:(auth)")).toBeTruthy();
+    expect(screen.getByText("screen:(tabs)")).toBeTruthy();
     expect(mockLiveUpdates).toHaveBeenLastCalledWith(false);
   });
 
-  it("shows it on main's connect-to-a-gym screen too", () => {
+  it("keeps the tab navigator mounted when a gym is missing", async () => {
     mockGym = null;
     mockPathname = "/equipment";
     render(<RootLayout />);
+    await act(async () => {});
 
-    expect(screen.getByText("Connect to a gym to use equipment and maps.")).toBeTruthy();
+    expect(screen.getByText("screen:(tabs)")).toBeTruthy();
     expect(screen.getByText("backend notice")).toBeTruthy();
   });
 
-  it("still shows main's loading message while the gym loads", () => {
+  it("waits for session and gym restoration before mounting the tab navigator", async () => {
+    mockUser = null;
+    mockAuthLoading = true;
     mockGym = null;
     mockGymLoading = true;
-    mockPathname = "/machine/12";
     render(<RootLayout />);
+    await act(async () => {});
 
-    expect(screen.getByText("Loading your gym…")).toBeTruthy();
-    expect(screen.queryByText(/screen:/)).toBeNull();
+    expect(screen.queryByText("screen:(tabs)")).toBeNull();
+    expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+
+    mockUser = { username: "sam" };
+    mockAuthLoading = false;
+    screen.rerender(<RootLayout />);
+    expect(screen.queryByText("screen:(tabs)")).toBeNull();
+    expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+
+    mockGym = { id: 7, name: "UREC" };
+    mockGymLoading = false;
+    screen.rerender(<RootLayout />);
+    expect(screen.getByText("screen:(tabs)")).toBeTruthy();
+    expect(cacheKeys.machines).toBe("machines@7");
+    expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+    fireEvent(screen.getByTestId('startup-reveal'), 'layout');
+    await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([null, { username: "sam" }])("shows home after restoration resolves without a gym for %p", async user => {
+    mockUser = user;
+    mockGym = null;
+    mockGymLoading = true;
+    render(<RootLayout />);
+    await act(async () => {});
+    expect(screen.queryByText("screen:(tabs)")).toBeNull();
+    expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+
+    mockGymLoading = false;
+    screen.rerender(<RootLayout />);
+    expect(screen.getByText("screen:(tabs)")).toBeTruthy();
+    expect(cacheKeys.machines).toBe("machines@none");
+    fireEvent(screen.getByTestId('startup-reveal'), 'layout');
+    await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1));
+  });
+
+  it('reveals without motion when Reduce Motion is enabled and ignores repeated layouts', async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
+    const timing = jest.spyOn(Animated, 'timing');
+    render(<RootLayout />);
+    await act(async () => {});
+    fireEvent(screen.getByTestId('startup-reveal'), 'layout');
+    await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1));
+    expect(timing).not.toHaveBeenCalled();
+    fireEvent(screen.getByTestId('startup-reveal'), 'layout');
+    await act(async () => {});
+    expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
   });
 });
 
 jest.mock("@/components/profile/GuestBackup", () => ({ GuestBackupWorker: () => null }));
+
+jest.mock("@/components/matt/MattAvatar", () => ({ MattAvatar: () => null }));
+jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));

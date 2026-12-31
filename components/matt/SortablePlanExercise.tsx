@@ -1,3 +1,4 @@
+import { useAppColors } from '@/contexts/DisplayContext';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useCallback, type ComponentRef, type ReactNode } from "react";
 import { Keyboard, View } from "react-native";
@@ -27,6 +28,8 @@ interface Props {
 export function SortablePlanExercise({
   index, count, name, rows, scrollRef, scrollY, contentHeight, onDragging, onMove, disabled = false, children,
 }: Props) {
+  const themeColors = useAppColors();
+
   const dragging = useSharedValue(false);
   const translation = useSharedValue(0);
   const initialScroll = useSharedValue(0);
@@ -35,7 +38,7 @@ export function SortablePlanExercise({
   const animatedStyle = useAnimatedStyle(() => ({
     zIndex: dragging.value ? 1 : 0,
     transform: [{ translateY: dragging.value ? translation.value + scrollY.value - initialScroll.value : 0 }],
-    backgroundColor: dragging.value ? "#E8F5E9" : "transparent",
+    backgroundColor: dragging.value ? themeColors.pale : "transparent",
   }));
 
   const autoScroll = useCallback(() => {
@@ -122,7 +125,7 @@ export function SortablePlanExercise({
               if (nativeEvent.actionName === "moveLater") onMove(index, index + 1);
             }}
             style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-            <MaterialCommunityIcons name="drag-vertical" size={25} color="#216C50" />
+            <MaterialCommunityIcons name="drag-vertical" size={25} color={themeColors.green} />
           </View>
         </GestureDetector>
       ))}

@@ -60,7 +60,7 @@ describe("ActiveExerciseTracker", () => {
 
     fireEvent.press(screen.getByLabelText("Report a problem with this machine"));
 
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/report-issue", params: { code: "LP01" } });
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/(tabs)/(workout)/report-issue", params: { code: "LP01" } });
   });
 
   it("steps aside on the report form and keeps the sets already entered", () => {

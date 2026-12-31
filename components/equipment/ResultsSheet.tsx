@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import React, { ReactNode, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -41,6 +43,9 @@ export default function ResultsSheet({
   peek?: ReactNode;
   children: ReactNode;
 }) {
+  const themeColors = useAppColors();
+  const s = useThemedStyles(createS);
+
   const [peekHeight, setPeekHeight] = useState(0);
   const progress = useSharedValue(open ? 1 : 0),
     height = useSharedValue(0),
@@ -113,12 +118,12 @@ export default function ResultsSheet({
                 <Text style={s.title}>
                   {title} <Text style={s.muted}>({count})</Text>
                 </Text>
-                <Text style={s.muted}>{subtitle}</Text>
+                {subtitle ? <Text style={s.muted}>{subtitle}</Text> : null}
               </View>
               <MaterialCommunityIcons
                 name={open ? "chevron-down" : "chevron-up"}
                 size={24}
-                color="#216C50"
+                color={themeColors.green}
               />
             </View>
           </Pressable>
@@ -137,7 +142,7 @@ export default function ResultsSheet({
   );
 }
 
-const s = StyleSheet.create({
+const createS = (themeColors: AppColors) => (StyleSheet.create({
   sheet: {
     position: "absolute",
     left: 0,
@@ -145,7 +150,7 @@ const s = StyleSheet.create({
     bottom: 0,
     zIndex: 3,
     elevation: 12,
-    backgroundColor: "white",
+    backgroundColor: themeColors.paper,
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
     shadowColor: "#13291B",
@@ -159,16 +164,16 @@ const s = StyleSheet.create({
     width: 44,
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#C9D6CD",
+    backgroundColor: themeColors.line,
     marginBottom: 8,
   },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  title: { fontSize: 15, fontWeight: "700", color: "#254B34" },
-  muted: { fontSize: 12, color: "#708175", marginTop: 3 },
+  title: { fontSize: 15, fontWeight: "700", color: themeColors.forest },
+  muted: { fontSize: 12, color: themeColors.muted, marginTop: 3 },
   peek: { paddingHorizontal: 14, paddingBottom: 12 },
   content: {
     flex: 1,
     borderTopWidth: 1,
-    borderColor: "#EDF1EE",
+    borderColor: themeColors.pale,
   },
-});
+}));

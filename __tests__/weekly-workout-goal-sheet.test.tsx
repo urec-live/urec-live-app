@@ -12,6 +12,10 @@ jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
 });
+jest.mock("@react-navigation/native", () => {
+  const navigation = { addListener: jest.fn(() => () => {}) };
+  return { useNavigation: () => navigation };
+});
 jest.mock("../contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "Alex" } }) }));
 jest.mock("../contexts/WorkoutContext", () => ({ useWorkout: () => ({ workoutHistory: [] }) }));
 jest.mock("../hooks/useCachedResource", () => {

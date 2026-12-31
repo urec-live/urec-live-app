@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native";
-import GymSettings from "@/app/settings/gym";
+import GymSettings from "@/app/(tabs)/(profile)/settings/gym";
 const mockChange = jest.fn();
 let mockSession: object | null = null;
 let mockHelp: object | null = null;

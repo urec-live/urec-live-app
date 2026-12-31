@@ -1,6 +1,9 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
+import { useExerciseDetailPathname, useMachineDetailPathname } from "@/components/navigation/exercise-navigation-context";
 import { Image } from "expo-image";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -99,10 +102,17 @@ interface Props {
   hasGym: boolean;
   aliases?: string[];
   previewEquipment?: { name: string; machineId: string }[];
+  sourceExerciseId?: string;
+  fromMachineId?: string;
 }
 
-export default function EquipmentDemoGallery({ exercise, username, genericEquipmentName, hasGym, aliases, previewEquipment }: Props) {
+export default function EquipmentDemoGallery({ exercise, username, genericEquipmentName, hasGym, aliases, previewEquipment, sourceExerciseId, fromMachineId }: Props) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
+  const exerciseDetailPathname = useExerciseDetailPathname();
+  const machineDetailPathname = useMachineDetailPathname();
   const { name: exerciseName, custom: isCustomExercise } = exercise;
   const names = [exerciseName, ...(aliases ?? [])].map(name => name.trim().toLowerCase());
   const setupName = isCustomExercise ? undefined : names.find(name => variationSetups(name));
@@ -125,7 +135,8 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
     const name = machine.name.trim().replace(/\s+#?\d+$/, "").replace(/\s+/g, " ");
     const type = name.toLowerCase();
     const existing = equipmentTypes.get(type);
-    if (!existing || machine.id < existing.machineId) {
+    if (!existing || String(machine.id) === fromMachineId ||
+      (String(existing.machineId) !== fromMachineId && machine.id < existing.machineId)) {
       equipmentTypes.set(type, { name, machineId: machine.id });
     }
   }
@@ -148,15 +159,16 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
         <DemoCarousel
           key={demos.map(demo => demo.name).join("|")}
           demos={demos}
+          blockedMachineId={fromMachineId}
           openDemo={demo => {
             if (demo.exercise && demo.exercise.id !== exercise.id) {
-              router.push({ pathname: "/exercise/[id]", params: { id: demo.exercise.id } });
+              router.push({ pathname: exerciseDetailPathname, params: { id: demo.exercise.id } });
             }
           }}
           currentExerciseId={exercise.id}
           locateExercise={hasGym && username ? exerciseName : undefined}
         />
-        {catalog.loading && <ActivityIndicator accessibilityLabel="Loading variations" color={c.green} />}
+        {catalog.loading && <ActivityIndicator accessibilityLabel="Loading variations" color={themeColors.green} />}
         {!!catalog.error && (
           <Pressable accessibilityRole="button" onPress={() => void catalog.refresh()}>
             <Text style={styles.retry}>Couldn’t load variations. Tap to retry.</Text>
@@ -166,13 +178,17 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
     );
   }
 
-  const demos: Demo[] = previewEquipment?.length
+  const linkedDemos: Demo[] = previewEquipment?.length
     ? previewEquipment
     : hasGym ? Array.from(equipmentTypes.values()) : [{ name: genericEquipmentName }];
+  const demos = [...linkedDemos].sort((a, b) =>
+    Number(b.machineId !== undefined && String(b.machineId) === fromMachineId) -
+    Number(a.machineId !== undefined && String(a.machineId) === fromMachineId),
+  );
 
   return (
     <View style={styles.section}>
-      {loading && <ActivityIndicator accessibilityLabel="Loading equipment" color={c.green} />}
+      {loading && <ActivityIndicator accessibilityLabel="Loading equipment" color={themeColors.green} />}
       {!!error && (
         <View style={styles.errorRow}>
           <Text style={styles.status}>Couldn’t refresh linked equipment.</Text>
@@ -189,9 +205,10 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
           key={JSON.stringify(demos)}
           locateExercise={hasGym && username ? exerciseName : undefined}
           demos={demos}
+          blockedMachineId={fromMachineId}
           openDemo={({ machineId }) => {
             if (machineId !== undefined) {
-              router.push({ pathname: "/machine/[id]", params: { id: String(machineId) } });
+              router.push({ pathname: machineDetailPathname, params: { id: String(machineId), fromExerciseId: sourceExerciseId ?? String(exercise.id) } });
             }
           }}
         />
@@ -235,6 +252,8 @@ export function ExerciseReplacementSheet({ name, demos, close, replace }: {
   close: () => void;
   replace: (exercise: Exercise) => void;
 }) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <WorkoutSheet title="Replace exercise" subtitle={name} close={close}>
       <View style={styles.section}>
@@ -247,13 +266,17 @@ export function ExerciseReplacementSheet({ name, demos, close, replace }: {
   );
 }
 
-function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locateExercise }: {
+function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locateExercise, blockedMachineId }: {
   demos: Demo[];
   locateExercise?: string;
   openDemo?: (demo: Demo) => void;
   renderAction?: (demo: Demo) => ReactNode;
   currentExerciseId?: number;
+  blockedMachineId?: string;
 }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const { width } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const pageWidth = measuredWidth || Math.max(1, width - 40);
@@ -262,7 +285,7 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
 
   return (
     <View style={styles.carousel} onLayout={event => setMeasuredWidth(event.nativeEvent.layout.width)}>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
@@ -275,12 +298,16 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
       >
         {demos.map((demo, index) => {
           const { name, machineId, exercise, bundled } = demo;
-          const canOpen = machineId !== undefined || (exercise && exercise.id !== currentExerciseId);
+          const canOpen = machineId !== undefined
+            ? String(machineId) !== blockedMachineId
+            : exercise && exercise.id !== currentExerciseId;
           const title = (
-            <Text style={[styles.name, paged && styles.pagedName]}>{name}</Text>
+            <Text style={styles.name}>{name}</Text>
           );
           return (
-            <View key={machineId ?? name} style={[styles.slide, { width: pageWidth }]}>
+            <View key={machineId ?? name} style={[styles.slide, (exercise || bundled) && styles.variationSlide, { width: pageWidth }]}>
+              <View style={styles.slideHeader}>
+              <View style={styles.titleCopy}>
               {!openDemo || !canOpen ? title : (
                 <Pressable
                   accessibilityRole="link"
@@ -289,31 +316,37 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
                   style={styles.equipmentLink}
                 >
                   {title}
-                  <MaterialCommunityIcons name="chevron-right" size={16} color={c.lime} />
+                  <MaterialCommunityIcons name="chevron-right" size={16} color={themeColors.green} />
                 </Pressable>
               )}
+              </View>
+              <View style={styles.headerActions}>
+                {locateExercise && <LocateDemo demo={demo} exerciseName={locateExercise} />}
+                {paged && (
+                  <View style={styles.positionBadge} accessible accessibilityLabel={`Demo ${index + 1} of ${demos.length}`}>
+                    <Text style={styles.position}>{index + 1} / {demos.length}</Text>
+                  </View>
+                )}
+              </View>
+              </View>
               {(exercise || bundled) ? <VariationMedia exercise={exercise} bundled={bundled} active={index === activePage} /> : <View style={styles.preview}>
                 <Text style={styles.gif}>GIF</Text>
                 <Text style={styles.placeholder}>GIF placeholder</Text>
               </View>}
-              {locateExercise && <LocateDemo demo={demo} exerciseName={locateExercise} />}
+
             </View>
           );
         })}
       </ScrollView>
-      {paged && (
-        <View pointerEvents="none" style={styles.indicators} accessible accessibilityLabel={`Demo ${activePage + 1} of ${demos.length}`}>
-          {demos.map(({ name, machineId }, index) => (
-            <View key={machineId ?? name} style={[styles.dot, index === activePage && styles.activeDot]} />
-          ))}
-        </View>
-      )}
       {renderAction?.(demos[activePage] ?? demos[0])}
     </View>
   );
 }
 
 function LocateDemo({ demo, exerciseName }: { demo: Demo; exerciseName: string }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const [open, setOpen] = useState(false);
   const linked = useCachedResource(cacheKeys.machinesFor(demo.exercise?.name ?? exerciseName),
     () => machineAPI.getByExercise(demo.exercise?.name ?? exerciseName), { live: true, staleTime: STALE_MS.live });
@@ -324,8 +357,8 @@ function LocateDemo({ demo, exerciseName }: { demo: Demo; exerciseName: string }
     : machines[0];
   if (!target) return null;
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Locate ${demo.name}`} onPress={() => setOpen(true)} style={styles.locate}>
-      <MaterialCommunityIcons name="crosshairs-gps" size={22} color={c.forest} />
+    <Pressable accessibilityRole="button" accessibilityLabel={`Locate ${demo.name}`} onPress={() => setOpen(true)} hitSlop={6} style={styles.locate}>
+      <MaterialCommunityIcons name="map-marker-outline" size={22} color={themeColors.onPrimary} />
     </Pressable>
     {open && <MapModal visible onClose={() => setOpen(false)} floors={floors.data ?? []} allMachines={machines} targetEquipment={target} />}
   </>;
@@ -336,6 +369,8 @@ function VariationMedia({ exercise, bundled, active }: {
   bundled?: BundledDemo;
   active: boolean;
 }) {
+  const styles = useThemedStyles(createStyles);
+
   const uri = exerciseMediaUrl(exercise?.gifUrl);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [localFailed, setLocalFailed] = useState(false);
@@ -373,32 +408,34 @@ function VariationMedia({ exercise, bundled, active }: {
   );
 }
 
-const styles = StyleSheet.create({
-  locate: { position: "absolute", bottom: 12, right: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: c.lime, alignItems: "center", justifyContent: "center" },
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
+  locate: { width: 32, height: 32, borderRadius: 16, backgroundColor: themeColors.primary, alignItems: "center", justifyContent: "center" },
   section: { gap: 8 },
-  variationName: { color: c.pale, fontSize: 13, marginTop: 4 },
+  variationName: { marginTop: 4, color: themeColors.muted, fontSize: 13 },
   variationMedia: {
-    width: "100%",
-    aspectRatio: 1.7,
     marginTop: 12,
+    width: "100%",
+    aspectRatio: 16 / 9,
     borderRadius: 12,
     overflow: "hidden",
-    backgroundColor: "#24493C",
+    backgroundColor: themeColors.hero,
     alignItems: "center",
     justifyContent: "center",
   },
-  carousel: { backgroundColor: c.forest, borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
-  slide: { minHeight: 220, padding: 18 },
-  equipmentLink: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: 32 },
-  name: { color: c.paper, fontSize: 16, fontWeight: "700", flexShrink: 1, paddingVertical: 2 },
-  pagedName: { maxWidth: "73%" },
-  preview: { flex: 1, minHeight: 144, alignItems: "center", justifyContent: "center", gap: 8, paddingTop: 16 },
-  gif: { color: c.lime, fontSize: 28, fontWeight: "800", letterSpacing: 3 },
-  placeholder: { color: c.pale, fontSize: 12 },
-  indicators: { position: "absolute", top: 25, right: 18, flexDirection: "row", alignItems: "center", gap: 4 },
-  dot: { width: 4, height: 5, borderRadius: 3, backgroundColor: c.line, opacity: 0.5 },
-  activeDot: { width: 15, backgroundColor: c.lime, opacity: 1 },
+  carousel: { borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.hero, borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
+  slide: { minHeight: 200, aspectRatio: 1.7, padding: 16 },
+  variationSlide: { aspectRatio: undefined, minHeight: 0 },
+  equipmentLink: { zIndex: 1, flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: 32 },
+  name: { color: themeColors.onHero, fontSize: 16, fontWeight: "700", flexShrink: 1, paddingVertical: 2 },
+  slideHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
+  titleCopy: { flex: 1 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  preview: { position: "absolute", top: 56, bottom: 56, left: 16, right: 16, alignItems: "center", justifyContent: "center", gap: 6 },
+  gif: { color: themeColors.green, fontSize: 28, fontWeight: "800", letterSpacing: 3 },
+  placeholder: { color: themeColors.muted, fontSize: 12 },
+  positionBadge: { height: 32, borderRadius: 16, paddingHorizontal: 9, backgroundColor: themeColors.primary, alignItems: "center", justifyContent: "center" },
+  position: { color: themeColors.onPrimary, fontSize: 12, fontWeight: "700" },
   errorRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
-  status: { color: c.muted, fontSize: 13 },
-  retry: { color: c.green, fontSize: 13, fontWeight: "700", padding: 10 },
-});
+  status: { color: themeColors.muted, fontSize: 13 },
+  retry: { color: themeColors.green, fontSize: 13, fontWeight: "700", padding: 10 },
+}));

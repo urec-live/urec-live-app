@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -41,6 +43,9 @@ const TABS: { category: MediaCategory; label: string }[] = [
  * "Powered by KLIPY" credit wherever its picker is shown.
  */
 export default function GifStickerPicker({ visible, onClose, onSelect }: GifStickerPickerProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const { width: screenWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();
@@ -139,17 +144,17 @@ export default function GifStickerPicker({ visible, onClose, onSelect }: GifStic
               </Pressable>
             ))}
             <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" style={styles.closeBtn} hitSlop={8}>
-              <MaterialCommunityIcons name="close" size={22} color="#666" />
+              <MaterialCommunityIcons name="close" size={22} color={themeColors.muted} />
             </Pressable>
           </View>
 
           <View style={styles.searchRow}>
-            <MaterialCommunityIcons name="magnify" size={20} color="#999" />
+            <MaterialCommunityIcons name="magnify" size={20} color={themeColors.muted} />
             <TextInput
               value={query}
               onChangeText={setQuery}
               placeholder={category === "stickers" ? "Search stickers" : "Search GIFs"}
-              placeholderTextColor="#aaa"
+              placeholderTextColor={themeColors.muted}
               style={styles.searchInput}
               returnKeyType="search"
               autoCorrect={false}
@@ -157,14 +162,14 @@ export default function GifStickerPicker({ visible, onClose, onSelect }: GifStic
             />
             {query.length > 0 && (
               <Pressable onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8}>
-                <MaterialCommunityIcons name="close-circle" size={18} color="#bbb" />
+                <MaterialCommunityIcons name="close-circle" size={18} color={themeColors.muted} />
               </Pressable>
             )}
           </View>
 
           {loading ? (
             <View style={styles.center}>
-              <ActivityIndicator color="#4CAF50" accessibilityLabel="Loading" />
+              <ActivityIndicator color={themeColors.green} accessibilityLabel="Loading" />
             </View>
           ) : error ? (
             <View style={styles.center} accessibilityRole="alert">
@@ -178,7 +183,7 @@ export default function GifStickerPicker({ visible, onClose, onSelect }: GifStic
               <Text style={styles.message}>{debouncedQuery ? `Nothing found for "${debouncedQuery}"` : "Nothing to show yet"}</Text>
             </View>
           ) : (
-            <FlatList
+            <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
               data={items}
               key={category}
               numColumns={COLUMNS}
@@ -188,7 +193,7 @@ export default function GifStickerPicker({ visible, onClose, onSelect }: GifStic
               onEndReached={loadMore}
               onEndReachedThreshold={0.5}
               keyboardShouldPersistTaps="handled"
-              ListFooterComponent={loadingMore ? <ActivityIndicator color="#4CAF50" style={styles.more} /> : null}
+              ListFooterComponent={loadingMore ? <ActivityIndicator color={themeColors.green} style={styles.more} /> : null}
               renderItem={({ item }) => (
                 <Pressable
                   onPress={() => {
@@ -217,40 +222,40 @@ export default function GifStickerPicker({ visible, onClose, onSelect }: GifStic
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   frame: { flex: 1 },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
   sheet: {
     height: "65%",
-    backgroundColor: "#fff",
+    backgroundColor: themeColors.paper,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingHorizontal: 12,
   },
-  handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "#ddd", marginVertical: 8 },
+  handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: themeColors.line, marginVertical: 8 },
   tabs: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
-  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: "#f5f5f5" },
-  tabActive: { backgroundColor: "#4CAF50" },
-  tabText: { fontSize: 14, fontWeight: "700", color: "#666" },
-  tabTextActive: { color: "#fff" },
+  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: themeColors.canvas },
+  tabActive: { backgroundColor: themeColors.primary },
+  tabText: { fontSize: 14, fontWeight: "700", color: themeColors.muted },
+  tabTextActive: { color: themeColors.onPrimary },
   closeBtn: { marginLeft: "auto", padding: 4 },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: themeColors.canvas,
     borderRadius: 20,
     paddingHorizontal: 12,
     marginBottom: 8,
   },
-  searchInput: { flex: 1, paddingVertical: 9, fontSize: 15, color: "#1a1a1a" },
+  searchInput: { flex: 1, paddingVertical: 9, fontSize: 15, color: themeColors.forest },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 24 },
-  message: { fontSize: 14, color: "#888", textAlign: "center" },
-  retryBtn: { backgroundColor: "#4CAF50", borderRadius: 18, paddingVertical: 8, paddingHorizontal: 18 },
-  retryText: { color: "#fff", fontWeight: "700" },
+  message: { fontSize: 14, color: themeColors.muted, textAlign: "center" },
+  retryBtn: { backgroundColor: themeColors.primary, borderRadius: 18, paddingVertical: 8, paddingHorizontal: 18 },
+  retryText: { color: themeColors.onPrimary, fontWeight: "700" },
   grid: { gap: GAP, paddingBottom: 8 },
-  tile: { borderRadius: 8, overflow: "hidden", backgroundColor: "#f0f0f0" },
-  stickerTile: { backgroundColor: "#fafafa" },
+  tile: { borderRadius: 8, overflow: "hidden", backgroundColor: themeColors.canvas },
+  stickerTile: { backgroundColor: themeColors.canvas },
   more: { marginVertical: 12 },
-  attribution: { textAlign: "center", fontSize: 11, fontWeight: "700", color: "#999", letterSpacing: 0.5, paddingTop: 6 },
-});
+  attribution: { textAlign: "center", fontSize: 11, fontWeight: "700", color: themeColors.muted, letterSpacing: 0.5, paddingTop: 6 },
+}));

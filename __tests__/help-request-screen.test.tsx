@@ -2,13 +2,15 @@ import { fireEvent, render, screen, within } from "@testing-library/react-native
 import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 
-import HelpRequestScreen from "@/app/help-request";
+import HelpRequestScreen from "@/app/(tabs)/(equipment)/help-request";
 import type { HelpRequest } from "@/services/helpRequestAPI";
 
+let mockParams: Record<string, string> = {};
 const mockRouter = { back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: jest.fn(() => true) };
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
 
 const mockContext = {
+  callStaff: jest.fn(),
   activeRequest: null as HelpRequest | null,
   lastClosed: null as HelpRequest | null,
   confirmReceived: jest.fn(),
@@ -26,7 +28,6 @@ jest.mock("@/services/authAPI", () => ({ __esModule: true, default: {} }));
 
 const VIDEO = "https://mdn.github.io/shared-assets/videos/flower.mp4";
 const GIF = "https://media.giphy.com/media/KzeZ3OXHoSDVZH9cmy/giphy.gif";
-const REAL_GIF = "https://media.example.com/calf-raise.gif";
 const PLACEHOLDER_NOTE = "These are placeholder clips for now. Real demos are coming soon.";
 
 function helpRequest(overrides: Partial<HelpRequest> = {}): HelpRequest {
@@ -64,9 +65,32 @@ const cancelButton = () => screen.getByRole("button", { name: "Cancel request" }
 describe("Help request screen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockParams = {};
     mockContext.activeRequest = helpRequest();
     mockContext.lastClosed = null;
     mockConfirm.mockResolvedValue(true);
+  });
+
+  it("confirms and shows the sent request inside the same sheet", async () => {
+    mockContext.activeRequest = null;
+    mockParams = { equipmentId: "12", exerciseName: "Leg Press" };
+    mockContext.callStaff.mockResolvedValue(helpRequest());
+    render(<HelpRequestScreen />);
+    expect(screen.getByText("Call staff?")).toBeTruthy();
+    expect(mockContext.callStaff).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole("button", { name: "Call staff" }));
+    expect(await screen.findByTestId("help-status")).toBeTruthy();
+    expect(mockContext.callStaff).toHaveBeenCalledWith({ equipmentId: 12, exerciseName: "Leg Press" });
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it("cancels confirmation without sending a request", () => {
+    mockContext.activeRequest = null;
+    mockParams = { equipmentCode: "LP01" };
+    render(<HelpRequestScreen />);
+    fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+    expect(mockContext.callStaff).not.toHaveBeenCalled();
+    expect(mockRouter.back).toHaveBeenCalled();
   });
 
   // ── Statuses ──────────────────────────────────────────────────────────────
@@ -90,82 +114,21 @@ describe("Help request screen", () => {
     expect(within(screen.getByTestId("step-staff")).getByText("On the way")).toBeTruthy();
   });
 
-  it("shows Too busy and points to the video meanwhile", () => {
+  it("shows Too busy while waiting for staff", () => {
     mockContext.activeRequest = helpRequest({ status: "TOO_BUSY" });
     render(<HelpRequestScreen />);
 
     expect(within(status()).getByText("Too busy")).toBeTruthy();
     expect(within(status()).getByText(/Staff are busy right now/)).toBeTruthy();
-    expect(screen.getByText("While you wait, watch how it's done")).toBeTruthy();
-  });
-
-  // ── How-to links ──────────────────────────────────────────────────────────
-
-  it("plays the how-to video in the demo player", () => {
-    render(<HelpRequestScreen />);
-
-    fireEvent.press(screen.getByRole("link", { name: "Watch a how-to video for Leg Press" }));
-
-    expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname: "/demo-player",
-      params: {
-        title: "Leg Press",
-        show: "video",
-        video: VIDEO,
-        gif: GIF,
-        videoPlaceholder: "1",
-        gifPlaceholder: "1",
-      },
-    });
-  });
-
-  it("plays the GIF in the demo player, opening on the GIF", () => {
-    render(<HelpRequestScreen />);
-
-    fireEvent.press(screen.getByRole("link", { name: "Open the GIF demo for Leg Press" }));
-
-    expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname: "/demo-player",
-      params: expect.objectContaining({ title: "Leg Press", show: "gif", gif: GIF }),
-    });
-  });
-
-  it("lists every exercise's demos and says they are placeholders", () => {
-    mockContext.activeRequest = helpRequest({
-      demos: [
-        { exerciseName: "Leg Press", gifUrl: GIF, gifPlaceholder: true, videoUrl: VIDEO, videoPlaceholder: true },
-        { exerciseName: "Calf Raise", gifUrl: REAL_GIF, gifPlaceholder: false, videoUrl: VIDEO, videoPlaceholder: true },
-      ],
-    });
-    render(<HelpRequestScreen />);
-
-    expect(screen.getAllByRole("link")).toHaveLength(4);
-    expect(screen.getByText(PLACEHOLDER_NOTE)).toBeTruthy();
-
-    fireEvent.press(screen.getByRole("link", { name: "Open the GIF demo for Calf Raise" }));
-    expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname: "/demo-player",
-      params: { title: "Calf Raise", show: "gif", video: VIDEO, gif: REAL_GIF, videoPlaceholder: "1" },
-    });
-  });
-
-  it("skips media the server has switched off, and the placeholder note once demos are real", () => {
-    mockContext.activeRequest = helpRequest({
-      demos: [{ exerciseName: "Leg Press", gifUrl: REAL_GIF, gifPlaceholder: false, videoUrl: null, videoPlaceholder: false }],
-    });
-    render(<HelpRequestScreen />);
-
-    expect(screen.queryByRole("link", { name: "Watch a how-to video for Leg Press" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Open the GIF demo for Leg Press" })).toBeTruthy();
-    expect(screen.queryByText(PLACEHOLDER_NOTE)).toBeNull();
-  });
-
-  it("has no demo section when there are no demos", () => {
-    mockContext.activeRequest = helpRequest({ demos: [] });
-    render(<HelpRequestScreen />);
-
     expect(screen.queryByText("While you wait, watch how it's done")).toBeNull();
+  });
+
+  it("does not show the removed demo card even when the request includes demos", () => {
+    render(<HelpRequestScreen />);
+
+    expect(screen.queryByText(/watch how it's done/i)).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByText(PLACEHOLDER_NOTE)).toBeNull();
   });
 
   // ── Received help ─────────────────────────────────────────────────────────

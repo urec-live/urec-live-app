@@ -1,8 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 
-import MachineDetails from "@/app/machine/[id]";
+import MachineDetails from "@/app/(tabs)/(equipment)/machine/[id]";
 import CallStaffCard from "@/components/CallStaffCard";
 import type { HelpRequest } from "@/services/helpRequestAPI";
 import { cacheKeys } from "@/services/cachedResources";
@@ -65,15 +64,6 @@ function helpRequest(overrides: Partial<HelpRequest> = {}): HelpRequest {
   };
 }
 
-function httpError(status: number): AxiosError {
-  return new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, undefined, {
-    status,
-    statusText: "",
-    headers: {},
-    config: { headers: new AxiosHeaders() },
-    data: "",
-  });
-}
 
 const callButton = () => screen.getByRole("button", { name: "Call staff" });
 
@@ -90,36 +80,18 @@ describe("Call staff card", () => {
     expect(callButton()).toBeTruthy();
   });
 
-  it("calls staff for this machine and opens the request", async () => {
+  it("opens confirmation for this machine without sending a request", async () => {
     render(<CallStaffCard equipmentId={12} exerciseName="Leg Press" />);
 
     fireEvent.press(callButton());
 
     await screen.findByRole("button", { name: "Call staff" });
-    expect(mockContext.callStaff).toHaveBeenCalledWith({ equipmentId: 12, exerciseName: "Leg Press" });
-    expect(mockRouter.push).toHaveBeenCalledWith("/help-request");
+    expect(mockContext.callStaff).not.toHaveBeenCalled();
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/help-request", params: { equipmentId: "12", exerciseName: "Leg Press" } });
+
   });
 
-  it("opens the existing request when one is already open (409)", async () => {
-    mockContext.callStaff.mockRejectedValue(httpError(409));
-    render(<CallStaffCard equipmentId={12} />);
 
-    fireEvent.press(callButton());
-
-    await screen.findByRole("button", { name: "Call staff" });
-    expect(mockRouter.push).toHaveBeenCalledWith("/help-request");
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("shows other failures inline and stays put", async () => {
-    mockContext.callStaff.mockRejectedValue(httpError(404));
-    render(<CallStaffCard equipmentId={12} />);
-
-    fireEvent.press(callButton());
-
-    expect(await screen.findByText("This machine couldn't be found.")).toBeTruthy();
-    expect(mockRouter.push).not.toHaveBeenCalled();
-  });
 
   it("shows the request's status at this machine instead of the button", () => {
     mockContext.activeRequest = helpRequest({ status: "ON_THE_WAY" });
@@ -167,7 +139,8 @@ describe("Machine page", () => {
     fireEvent.press(await screen.findByRole("button", { name: "Call staff" }));
 
     await screen.findByRole("button", { name: "Call staff" });
-    expect(mockContext.callStaff).toHaveBeenCalledWith({ equipmentId: 12, exerciseName: "Leg Press" });
+    expect(mockContext.callStaff).not.toHaveBeenCalled();
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/help-request", params: { equipmentId: "12", exerciseName: "Leg Press" } });
     expect(screen.getByText("Quads")).toBeTruthy();
     expect(mockGetExercises).toHaveBeenCalledWith(12);
   });
@@ -195,7 +168,8 @@ describe("Machine page", () => {
     fireEvent.press(await screen.findByRole("button", { name: "Call staff" }));
 
     await screen.findByRole("button", { name: "Call staff" });
-    expect(mockContext.callStaff).toHaveBeenCalledWith({ equipmentId: 12, exerciseName: "Leg Press" });
+    expect(mockContext.callStaff).not.toHaveBeenCalled();
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/help-request", params: { equipmentId: "12", exerciseName: "Leg Press" } });
   });
 
   it("leaves the exercise out when the machine has several", async () => {
@@ -208,6 +182,7 @@ describe("Machine page", () => {
     fireEvent.press(await screen.findByRole("button", { name: "Call staff" }));
 
     await screen.findByRole("button", { name: "Call staff" });
-    expect(mockContext.callStaff).toHaveBeenCalledWith({ equipmentId: 12, exerciseName: undefined });
+    expect(mockContext.callStaff).not.toHaveBeenCalled();
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/help-request", params: { equipmentId: "12", exerciseName: undefined } });
   });
 });

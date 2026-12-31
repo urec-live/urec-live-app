@@ -22,6 +22,7 @@ import {
   centreShowing,
   INDOOR_FLOORS,
   INDOOR_GEOJSON,
+  INDOOR_OVERVIEW,
   LEVEL_1,
   OPEN_CLASSES,
   squareAround,
@@ -88,7 +89,9 @@ const BUBBLE_ANCHOR = { x: 0.5, y: 1 };
 // be read, then badges that just about touch in the tightest rows, then names.
 const BADGE_ZOOM = 19.5;
 const NAME_ZOOM = 20.7;
-const DOT_RADIUS: CircleLayerStyle["circleRadius"] = ["interpolate", ["linear"], ["zoom"], 17, 2, 19, 4.5, BADGE_ZOOM, 6];
+const NEVER = 24; // past the map's own maxZoomLevel
+// The last stop is for the overview, whose dots stay dots.
+const DOT_RADIUS: CircleLayerStyle["circleRadius"] = ["interpolate", ["linear"], ["zoom"], 17, 2, 19, 4.5, BADGE_ZOOM, 6, 21, 10];
 const BADGE_SIZE: SymbolLayerStyle["iconSize"] = ["interpolate", ["linear"], ["zoom"], BADGE_ZOOM, 0.36, 20, 0.5, 21, 0.85, 22, 1.1];
 // In text sizes below the badge's middle. Any closer and the badge itself keeps its name from showing.
 const NAME_OFFSET: SymbolLayerStyle["textOffset"] = ["interpolate", ["linear"], ["zoom"], NAME_ZOOM, ["literal", [0, 1.7]], 22, ["literal", [0, 2.3]]];
@@ -97,6 +100,9 @@ const NAME_OFFSET: SymbolLayerStyle["textOffset"] = ["interpolate", ["linear"], 
 const HITBOX = { width: 24, height: 24 };
 // Machines that don't match a search are faded.
 const OPACITY = ["case", ["==", ["get", "dim"], true], 0.25, 1] as const;
+// The overview of all levels is quiet: gray, see-through floors on top of each other, with gray dots.
+const OVERVIEW_DOT = "#929D97";
+const OVERVIEW_OPACITY = ["case", ["==", ["get", "dim"], true], 0.15, 0.55] as const;
 const badge = {
   iconImage: ["get", "badge"],
   iconAllowOverlap: true,
@@ -108,6 +114,8 @@ interface Props {
   /** Every machine with its floor and spot, from `placeEquipment`. */
   placed: Placed[];
   floorId: string;
+  /** Gray overview of the machines on every level. */
+  showAllFloors?: boolean;
   insets: ViewInsets;
   /** The map's own height; 0 until it's measured. */
   height: number;
@@ -127,7 +135,8 @@ interface Props {
 }
 
 export default function IndoorMap(p: Props) {
-  const { is3d, showMachines, bubbleMaxHeight } = p;
+  const { is3d, showMachines, showAllFloors = false, bubbleMaxHeight } = p;
+  const viewKey = showAllFloors ? "all" : p.floorId;
   const equipment = useMemo<GeoJSON.FeatureCollection>(
     () => ({
       type: "FeatureCollection",
@@ -154,12 +163,13 @@ export default function IndoorMap(p: Props) {
     [p.placed, p.matchingEquipmentIds, p.highlightedEquipmentId],
   );
   // Camera props are compared by identity, so keep them stable across live status updates.
-  // Only a machine on the shown floor: a re-layout can move the selection to another floor.
-  const selected = p.placed.find(
-    (e) => e.machine.id === p.highlightedEquipmentId && e.floorId === p.floorId,
-  );
+  // Only a machine that's shown: a re-layout can move the selection to another floor.
+  const shown = (e: Placed) => showAllFloors || e.floorId === p.floorId;
+  const selected = p.placed.find((e) => e.machine.id === p.highlightedEquipmentId && shown(e));
   const [sx, sy] = selected?.at ?? [undefined, undefined];
-  const { view } = INDOOR_FLOORS.find((f) => f.id === p.floorId) ?? LEVEL_1;
+  const view = showAllFloors
+    ? INDOOR_OVERVIEW
+    : (INDOOR_FLOORS.find((f) => f.id === p.floorId) ?? LEVEL_1).view;
   const { width, height } = useWindowDimensions();
   // A floor opens at the old north-up zoom (its longer side across the screen), and that's as far
   // out as members can zoom on it.
@@ -173,10 +183,10 @@ export default function IndoorMap(p: Props) {
     [view, width, height],
   );
   const { top, bottom } = p.insets;
-  // Each floor's view as the member's own pans, pinches and double taps left it (fits and focus
-  // don't count until a bubble is closed), so coming back to a floor shows what they were looking at;
-  // a floor they never moved opens fitted. Saving doesn't re-render: the stop reads it when the floor,
-  // focus, 3D or the insets change.
+  // Each floor's view (and the overview's) as the member's own pans, pinches and double taps left it
+  // (fits and focus don't count until a bubble is closed), so coming back to a floor shows what they
+  // were looking at; a floor they never moved opens fitted. Saving doesn't re-render: the stop reads it
+  // when the floor, focus, 3D or the insets change.
   const left = useRef<Record<string, Spot>>({});
   // The view right now, whoever moved it.
   const now = useRef<Spot | null>(null);
@@ -188,7 +198,7 @@ export default function IndoorMap(p: Props) {
   // Every stop is a centre and a zoom without padding. A bounds fit would leave its padding on the map
   // (differently on Android and iOS), and the next stop would land somewhere else.
   const stop = useMemo(() => {
-    const back = left.current[p.floorId];
+    const back = left.current[viewKey];
     if (back && sx === undefined)
       return {
         centerCoordinate: back.center,
@@ -210,21 +220,26 @@ export default function IndoorMap(p: Props) {
     return sx === undefined || sy === undefined
       ? show(view.centre, (top + mapHeight - bottom) / 2, minZoom)
       : show([sx, sy], top + 8 + bubbleMaxHeight + BUBBLE_GAP, FOCUS_ZOOM);
-  }, [sx, sy, top, bottom, bubbleMaxHeight, mapHeight, minZoom, p.floorId, view, is3d]);
+  }, [sx, sy, top, bottom, bubbleMaxHeight, mapHeight, minZoom, viewKey, view, is3d]);
   // Closing keeps the view where it is: it becomes this floor's own.
   const close = () => {
-    if (selected && now.current) left.current[p.floorId] = now.current;
+    if (selected && now.current) left.current[viewKey] = now.current;
     p.onCloseSelection();
   };
-  const onFloor = ["==", ["get", "floor_id"], p.floorId] as const;
+  const onFloor = showAllFloors
+    ? (["has", "floor_id"] as const)
+    : (["==", ["get", "floor_id"], p.floorId] as const);
   const rooms = ["all", ["==", ["get", "type"], "room"], onFloor] as const;
   const closedRooms = [
     "all",
     rooms,
     ["match", ["get", "class"], OPEN_CLASSES, false, true],
   ] as const;
-  const floor = ["==", ["get", "id"], p.floorId] as const;
+  const floor = showAllFloors
+    ? (["==", ["get", "type"], "floor"] as const)
+    : (["==", ["get", "id"], p.floorId] as const);
   const others = ["all", onFloor, ["!=", ["get", "selected"], true]] as const;
+  const dotOpacity = showAllFloors ? OVERVIEW_OPACITY : OPACITY;
   return (
     <MapView
       style={StyleSheet.absoluteFill}
@@ -257,7 +272,7 @@ export default function IndoorMap(p: Props) {
             return;
           }
           heading.current = properties.heading;
-          moving.current ??= p.floorId;
+          moving.current ??= viewKey;
           left.current[moving.current] = now.current;
         }}
       />
@@ -274,24 +289,24 @@ export default function IndoorMap(p: Props) {
         <FillLayer
           id="indoor-floor"
           filter={floor}
-          style={{ fillColor: "#F7F8F7" }}
+          style={{ fillColor: showAllFloors ? "#DDE2DF" : "#F7F8F7", fillOpacity: showAllFloors ? 0.3 : 1 }}
         />
         <FillLayer
           id="indoor-rooms"
           filter={rooms}
-          style={{ fillColor: ROOM_COLOR }}
+          style={{ fillColor: showAllFloors ? "#C8D0CB" : ROOM_COLOR, fillOpacity: showAllFloors ? 0.16 : 1 }}
         />
         {/* Closed rooms are shaded in 3D instead of walled in: walls cluttered the tilted view.
             Opacity, not unmounting, so the layer keeps its place under the outlines. */}
         <FillLayer
           id="indoor-shade"
           filter={closedRooms}
-          style={{ fillColor: "#16382A", fillOpacity: is3d ? 0.12 : 0 }}
+          style={{ fillColor: "#16382A", fillOpacity: is3d && !showAllFloors ? 0.12 : 0 }}
         />
         <LineLayer
           id="indoor-outlines"
           filter={["any", floor, rooms] as const}
-          style={{ lineColor: "#B8C4BD", lineWidth: 1 }}
+          style={{ lineColor: "#B8C4BD", lineWidth: 1, lineOpacity: showAllFloors ? 0.35 : 1 }}
         />
         <SymbolLayer
           id="indoor-labels"
@@ -300,6 +315,7 @@ export default function IndoorMap(p: Props) {
           style={{
             textField: ["get", "name"] as const,
             textSize: 12,
+            textOpacity: showAllFloors ? 0 : 1,
             textColor: "#4F6158",
             textHaloColor: "#FFFFFF",
             textHaloWidth: 1,
@@ -320,21 +336,23 @@ export default function IndoorMap(p: Props) {
               return Math.hypot((lng - longitude) * shrink, lat - latitude);
             };
             const [nearest] = p.placed
-              .filter((e) => e.floorId === p.floorId && ids.has(e.machine.id))
+              .filter((e) => shown(e) && ids.has(e.machine.id))
               .sort((a, b) => distance(a) - distance(b));
             if (nearest) p.onSelectEquipment(nearest.machine);
           }}
         >
+          {/* The overview keeps the dots at any zoom and never gets to the badges and names. Those stay
+              mounted, so the layers keep their order. */}
           <CircleLayer
             id="equipment-dots"
             filter={others}
-            maxZoomLevel={BADGE_ZOOM}
+            maxZoomLevel={showAllFloors ? NEVER : BADGE_ZOOM}
             style={{
-              circleColor: ["get", "color"] as const,
+              circleColor: showAllFloors ? OVERVIEW_DOT : (["get", "color"] as const),
               circleRadius: DOT_RADIUS,
-              circleOpacity: OPACITY,
+              circleOpacity: dotOpacity,
               circleStrokeColor: "#FFFFFF",
-              circleStrokeOpacity: OPACITY,
+              circleStrokeOpacity: dotOpacity,
               circleStrokeWidth: 1,
             }}
           />
@@ -342,7 +360,7 @@ export default function IndoorMap(p: Props) {
           <SymbolLayer
             id="equipment-names"
             filter={["all", others, ["==", ["get", "dim"], false]] as const}
-            minZoomLevel={NAME_ZOOM}
+            minZoomLevel={showAllFloors ? NEVER : NAME_ZOOM}
             style={{
               textField: ["get", "label"] as const,
               textSize: 11,
@@ -357,7 +375,7 @@ export default function IndoorMap(p: Props) {
           <SymbolLayer
             id="equipment-badges"
             filter={others}
-            minZoomLevel={BADGE_ZOOM}
+            minZoomLevel={showAllFloors ? NEVER : BADGE_ZOOM}
             style={{ ...badge, iconSize: BADGE_SIZE }}
           />
           {/* The selected machine is a badge at any zoom, on top of the rest. */}

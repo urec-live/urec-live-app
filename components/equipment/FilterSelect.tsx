@@ -1,3 +1,4 @@
+import { useAppColors } from '@/contexts/DisplayContext';
 import React, { useState } from "react";
 import { Modal, Pressable, ScrollView, Text } from "react-native";
 export default function FilterSelect({
@@ -11,6 +12,8 @@ export default function FilterSelect({
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
 }) {
+  const themeColors = useAppColors();
+
   const [open, setOpen] = useState(false);
   const text = options.find((o) => o.value === value)?.label ?? label;
   return (
@@ -24,12 +27,12 @@ export default function FilterSelect({
           paddingHorizontal: 14,
           justifyContent: "center",
           borderWidth: 1,
-          borderColor: value ? "#216C50" : "#D9E2DC",
-          backgroundColor: value ? "#EAF3ED" : "white",
+          borderColor: value ? themeColors.green : themeColors.line,
+          backgroundColor: value ? themeColors.pale : themeColors.paper,
           borderRadius: 10,
         }}
       >
-        <Text style={{ color: "#294D3A", fontSize: 13 }}>{text} ▾</Text>
+        <Text style={{ color: themeColors.forest, fontSize: 13 }}>{text} ▾</Text>
       </Pressable>
       <Modal
         visible={open}
@@ -50,7 +53,7 @@ export default function FilterSelect({
           <Pressable
             onPress={(e) => e.stopPropagation()}
             style={{
-              backgroundColor: "white",
+              backgroundColor: themeColors.paper,
               borderRadius: 16,
               width: "100%",
               maxWidth: 420,
@@ -62,13 +65,13 @@ export default function FilterSelect({
               style={{
                 fontSize: 20,
                 fontWeight: "700",
-                color: "#193E2A",
+                color: themeColors.forest,
                 margin: 8,
               }}
             >
               {label}
             </Text>
-            <ScrollView>
+            <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
               {options.map((o) => (
                 <Pressable
                   accessibilityRole="button"
@@ -82,10 +85,10 @@ export default function FilterSelect({
                   style={{
                     padding: 14,
                     borderRadius: 8,
-                    backgroundColor: o.value === value ? "#EAF3ED" : "white",
+                    backgroundColor: o.value === value ? themeColors.pale : themeColors.paper,
                   }}
                 >
-                  <Text style={{ color: "#294D3A" }}>
+                  <Text style={{ color: themeColors.forest }}>
                     {o.label}
                     {o.value === value ? " ✓" : ""}
                   </Text>
@@ -97,7 +100,7 @@ export default function FilterSelect({
               onPress={() => setOpen(false)}
               style={{ padding: 14 }}
             >
-              <Text style={{ color: "#216C50", textAlign: "center" }}>
+              <Text style={{ color: themeColors.green, textAlign: "center" }}>
                 Close
               </Text>
             </Pressable>

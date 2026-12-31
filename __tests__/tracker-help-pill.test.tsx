@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 
 import ActiveExerciseTracker from "@/components/ActiveExerciseTracker";
@@ -33,15 +32,6 @@ jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 
-function httpError(status: number): AxiosError {
-  return new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, undefined, {
-    status,
-    statusText: "",
-    headers: {},
-    config: { headers: new AxiosHeaders() },
-    data: "",
-  });
-}
 
 const pill = (name: string) => screen.getByRole("button", { name });
 
@@ -66,8 +56,8 @@ describe("Workout tracker: call staff", () => {
     fireEvent.press(pill("Call staff for help"));
 
     await screen.findByRole("button", { name: "Call staff for help" });
-    expect(mockContext.callStaff).toHaveBeenCalledWith({ equipmentCode: "LP01", exerciseName: "Leg Press" });
-    expect(mockRouter.push).toHaveBeenCalledWith("/help-request");
+    expect(mockContext.callStaff).not.toHaveBeenCalled();
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/(tabs)/(workout)/help-request", params: { equipmentCode: "LP01", exerciseName: "Leg Press" } });
   });
 
   it("shows the open request's status and opens it without calling again", () => {
@@ -77,29 +67,11 @@ describe("Workout tracker: call staff", () => {
     expect(screen.getByText("Help: Too busy")).toBeTruthy();
     fireEvent.press(pill("View your help request"));
 
-    expect(mockRouter.push).toHaveBeenCalledWith("/help-request");
+    expect(mockRouter.push).toHaveBeenCalledWith("/(tabs)/(workout)/help-request");
     expect(mockContext.callStaff).not.toHaveBeenCalled();
   });
 
-  it("opens the existing request on a 409", async () => {
-    mockContext.callStaff.mockRejectedValue(httpError(409));
-    render(<ActiveExerciseTracker />);
 
-    fireEvent.press(pill("Call staff for help"));
-
-    await screen.findByRole("button", { name: "Call staff for help" });
-    expect(mockRouter.push).toHaveBeenCalledWith("/help-request");
-  });
-
-  it("shows other failures in the tracker", async () => {
-    mockContext.callStaff.mockRejectedValue(new AxiosError("Network Error", "ERR_NETWORK"));
-    render(<ActiveExerciseTracker />);
-
-    fireEvent.press(pill("Call staff for help"));
-
-    expect(await screen.findByText("Can't reach the server. Check your connection and try again.")).toBeTruthy();
-    expect(mockRouter.push).not.toHaveBeenCalled();
-  });
 
   it.each(["/help-request", "/demo-player"])("hides on %s", (pathname) => {
     mockPathname = pathname;

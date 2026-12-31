@@ -1,3 +1,5 @@
+import { useAppColors, useDisplay, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -14,7 +16,7 @@ import {
   View,
 } from "react-native";
 
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { ChatRow, useChatMessages } from "@/hooks/useChatMessages";
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
@@ -57,10 +59,15 @@ interface ChatRoomProps {
  * composer with the photo button and the GIF/sticker picker, and long-press reactions, delete and report.
  */
 export default function ChatRoom({ channel, partner, title, placeholder, emptyText, onIncoming }: ChatRoomProps) {
+  const { dark } = useDisplay();
+
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const router = useRouter();
   const { user } = useAuth();
   const community = channel === "community";
-  const accent = community ? c.green : "#4CAF50";
+  const accent = community ? themeColors.green : themeColors.green;
   const me = user?.username;
   const chat = useChatMessages({ channel, partner, me, onIncoming });
   const { upsert } = chat;
@@ -248,11 +255,11 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
 
   return (
     <View ref={rootRef} style={styles.root} onLayout={measureWindowTop}>
-      {community && <StatusBar style="dark" />}
-      <LinearGradient colors={community ? [c.canvas, c.canvas] : ["#ffffff", "#f5f5f5", "#ffffff"]} style={styles.root}>
+      {community && <StatusBar style={dark ? "light" : "dark"} />}
+      <LinearGradient colors={community ? ["transparent", "transparent"] : [themeColors.paper, themeColors.canvas, themeColors.paper]} style={styles.root}>
         <View style={[styles.header, community && styles.communityHeader]}>
           <Pressable onPress={() => router.back()} style={[styles.backBtn, community && styles.communityBack]} accessibilityRole="button" accessibilityLabel="Back">
-            <MaterialCommunityIcons name={community ? "chevron-left" : "arrow-left"} size={community ? 26 : 24} color={community ? c.green : "#1a1a1a"} />
+            <MaterialCommunityIcons name={community ? "chevron-left" : "arrow-left"} size={community ? 26 : 24} color={community ? themeColors.green : themeColors.forest} />
           </Pressable>
           {title}
           <Pressable style={styles.backBtn} accessibilityRole="link" accessibilityLabel="Help & support"
@@ -262,7 +269,7 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
           {!community && partner && (
             <Pressable style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Block member"
               disabled={blockPending || isBlocked} onPress={() => void blockMember(partner)}>
-              <MaterialCommunityIcons name="block-helper" size={20} color={isBlocked ? c.muted : c.green} />
+              <MaterialCommunityIcons name="block-helper" size={20} color={isBlocked ? themeColors.muted : themeColors.green} />
             </Pressable>
           )}
         </View>
@@ -288,12 +295,12 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
           ) : visibleRows.length === 0 ? (
             <View style={styles.center}>
               <View style={community && styles.emptyIcon}>
-                <MaterialCommunityIcons name="chat-outline" size={community ? 30 : 44} color={community ? c.green : "#ccc"} />
+                <MaterialCommunityIcons name="chat-outline" size={community ? 30 : 44} color={community ? themeColors.green : themeColors.line} />
               </View>
               <Text style={[styles.emptyText, community && styles.communityMuted]}>{isBlocked ? "This member is blocked. You can unblock them in Settings." : emptyText}</Text>
             </View>
           ) : (
-            <FlatList
+            <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
               inverted
               data={visibleRows}
               keyExtractor={(row) => row.key}
@@ -377,7 +384,7 @@ export default function ChatRoom({ channel, partner, title, placeholder, emptyTe
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   root: { flex: 1 },
   header: {
     flexDirection: "row",
@@ -387,14 +394,14 @@ const styles = StyleSheet.create({
     paddingTop: 30,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
+    borderBottomColor: themeColors.canvas,
   },
   communityHeader: {
     justifyContent: "flex-start",
     gap: 12,
     paddingHorizontal: 20,
     paddingTop: 18,
-    borderBottomColor: c.line,
+    borderBottomColor: themeColors.line,
   },
   backBtn: {
     width: 40,
@@ -403,8 +410,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   communityBack: { width: 30, height: 44 },
-  communityMuted: { color: c.muted },
-  communityRetry: { backgroundColor: c.green },
+  communityMuted: { color: themeColors.muted },
+  communityRetry: { backgroundColor: themeColors.primary },
   communityList: { paddingHorizontal: 20 },
   emptyIcon: {
     width: 60,
@@ -412,7 +419,7 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: c.pale,
+    backgroundColor: themeColors.pale,
   },
   center: {
     flex: 1,
@@ -421,9 +428,9 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 40,
   },
-  emptyText: { fontSize: 15, color: "#888", textAlign: "center" },
-  retryBtn: { backgroundColor: "#4CAF50", borderRadius: 18, paddingVertical: 8, paddingHorizontal: 18 },
-  retryText: { color: "#fff", fontWeight: "700" },
+  emptyText: { fontSize: 15, color: themeColors.muted, textAlign: "center" },
+  retryBtn: { backgroundColor: themeColors.primary, borderRadius: 18, paddingVertical: 8, paddingHorizontal: 18 },
+  retryText: { color: themeColors.onPrimary, fontWeight: "700" },
   listContent: {
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -437,7 +444,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: "#FFEBEE",
+    backgroundColor: themeColors.errorFill,
   },
-  noticeText: { color: "#C62828", fontSize: 13, fontWeight: "600" },
-});
+  noticeText: { color: themeColors.error, fontSize: 13, fontWeight: "600" },
+}));

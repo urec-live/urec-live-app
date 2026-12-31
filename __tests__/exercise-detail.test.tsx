@@ -1,8 +1,9 @@
 import type { ExerciseCatalogMetadata } from "@/services/exerciseCatalogTypes";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import ExerciseDetail from "@/app/exercise/[id]";
+import ExerciseDetail from "@/screens/exercise-detail";
 
+let mockFromMachineId: string | undefined;
 const mockPush = jest.fn();
 const mockExerciseName = jest.fn(() => "Close Grip Bench Press");
 const mockUseGym = jest.fn((): { gym: { id: number; name: string } | null } => ({ gym: { id: 1, name: "UREC" } }));
@@ -17,7 +18,7 @@ const mockHistory = [
 ];
 const mockCatalog = jest.fn<ExerciseCatalogMetadata | null, []>(() => null);
 jest.mock("expo-router", () => ({
-  useLocalSearchParams: () => ({ id: "7" }), useRouter: () => ({ canGoBack: () => true, back: jest.fn(), push: mockPush }),
+  useLocalSearchParams: () => ({ id: "7", fromMachineId: mockFromMachineId }), useRouter: () => ({ canGoBack: () => true, back: jest.fn(), push: mockPush }),
   useFocusEffect: jest.fn(), Link: jest.requireActual("react-native").Text,
 }));
 jest.mock("expo-image", () => ({ Image: require("react-native").View }));
@@ -74,9 +75,9 @@ it("shows one demo per equipment type and opens a representative machine", () =>
   expect(screen.getByLabelText("Equipment demos")).toBeTruthy();
   expect(screen.getAllByText("GIF placeholder")).toHaveLength(2);
   fireEvent.press(screen.getByRole("link", { name: "Flat Bench" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/machine/[id]", params: { id: "42" } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "42", fromExerciseId: "7" } });
   fireEvent.press(screen.getByRole("link", { name: "Smith Machine" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/machine/[id]", params: { id: "65" } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "65", fromExerciseId: "7" } });
 });
 
 it("shows a catalog equipment demo without a machine link when no gym is connected", () => {
@@ -101,7 +102,7 @@ it.each([true, false])("shows variation-specific GIFs for chest press with gym c
   expect(screen.getByLabelText("Machine Chest Press demonstration").props.autoplay).toBe(true);
   expect(screen.getByLabelText("Standing Cable Chest Press demonstration")).toBeTruthy();
   fireEvent.press(screen.getByRole("link", { name: "Cable station" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/exercise/[id]", params: { id: 10 } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 10 } });
 });
 
 it("plays the bundled demo on the active chest press slide without catalog media", () => {
@@ -141,7 +142,7 @@ it.each([
   expect(screen.getByLabelText("Demo 8 of 8")).toBeTruthy();
   expect(screen.getByLabelText("Incline Band Press demonstration").props.autoplay).toBe(true);
   fireEvent.press(screen.getByRole("link", { name: "Resistance band" }));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/exercise/[id]", params: { id: 12 } });
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 12 } });
 });
 
 it("opens the plan editor with the selected exercise", () => {
@@ -168,12 +169,13 @@ it("renders API catalog cues, tempo and muscle information with local preview di
   render(<ExerciseDetail />);
   fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
   expect(screen.getByText("Secure your thighs under the pads.")).toBeTruthy();
-  fireEvent.press(screen.getByRole("tab", { name: "Concentric" }));
+  fireEvent.press(screen.getByRole("tab", { name: "3. Concentric" }));
   expect(screen.getByText("Drive your elbows down.")).toBeTruthy();
   expect(screen.getByText("2 seconds")).toBeTruthy();
   fireEvent.press(screen.getByRole("button", { name: "About Latissimus dorsi" }));
   expect(screen.getByText("Draws the upper arm toward the body.")).toBeTruthy();
-  expect(screen.getByText("Pulling a heavy door closed.")).toBeTruthy();
+  expect(screen.queryByText("Everyday use")).toBeNull();
+  expect(screen.queryByText("Pulling a heavy door closed.")).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: "Close muscle info" }));
   expect(screen.queryByText("Pulling a heavy door closed.")).toBeNull();
   mockCatalog.mockReturnValue(null);
@@ -202,12 +204,47 @@ it("renders API cadence guidance without appending a seconds unit", () => {
   try {
     render(<ExerciseDetail />);
     fireEvent.press(screen.getByRole("button", { name: "Movement guide" }));
-    fireEvent.press(screen.getByRole("tab", { name: "Concentric" }));
+    fireEvent.press(screen.getByRole("tab", { name: "3. Concentric" }));
     expect(screen.getByText("Strong, smooth drive")).toBeTruthy();
     expect(screen.queryByText("Strong, smooth drive seconds")).toBeNull();
-    fireEvent.press(screen.getByRole("tab", { name: "Eccentric" }));
+    fireEvent.press(screen.getByRole("tab", { name: "5. Eccentric" }));
     expect(screen.getByText("Relaxed recovery; about twice the drive time")).toBeTruthy();
   } finally {
     mockCatalog.mockReturnValue(null);
+  }
+});
+
+it("shows the originating equipment without an enabled return link", () => {
+  mockFromMachineId = "42";
+  render(<ExerciseDetail />);
+  expect(screen.getByText("Flat Bench")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Flat Bench" })).toBeNull();
+  fireEvent.press(screen.getByRole("link", { name: "Smith Machine" }));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "65", fromExerciseId: "7" } });
+  mockFromMachineId = undefined;
+});
+
+
+it("puts the originating equipment first while preserving the other cards", () => {
+  mockFromMachineId = "65";
+  try {
+    render(<ExerciseDetail />);
+    const gallery = screen.getByLabelText("Equipment demos");
+    const { within } = require("@testing-library/react-native");
+    expect(within(gallery).getAllByText(/^(Smith Machine|Flat Bench)$/).map((node: { props: { children: string } }) => node.props.children))
+      .toEqual(["Smith Machine", "Flat Bench"]);
+  } finally {
+    mockFromMachineId = undefined;
+  }
+});
+
+it("keeps the originating numbered machine as its equipment type representative", () => {
+  mockFromMachineId = "43";
+  try {
+    render(<ExerciseDetail />);
+    expect(screen.getByText("Flat Bench")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Flat Bench" })).toBeNull();
+  } finally {
+    mockFromMachineId = undefined;
   }
 });

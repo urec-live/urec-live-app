@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "urec-live-app",
+    "name": "RackHaven",
     "slug": "urec-live",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -40,6 +40,7 @@
     },
     "plugins": [
       "expo-router",
+      ["@sentry/react-native/expo", {"organization":"unc-charlotte-n5","project":"urec-live-mobile","url":"https://sentry.io/"}],
       "expo-dev-client",
       "expo-notifications",
       [
@@ -58,8 +59,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "UREC Live needs your photos so you can share them in chat.",
-          "cameraPermission": "UREC Live needs the camera so you can take photos to share in chat."
+          "photosPermission": "RackHaven needs your photos so you can share them in chat.",
+          "cameraPermission": "RackHaven needs the camera so you can take photos to share in chat."
         }
       ],
       "@rnmapbox/maps",

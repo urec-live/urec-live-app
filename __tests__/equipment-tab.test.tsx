@@ -14,7 +14,7 @@ import {
   fireGestureHandler,
   getByGestureTestId,
 } from "react-native-gesture-handler/jest-utils";
-import Equipment from "@/app/(tabs)/equipment";
+import Equipment from "@/app/(tabs)/(equipment)/equipment";
 import {
   clearCache,
   patchCachedMachine,
@@ -83,6 +83,7 @@ jest.mock("@/components/equipment/IndoorMap", () => {
         <Text testID="indoor-map">
           {`${p.floorId}:${p.placed.length}:${p.highlightedEquipmentId}:${p.matchingEquipmentIds?.size ?? -1}`}
         </Text>
+        <Text testID="indoor-map-overview">{String(!!p.showAllFloors)}</Text>
         <Text testID="indoor-map-layers">{`${p.is3d}:${p.showMachines}`}</Text>
         <Text testID="indoor-map-bubble-height">{p.bubbleMaxHeight}</Text>
         <Text testID="indoor-map-close" onPress={p.onCloseSelection} />
@@ -194,14 +195,17 @@ beforeEach(async () => {
   mockApi.getFloorPlans.mockResolvedValue(floors);
   mockIndoor = false;
 });
-it("preserves Ground during search, then switches and opens a cross-floor result", async () => {
+it("limits search to Ground until All is selected, then locates a cross-floor result", async () => {
   render(<Equipment />);
   openList();
-  await screen.findByText("Treadmill");
+  await screen.findByText("Cable Station");
+  expect(screen.queryByText("Treadmill")).toBeNull();
   expect(screen.getByTestId("map-floor").props.children).toBe("7");
   fireEvent.changeText(screen.getByLabelText(SEARCH), "running");
   expect(screen.queryByText("Cable Station")).toBeNull();
   expect(screen.getByTestId("map-floor").props.children).toBe("7");
+  expect(screen.getByText("No matches")).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: "All levels" }));
   fireEvent.press(screen.getByLabelText(/Treadmill,/));
   expect(screen.getByTestId("map-floor").props.children).toBe("8");
   expect(screen.getByTestId("map-selected").props.children).toBe("2");
@@ -254,7 +258,7 @@ it("lists the machines from the floor plans, not the machine list", async () => 
 describe("full-screen map with sliding panels", () => {
   it("starts with the map full screen, the search panel open and the results closed", async () => {
     render(<Equipment />);
-    await screen.findByText("2 on Ground · 1 elsewhere");
+    await screen.findByText("Ground");
     expect(screen.getByText(/Equipment & places/)).toBeTruthy();
     expect(screen.getByTestId("map-full-screen").props.children).toBe("true");
     expect(screen.getByLabelText(SEARCH)).toBeTruthy();
@@ -270,7 +274,7 @@ describe("full-screen map with sliding panels", () => {
 
   it("hides the search panel with its handle and brings it back from the pill", async () => {
     render(<Equipment />);
-    await screen.findByText("2 on Ground · 1 elsewhere");
+    await screen.findByText("Ground");
     fireEvent.changeText(screen.getByLabelText(SEARCH), "cable");
     fireEvent.press(screen.getByLabelText("Hide search and floors"));
     expect(screen.queryByLabelText(SEARCH)).toBeNull();
@@ -282,7 +286,7 @@ describe("full-screen map with sliding panels", () => {
 
   it("swipes the search panel up and away, and pulls it back down", async () => {
     render(<Equipment />);
-    await screen.findByText("2 on Ground · 1 elsewhere");
+    await screen.findByText("Ground");
     measure();
     // A short, slow drag springs back.
     await swipe("map-top-panel-drag", -60, -100);
@@ -290,7 +294,7 @@ describe("full-screen map with sliding panels", () => {
     // Dragged three quarters of the way, slowly: it settles hidden.
     await swipe("map-top-panel-drag", -150, -100);
     await waitFor(() => expect(screen.queryByLabelText(SEARCH)).toBeNull());
-    expect(screen.getByText("Ground")).toBeTruthy();
+    expect(screen.getAllByText("Ground").length).toBeGreaterThan(0);
     // A downward flick on the pill brings it back.
     await swipe("map-top-pill-drag", 30, 900);
     await waitFor(() => expect(screen.getByLabelText(SEARCH)).toBeTruthy());
@@ -301,7 +305,7 @@ describe("full-screen map with sliding panels", () => {
 
   it("opens the results with a swipe up or a tap, over the map", async () => {
     render(<Equipment />);
-    await screen.findByText("2 on Ground · 1 elsewhere");
+    await screen.findByText("Ground");
     measure();
     // Slow drag up 250 of 416 px: past halfway, so it opens.
     await swipe("results-sheet-drag", -250, -100);
@@ -323,7 +327,7 @@ describe("full-screen map with sliding panels", () => {
 
   it("tells the map how much of it the panels cover", async () => {
     render(<Equipment />);
-    await screen.findByText("2 on Ground · 1 elsewhere");
+    await screen.findByText("Ground");
     measure();
     expect(screen.getByTestId("map-insets").props.children).toBe("200/76");
     fireEvent.press(screen.getByLabelText("Hide search and floors"));
@@ -350,10 +354,10 @@ describe("full-screen map with sliding panels", () => {
     openList();
     await screen.findByText("Cable Station");
     scrollTo.mockClear();
-    fireEvent.changeText(screen.getByLabelText(SEARCH), "tread");
+    fireEvent.changeText(screen.getByLabelText(SEARCH), "cable");
     expect(scrollTo).toHaveBeenCalledWith({ offset: 0, animated: false });
     scrollTo.mockClear();
-    fireEvent.press(screen.getByLabelText(/Treadmill,/));
+    fireEvent.press(screen.getByLabelText(/Cable Station,/));
     // Choosing a result isn't a new search: the list stays where it was.
     expect(scrollTo).not.toHaveBeenCalled();
     scrollTo.mockRestore();
@@ -361,11 +365,11 @@ describe("full-screen map with sliding panels", () => {
 
   it("opens the results when the keyboard's search key is pressed", async () => {
     render(<Equipment />);
-    await screen.findByText("2 on Ground · 1 elsewhere");
-    fireEvent.changeText(screen.getByLabelText(SEARCH), "running");
+    await screen.findByText("Ground");
+    fireEvent.changeText(screen.getByLabelText(SEARCH), "fly");
     fireEvent(screen.getByLabelText(SEARCH), "submitEditing");
     expect(listOpen()).toBe(true);
-    expect(screen.getByText("Treadmill")).toBeTruthy();
+    expect(screen.getByText("Cable Station")).toBeTruthy();
   });
 });
 describe("Mapbox indoor map (token set)", () => {
@@ -375,7 +379,7 @@ describe("Mapbox indoor map (token set)", () => {
   // Floor pills read "Level N" plus that floor's machine count (list rows say just "Level N").
   const pill = (name: string, count = "\\d+") =>
     screen.queryByText(new RegExp(`^${name}\\s+${count}$`));
-  it("shows Level 1 with every machine instead of the backend floors", async () => {
+  it("uses the indoor Level 1 assignment instead of the backend floor names", async () => {
     render(<Equipment />);
     openList();
     await screen.findByText("Treadmill");
@@ -393,7 +397,9 @@ describe("Mapbox indoor map (token set)", () => {
     ]);
     render(<Equipment />);
     openList();
-    await screen.findByText("Treadmill");
+    await screen.findByText("Cable Station");
+    expect(screen.queryByText("Treadmill")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "All levels" }));
     expect(screen.getByText("Location not mapped")).toBeTruthy();
     expect(screen.getByTestId("indoor-map").props.children).toBe("l1:1:undefined:-1");
     fireEvent.changeText(screen.getByLabelText(SEARCH), "treadmill");
@@ -446,7 +452,7 @@ describe("Mapbox indoor map (token set)", () => {
     mockIndoor = false;
     render(<Equipment />);
     openList();
-    await screen.findByText("Treadmill");
+    await screen.findByText("Cable Station");
     expect(screen.queryByRole("switch")).toBeNull();
   });
   it("shows the admin's numbered copies, and opens the copied machine", async () => {
@@ -521,6 +527,8 @@ describe("Mapbox indoor map (token set)", () => {
     fireEvent.changeText(screen.getByLabelText(SEARCH), "Rack 59");
     for (const [name, n] of [["Level 1", "0"], ["Level 2", "0"], ["Level 3", "0"], ["Level 4", "0"], ["Level 5", "1"]])
       expect(pill(name, n)).toBeTruthy();
+    expect(screen.getByText("No matches")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "All levels" }));
     fireEvent.press(screen.getByLabelText(/Rack 59, Level 5/));
     expect(screen.getByTestId("indoor-map").props.children).toBe(`l5:60:${last.machine.id}:1`);
   });
@@ -529,3 +537,106 @@ describe("Mapbox indoor map (token set)", () => {
 jest.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { username: "sam" } }),
 }));
+
+describe("level-scoped equipment results", () => {
+  const levelButton = (name: string) => within(screen.getByTestId("map-top-panel")).getByRole("button", { name });
+  const indoorFloors = (): FloorPlanResponse[] => [
+    { ...floors[0], id: 9, name: "Level 1", floorNumber: 1, layout: undefined,
+      equipment: [{ ...cable, floorPlanId: 9 }] },
+    { ...floors[1], id: 10, name: "Level 2", floorNumber: 2,
+      equipment: [{ ...treadmill, floorPlanId: 10 }] },
+    { ...floors[1], id: 0, name: "Unmapped Equipment",
+      equipment: [{ ...cable, id: 3, name: "Unmapped Bench" }] },
+  ];
+
+  it("shows only the selected indoor level, including its count, and All restores every item", async () => {
+    mockIndoor = true;
+    mockApi.getFloorPlans.mockResolvedValue(indoorFloors());
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Cable Station");
+    expect(levelButton("Level 1").props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId("indoor-map-overview").props.children).toBe("false");
+    expect(screen.getByText("Equipment & places (1)")).toBeTruthy();
+    expect(screen.queryByText("Treadmill")).toBeNull();
+    expect(screen.queryByText("Unmapped Bench")).toBeNull();
+
+    fireEvent.press(levelButton("Level 2"));
+    expect(screen.getByText("Treadmill")).toBeTruthy();
+    expect(screen.queryByText("Cable Station")).toBeNull();
+    expect(screen.getByText("Equipment & places (1)")).toBeTruthy();
+    expect(screen.getByTestId("indoor-map").props.children).toMatch(/^l2:/);
+
+    fireEvent.press(levelButton("All levels"));
+    expect(levelButton("All levels").props.accessibilityState.selected).toBe(true);
+    expect(levelButton("Level 2").props.accessibilityState.selected).toBe(false);
+    expect(screen.getByText("Equipment & places (3)")).toBeTruthy();
+    expect(screen.getByText("Cable Station")).toBeTruthy();
+    expect(screen.getByText("Treadmill")).toBeTruthy();
+    expect(screen.getByText("Unmapped Bench")).toBeTruthy();
+    // The overview keeps the last selected level ready for returning to it.
+    expect(screen.getByTestId("indoor-map-overview").props.children).toBe("true");
+    expect(screen.getByTestId("indoor-map").props.children).toMatch(/^l2:/);
+  });
+
+  it("leaves a machine picked in All to its bubble, and one without a spot to the sheet's card", async () => {
+    mockIndoor = true;
+    mockApi.getFloorPlans.mockResolvedValue(indoorFloors());
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Cable Station");
+    fireEvent.press(levelButton("All levels"));
+    fireEvent.press(screen.getByLabelText(/^Treadmill,/));
+    // Still the overview, with the machine's own level as the one to go back to.
+    expect(screen.getByTestId("indoor-map-overview").props.children).toBe("true");
+    expect(screen.getByTestId("indoor-map").props.children).toBe("l2:2:2:-1");
+    expect(screen.queryByText("View equipment")).toBeNull();
+    fireEvent.press(screen.getByTestId("indoor-map-close"));
+    expect(screen.getByTestId("indoor-map").props.children).toBe("l2:2:undefined:-1");
+    expect(screen.getByTestId("indoor-map-overview").props.children).toBe("true");
+
+    openList();
+    fireEvent.press(screen.getByLabelText(/^Unmapped Bench,/));
+    expect(screen.getByText("View equipment")).toBeTruthy();
+  });
+
+  it("preserves a search across level changes and handles an empty level", async () => {
+    mockIndoor = true;
+    mockApi.getFloorPlans.mockResolvedValue(indoorFloors());
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Cable Station");
+    fireEvent.changeText(screen.getByLabelText(SEARCH), "running");
+    expect(screen.getByText("No matches")).toBeTruthy();
+    expect(screen.getByText("Search results (0)")).toBeTruthy();
+    fireEvent.press(levelButton("Level 2"));
+    expect(screen.getByLabelText(SEARCH).props.value).toBe("running");
+    expect(screen.getByText("Treadmill")).toBeTruthy();
+    expect(screen.getByText("Search results (1)")).toBeTruthy();
+    fireEvent.press(levelButton("Level 3"));
+    expect(screen.getByText("No matches")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Clear search"));
+    expect(screen.getByText("No equipment on this level")).toBeTruthy();
+    expect(screen.getByText("Equipment & places (0)")).toBeTruthy();
+    fireEvent.press(levelButton("All levels"));
+    expect(screen.getByText("Equipment & places (3)")).toBeTruthy();
+  });
+
+  it("filters backend floor plans and places as well as machines", async () => {
+    render(<Equipment />);
+    openList();
+    await screen.findByText("Cable Station");
+    expect(screen.getByText("Indoor pool")).toBeTruthy();
+    expect(screen.queryByText("Treadmill")).toBeNull();
+    expect(screen.getByText("Equipment & places (2)")).toBeTruthy();
+    fireEvent.press(levelButton("Level 2"));
+    expect(screen.getByText("Treadmill")).toBeTruthy();
+    expect(screen.queryByText("Indoor pool")).toBeNull();
+    expect(screen.getByText("Equipment & places (1)")).toBeTruthy();
+    fireEvent.press(levelButton("All levels"));
+    expect(screen.getByText("Equipment & places (3)")).toBeTruthy();
+    expect(screen.getByText("Indoor pool")).toBeTruthy();
+    expect(screen.getByText("Cable Station")).toBeTruthy();
+    expect(screen.getByText("Treadmill")).toBeTruthy();
+  });
+});

@@ -1,11 +1,12 @@
+import { useMachineActionPathnames } from "@/components/navigation/exercise-navigation-context";
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { HELP_STATUS_DISPLAY } from "@/constants/helpRequests";
 import { useHelpRequest } from "@/contexts/HelpRequestContext";
-import { toHelpRequestError } from "@/utils/helpRequestErrors";
 
 interface Props {
   equipmentId: number;
@@ -14,26 +15,17 @@ interface Props {
 }
 
 export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
-  const router = useRouter();
-  const { activeRequest, callStaff } = useHelpRequest();
-  const [calling, setCalling] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
 
-  const openRequest = () => router.push("/help-request");
+  const router = useRouter();
+  const actionPaths = useMachineActionPathnames();
+  const { activeRequest } = useHelpRequest();
+
+  const openRequest = () => router.push(actionPaths.help);
 
   const handleCall = async () => {
-    setCalling(true);
-    setError(null);
-    try {
-      await callStaff({ equipmentId, exerciseName });
-      openRequest();
-    } catch (e) {
-      const { message, alreadyOpen } = toHelpRequestError(e, "call");
-      if (alreadyOpen) openRequest();
-      else setError(message);
-    } finally {
-      setCalling(false);
-    }
+    router.push({ pathname: actionPaths.help, params: { equipmentId: String(equipmentId), exerciseName } });
   };
 
   if (activeRequest) {
@@ -45,7 +37,7 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
           {here ? `Help requested: ${display.label}` : `You asked for help at ${activeRequest.equipmentName}`}
         </Text>
         <Pressable accessibilityRole="button" style={styles.button} onPress={openRequest}>
-          <MaterialCommunityIcons name={display.icon} size={17} color="#216C50" />
+          <MaterialCommunityIcons name={display.icon} size={17} color={themeColors.info} />
           <Text style={styles.buttonText}>View your help request</Text>
         </Pressable>
       </View>
@@ -57,33 +49,21 @@ export default function CallStaffCard({ equipmentId, exerciseName }: Props) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Call staff"
-        accessibilityState={{ disabled: calling, busy: calling }}
-        disabled={calling}
-        style={[styles.button, calling && styles.disabled]}
+        style={styles.button}
         onPress={handleCall}
       >
-        {calling ? (
-          <ActivityIndicator color="#216C50" />
-        ) : (
-          <>
-            <MaterialCommunityIcons name="face-agent" size={17} color="#216C50" />
-            <Text style={styles.buttonText}>Call staff</Text>
-          </>
-        )}
+        <MaterialCommunityIcons name="face-agent" size={17} color={themeColors.info} />
+        <Text style={styles.buttonText}>Call staff</Text>
       </Pressable>
-      {error && (
-        <Text style={styles.error} accessibilityRole="alert">
-          {error}
-        </Text>
-      )}
+
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   container: { maxWidth: "100%", alignItems: "flex-start", gap: 6 },
   status: { fontSize: 13, fontWeight: "600" },
-  error: { color: "#B71C1C", fontSize: 13, maxWidth: 240 },
+  error: { color: themeColors.error, fontSize: 13, maxWidth: 240 },
   button: {
     flexDirection: "row",
     alignItems: "center",
@@ -93,8 +73,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: "#E7EFE4",
+    backgroundColor: themeColors.infoFill,
+    borderWidth: 1,
+    borderColor: `${themeColors.info}40`,
   },
-  buttonText: { flexShrink: 1, color: "#216C50", fontWeight: "600", fontSize: 13 },
+  buttonText: { flexShrink: 1, color: themeColors.info, fontWeight: "600", fontSize: 13 },
   disabled: { opacity: 0.5 },
-});
+}));

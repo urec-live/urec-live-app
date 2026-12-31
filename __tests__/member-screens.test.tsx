@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import React from "react";
 
-import HistoryScreen from "@/app/(tabs)/history";
-import League from "@/app/(tabs)/league";
+import HistoryScreen from "@/app/(tabs)/(history)/history";
+import League from "@/app/(tabs)/(league)/league";
 import TrainingProgress from "@/components/profile/TrainingProgress";
-import DMInboxScreen from "@/app/chat/dm/index";
+import DMInboxScreen from "@/app/(tabs)/(league)/chat/dm/index";
 import { clearCache, invalidateCached } from "@/services/resourceCache";
 
 // useFocusEffect runs on mount like the real one; refocus() replays it, as when the tab is reopened
@@ -242,7 +242,7 @@ describe("History", () => {
     ], totalPages: 1, totalElements: 2, number: 0 });
     render(<HistoryScreen />);
     const latestDay = await screen.findByLabelText("November 9, 2026, workout day");
-    expect(screen.queryByText("Weekly summary")).toBeNull();
+    expect(screen.getByText("Weekly summary")).toBeTruthy();
     fireEvent.press(latestDay);
     expect(screen.getByText("Bench Press")).toBeTruthy();
     expect(screen.getByText("Pause at the bottom.")).toBeTruthy();

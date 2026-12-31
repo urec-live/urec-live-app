@@ -4,7 +4,7 @@ import { AxiosError } from "axios";
 import React from "react";
 import { View } from "react-native";
 
-import Equipment from "@/app/(tabs)/equipment";
+import Equipment from "@/app/(tabs)/(equipment)/equipment";
 import BackendUnreachableNotice from "@/components/BackendUnreachableNotice";
 import api from "@/services/authAPI";
 import { resetBackendStatus } from "@/services/backendStatus";
@@ -86,7 +86,7 @@ describe("The unreachable notice with saved data", () => {
       </View>,
     );
 
-    expect(await screen.findByText("Can't reach UREC Live")).toBeTruthy();
+    expect(await screen.findByText("Can't reach RackHaven")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Show equipment list"));
     expect(screen.getByText("Cable Station")).toBeTruthy();
     expect(screen.queryByText("Loading machines...")).toBeNull();

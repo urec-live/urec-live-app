@@ -21,7 +21,7 @@ export const HELP_STATUS_DISPLAY: Record<
   ON_THE_WAY: {
     label: "On the way",
     message: "A staff member is on the way to you.",
-    color: "#2E7D32",
+    color: "#1976D2",
     icon: "walk",
   },
   TOO_BUSY: {
@@ -33,7 +33,7 @@ export const HELP_STATUS_DISPLAY: Record<
   RESOLVED: {
     label: "Helped",
     message: "Glad you got the help you needed!",
-    color: "#2E7D32",
+    color: "#1976D2",
     icon: "check-circle-outline",
   },
   CANCELLED: {

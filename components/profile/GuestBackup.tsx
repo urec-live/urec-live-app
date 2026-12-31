@@ -9,6 +9,7 @@ import {
   beginGuestBackup, completeGuestBackup, declineGuestBackup, guestBackupSnapshot, useGuestData,
 } from "@/services/guestWorkouts";
 import { planAPI } from "@/services/planAPI";
+import { isSplitLimit } from "@/services/planErrors";
 import { sessionAPI } from "@/services/sessionAPI";
 import { cacheKeys } from "@/services/cachedResources";
 import { invalidateCached } from "@/services/resourceCache";
@@ -64,10 +65,18 @@ export function GuestBackupWorker() {
       nextRetry.current = 0;
       setStatus(null);
     })().catch(error => {
-      if (account.current === owner) {
-        nextRetry.current = Date.now() + Math.min(300_000, 5_000 * 2 ** failures.current++);
-        setStatus({ owner, state: isAxiosError(error) && error.response?.status === 409 ? "conflict" : "paused" });
+      if (account.current !== owner) return;
+      // The account already has 10 splits: back up the workouts without the routine, which stays on
+      // this device, so it can be imported again once a split is deleted
+      if (isSplitLimit(error)) {
+        setStatus(null);
+        Alert.alert("Routine not imported", "You already have 10 workout splits, so the routine on this device wasn’t added. "
+          + "Your workouts are still backed up. To add it, delete a split on the Workout Splits page, then use Import from this device in Profile.");
+        void beginGuestBackup(owner, false, undefined, true).catch(() => {});
+        return;
       }
+      nextRetry.current = Date.now() + Math.min(300_000, 5_000 * 2 ** failures.current++);
+      setStatus({ owner, state: isAxiosError(error) && error.response?.status === 409 ? "conflict" : "paused" });
     }).finally(() => { attempt.current = null; });
   }, [refreshActivePlan, refreshTodayPlan]);
 

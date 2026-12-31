@@ -2,7 +2,15 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { Dimensions } from "react-native";
 import IndoorMap from "@/components/equipment/IndoorMap";
-import { centreShowing, INDOOR_FLOORS, OPEN_CLASSES, squareAround, toLngLat, zoomToFit } from "@/constants/indoorVenue";
+import {
+  centreShowing,
+  INDOOR_FLOORS,
+  INDOOR_OVERVIEW,
+  OPEN_CLASSES,
+  squareAround,
+  toLngLat,
+  zoomToFit,
+} from "@/constants/indoorVenue";
 import { EQUIPMENT_KINDS } from "@/utils/equipmentKind";
 
 // The real package is native ESM that Jest can't load; plain Views keep the props we check.
@@ -342,4 +350,97 @@ it("keeps the machine under its bubble in 2D, on a turned map, and as the top pa
   expectBench(50, 215);
   screen.rerender(<IndoorMap {...base} highlightedEquipmentId={1} insets={{ top: 52, bottom: 80 }} />);
   expectShows([60, 10], BENCH_Y - 48, 20.9, 50, 215);
+});
+
+describe("the overview of all levels", () => {
+  const bike = { machine: { ...bench, id: 2, name: "Bike" }, floorId: "l5", at: [105, 20] as [number, number] };
+  const all = { ...base, placed: [...placed, bike] };
+  const expectOverview = () => {
+    const zoom = zoomToFit(INDOOR_OVERVIEW.side, Dimensions.get("window").width - 32);
+    expectShows(INDOOR_OVERVIEW.centre, (100 + HEIGHT - 80) / 2, zoom);
+    expect(camera().minZoomLevel).toBe(zoom);
+  };
+
+  it("shows every level's machines as plain gray dots at any zoom, and restores a level's look", () => {
+    render(<IndoorMap {...all} showAllFloors />);
+    expectOverview();
+    for (const id of [...BADGE_LAYERS, "indoor-rooms", "indoor-outlines"]) {
+      const filter = JSON.stringify(layer(id).filter);
+      expect(filter).toContain('["has","floor_id"]');
+      expect(filter).not.toContain('"l1"');
+    }
+    expect(layer("indoor-floor").filter).toEqual(["==", ["get", "type"], "floor"]);
+    const dots = layer("equipment-dots");
+    expect(dots.style.circleColor).toBe("#929D97");
+    expect(dots.style.circleOpacity).toEqual(["case", ["==", ["get", "dim"], true], 0.15, 0.55]);
+    expect(dots.maxZoomLevel).toBeGreaterThan(camera().maxZoomLevel);
+    expect(dots.style.circleRadius.slice(-2)).toEqual([21, 10]); // still growing where badges would start
+    // Mounted, so the layers keep their order, but past the closest zoom.
+    for (const id of ["equipment-names", "equipment-badges"])
+      expect(layer(id).minZoomLevel).toBeGreaterThan(camera().maxZoomLevel);
+    expect(layer("indoor-floor").style).toEqual({ fillColor: "#DDE2DF", fillOpacity: 0.3 });
+    expect(layer("indoor-rooms").style).toEqual({ fillColor: "#C8D0CB", fillOpacity: 0.16 });
+    expect(layer("indoor-outlines").style.lineOpacity).toBe(0.35);
+    expect(layer("indoor-labels").style.textOpacity).toBe(0);
+    expect(shade().style.fillOpacity).toBe(0); // in 3D too
+
+    screen.rerender(<IndoorMap {...all} />);
+    expectFloorView("l1");
+    for (const id of BADGE_LAYERS) expect(JSON.stringify(layer(id).filter)).toContain('"l1"');
+    expect(layer("equipment-dots").style.circleColor).toEqual(["get", "color"]);
+    expect(layer("equipment-dots").style.circleOpacity).toEqual(["case", ["==", ["get", "dim"], true], 0.25, 1]);
+    expect(layer("equipment-dots").maxZoomLevel).toBe(layer("equipment-badges").minZoomLevel);
+    expect(layer("equipment-names").minZoomLevel).toBeLessThan(camera().maxZoomLevel);
+    expect(layer("indoor-rooms").style.fillOpacity).toBe(1);
+    expect(layer("indoor-labels").style.textOpacity).toBe(1);
+    expect(shade().style.fillOpacity).toBeGreaterThan(0);
+  });
+
+  it("looks the same in 2D, and opens the bubble of a machine on any level", () => {
+    render(<IndoorMap {...all} showAllFloors is3d={false} />);
+    expect(camera().pitch).toBe(0);
+    expect(layer("equipment-dots").style.circleColor).toBe("#929D97");
+    const [longitude, latitude] = features()[1].geometry.coordinates;
+    screen.getByTestId("source:equipment").props.onPress({ features: features(), coordinates: { longitude, latitude } });
+    expect(base.onSelectEquipment).toHaveBeenCalledWith(bike.machine); // Level 5, while Level 1 is the last one shown
+
+    screen.rerender(<IndoorMap {...all} showAllFloors highlightedEquipmentId={2} />);
+    expectShows(bike.at, BENCH_Y, 20.9);
+    expect(screen.getByTestId("marker").props.coordinate).toEqual([longitude, latitude]);
+    // It gets its own badge, in color, on top of the gray dots.
+    expect(features()[1].properties).toMatchObject({ badge: "badge-bike", selected: true });
+    expect(layer("equipment-selected").minZoomLevel).toBeUndefined();
+    expect(layer("equipment-selected").style.iconImage).toEqual(["get", "badge"]);
+    fireEvent.press(screen.getByText("View equipment"));
+    expect(base.onViewEquipment).toHaveBeenCalledWith(bike.machine);
+  });
+
+  it("remembers its view separately from each level's", () => {
+    render(<IndoorMap {...all} />);
+    pinch([-80.4231, 37.2182], 19.4);
+    rest();
+    screen.rerender(<IndoorMap {...all} showAllFloors />);
+    expectOverview();
+    pinch([-80.4235, 37.2186], 19.1);
+    rest();
+    screen.rerender(<IndoorMap {...all} />);
+    expectBackAt([-80.4231, 37.2182], 19.4);
+    screen.rerender(<IndoorMap {...all} showAllFloors />);
+    expectBackAt([-80.4235, 37.2186], 19.1);
+  });
+
+  it("stays put when a bubble is closed, and leaves the machine's level alone", () => {
+    // Picking a machine in the overview also makes its level the one to return to.
+    render(<IndoorMap {...all} floorId="l5" showAllFloors highlightedEquipmentId={2} />);
+    fit([-80.4229, 37.2181], 20.5); // the focus arrives
+    rest();
+    map().onPress({});
+    expect(base.onCloseSelection).toHaveBeenCalledTimes(1);
+    screen.rerender(<IndoorMap {...all} floorId="l5" showAllFloors />);
+    expectBackAt([-80.4229, 37.2181], 20.5);
+    screen.rerender(<IndoorMap {...all} floorId="l5" />);
+    expectFloorView("l5");
+    screen.rerender(<IndoorMap {...all} floorId="l5" showAllFloors />);
+    expectBackAt([-80.4229, 37.2181], 20.5);
+  });
 });

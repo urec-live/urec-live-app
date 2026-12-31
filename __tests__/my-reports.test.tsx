@@ -3,8 +3,10 @@ import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 import { RefreshControl } from "react-native";
 
-import MyReportsScreen from "@/app/my-reports";
+import MyReportsScreen from "@/screens/my-reports";
 import type { IssueReport } from "@/services/issueAPI";
+import { DisplayContext } from "@/contexts/DisplayContext";
+import { createDisplayColors, DEFAULT_DISPLAY, ORIGINAL_ACCENT } from "@/constants/displayTheme";
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
 
@@ -27,6 +29,7 @@ jest.mock("@/services/issueAPI", () => ({
 }));
 
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
+jest.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
 
 const NOW = new Date().toISOString();
 
@@ -60,6 +63,17 @@ function httpError(status: number): AxiosError {
 
 const withdrawLink = (card: ReturnType<typeof screen.getByTestId>) =>
   within(card).queryByRole("button", { name: "Reported by mistake? Withdraw" });
+
+it.each([false, true])("uses the active theme for report headings (dark=%s)", async (dark) => {
+  mockGetMyReports.mockResolvedValue([]);
+  const colors = createDisplayColors(ORIGINAL_ACCENT, dark);
+  render(<DisplayContext.Provider value={{
+    preferences: DEFAULT_DISPLAY, colors, dark, ready: true, saveError: false,
+    updatePreferences: jest.fn(), resetPreferences: jest.fn(), gymAccent: null,
+  }}><MyReportsScreen /></DisplayContext.Provider>);
+  expect(await screen.findByText("No reports yet")).toHaveStyle({ color: colors.forest });
+  expect(screen.getByText("Equipment reports")).toHaveStyle({ color: colors.forest });
+});
 
 describe("My Equipment Reports screen", () => {
   beforeEach(() => jest.clearAllMocks());
@@ -101,10 +115,11 @@ describe("My Equipment Reports screen", () => {
     render(<MyReportsScreen />);
 
     const card = await screen.findByTestId("report-1");
+    const colors = createDisplayColors(ORIGINAL_ACCENT, false);
     for (const step of ["Submitted", "Seen", "Repairing"]) {
-      expect(within(card).getByText(step)).toHaveStyle({ color: "#1a1a1a" });
+      expect(within(card).getByText(step)).toHaveStyle({ color: colors.forest });
     }
-    expect(within(card).getByText("Fixed")).toHaveStyle({ color: "#aaa" });
+    expect(within(card).getByText("Fixed")).toHaveStyle({ color: colors.muted });
   });
 
   // ── Withdrawing a report filed by mistake ─────────────────────────────────

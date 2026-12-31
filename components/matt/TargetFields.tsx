@@ -1,3 +1,5 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -17,6 +19,9 @@ export function TargetFields({
   value: CoachingTargets;
   onChange: (patch: CoachingTargets) => void;
 }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const sets = plannedSetTargets(value);
   const update = (setTargets: PlanSetTarget[]) => onChange({
     setTargets,
@@ -49,14 +54,14 @@ export function TargetFields({
           <Pressable accessibilityRole="button" accessibilityLabel={`Remove set ${index + 1}`}
             disabled={sets.length === 1} style={styles.remove}
             onPress={() => update(sets.filter((_, i) => i !== index))}>
-            {sets.length > 1 && <MaterialCommunityIcons name="minus-circle-outline" size={20} color="#a33c3c" />}
+            {sets.length > 1 && <MaterialCommunityIcons name="minus-circle-outline" size={20} color={themeColors.error} />}
           </Pressable>
         </View>
       ))}
       <Pressable accessibilityRole="button" disabled={sets.length >= 100}
         style={[styles.add, sets.length >= 100 && { opacity: 0.5 }]}
         onPress={() => update([...sets, { ...sets[sets.length - 1] }])}>
-        <MaterialCommunityIcons name="plus" size={18} color="#216C50" />
+        <MaterialCommunityIcons name="plus" size={18} color={themeColors.green} />
         <Text style={styles.addText}>Add Set</Text>
       </Pressable>
     </View>
@@ -64,7 +69,7 @@ export function TargetFields({
 }
 
 export function TargetInput({
-  label, value, min = 0, max, decimal = false, placeholder = "—", onChange,
+  label, value, min = 0, max, decimal = false, placeholder = "—", editable = true, onChange,
 }: {
   label: string;
   value?: number | null;
@@ -72,14 +77,20 @@ export function TargetInput({
   max: number;
   decimal?: boolean;
   placeholder?: string;
+  // False shows the value without letting it change (Today's workout before Start and after Finish)
+  editable?: boolean;
   onChange: (n: number | null) => void;
 }) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <TextInput
       accessibilityLabel={label}
+      editable={editable}
       placeholder={placeholder}
-      placeholderTextColor="#626F67"
+      placeholderTextColor={themeColors.muted}
       keyboardType={decimal ? "decimal-pad" : "number-pad"}
       style={styles.input}
       value={draft ?? (value == null ? "" : String(value))}
@@ -94,14 +105,14 @@ export function TargetInput({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   sets: { gap: 6, paddingVertical: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  label: { fontSize: 13, color: "#496358" },
+  label: { fontSize: 13, color: themeColors.muted },
   number: { width: 32, textAlign: "center" },
   field: { flex: 1 },
   remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  input: { minHeight: 44, backgroundColor: "#F2F6F2", borderRadius: 9, paddingHorizontal: 10, color: "#17382B" },
-  add: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 9, backgroundColor: "#F2F6F2" },
-  addText: { color: "#216C50", fontWeight: "700" },
-});
+  input: { minHeight: 44, backgroundColor: themeColors.pale, borderRadius: 9, paddingHorizontal: 10, color: themeColors.forest },
+  add: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 9, backgroundColor: themeColors.pale },
+  addText: { color: themeColors.green, fontWeight: "700" },
+}));

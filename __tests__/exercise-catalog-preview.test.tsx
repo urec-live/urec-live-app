@@ -1,8 +1,8 @@
 import React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
-import type WorkoutLibraryType from "@/app/(tabs)/workout/library";
-import type MachineDetailsType from "@/app/machine/[id]";
-import type ExerciseDetailType from "@/app/exercise/[id]";
+import type WorkoutLibraryType from "@/app/(tabs)/(workout)/workout/library";
+import type MachineDetailsType from "@/app/(tabs)/(equipment)/machine/[id]";
+import type ExerciseDetailType from "@/screens/exercise-detail";
 
 const mockList = jest.fn();
 const mockPush = jest.fn();
@@ -44,8 +44,8 @@ it("finds the same catalog exercise by name and alias and displays linked detail
   const previous = process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW;
   process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW = "1";
   try {
-    const { default: WorkoutLibrary } = jest.requireActual<{ default: typeof WorkoutLibraryType }>("@/app/(tabs)/workout/library");
-    const { default: ExerciseDetail } = jest.requireActual<{ default: typeof ExerciseDetailType }>("@/app/exercise/[id]");
+    const { default: WorkoutLibrary } = jest.requireActual<{ default: typeof WorkoutLibraryType }>("@/app/(tabs)/(workout)/workout/library");
+    const { default: ExerciseDetail } = jest.requireActual<{ default: typeof ExerciseDetailType }>("@/screens/exercise-detail");
     const library = render(<WorkoutLibrary />);
     expect(screen.getByText("Local catalog preview · 381 exercises")).toBeTruthy();
 
@@ -55,7 +55,7 @@ it("finds the same catalog exercise by name and alias and displays linked detail
     fireEvent.changeText(search, "cable pressdown");
     fireEvent.press(screen.getByText("Cable Triceps Pushdown"));
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: "/exercise/[id]",
+      pathname: "/(tabs)/(workout)/exercise/[id]",
       params: { id: "urec-preview-cable-triceps-pushdown" },
     });
     expect(mockList).not.toHaveBeenCalled();
@@ -82,22 +82,22 @@ it("finds the same catalog exercise by name and alias and displays linked detail
 
     fireEvent.press(screen.getByRole("link", { name: "View Cybex Prestige Cable Column, floor 1" }));
     expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/machine/[id]", params: { id: "urec-preview-F1-13" },
+      pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "urec-preview-F1-13", fromExerciseId: "urec-preview-cable-triceps-pushdown" },
     });
     fireEvent.press(within(screen.getByLabelText("Equipment demos")).getByRole("link", { name: "Cybex Prestige Cable Column" }));
     expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/machine/[id]", params: { id: "urec-preview-F1-13" },
+      pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "urec-preview-F1-13", fromExerciseId: "urec-preview-cable-triceps-pushdown" },
     });
 
     detail.unmount();
     mockParams.mockReturnValue({ id: "urec-preview-F1-44" });
-    const { default: MachineDetails } = jest.requireActual<{ default: typeof MachineDetailsType }>("@/app/machine/[id]");
+    const { default: MachineDetails } = jest.requireActual<{ default: typeof MachineDetailsType }>("@/app/(tabs)/(equipment)/machine/[id]");
     const machine = render(<MachineDetails />);
     expect(screen.getByRole("header", { name: "Hammer Strength Leg Extension" })).toBeTruthy();
     expect(screen.getByText(/^Floor 1/)).toBeTruthy();
     fireEvent.press(screen.getByRole("link", { name: "View Leg Extension" }));
     expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/exercise/[id]", params: { id: "urec-preview-leg-extension" },
+      pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: "urec-preview-leg-extension", fromMachineId: "urec-preview-F1-44" },
     });
 
     machine.unmount();
@@ -109,23 +109,23 @@ it("finds the same catalog exercise by name and alias and displays linked detail
     benchPress.unmount();
     mockParams.mockReturnValue({ id: "urec-preview-absolo-crunch" });
     const abSolo = render(<ExerciseDetail />);
-    expect(screen.getByRole("tab", { name: "Setup", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "1. Setup", selected: true })).toBeTruthy();
     expect(screen.getByText(/Choose a light soft medicine ball/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("tab", { name: "Eccentric", selected: false }));
+    fireEvent.press(screen.getByRole("tab", { name: "5. Eccentric", selected: false }));
     expect(screen.getByText(/Slowly uncurl/)).toBeTruthy();
     expect(screen.queryByText(/Choose a light soft medicine ball/)).toBeNull();
     expect(screen.getByText(/Bring the ball back toward your chest/)).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Eccentric", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "5. Eccentric", selected: true })).toBeTruthy();
 
     abSolo.unmount();
     mockParams.mockReturnValue({ id: "urec-preview-lat-pulldown" });
     render(<ExerciseDetail />);
     expect(screen.queryByText("Tempo")).toBeNull();
-    fireEvent.press(screen.getByRole("tab", { name: "Concentric" }));
+    fireEvent.press(screen.getByRole("tab", { name: "3. Concentric" }));
     expect(screen.getByText("Tempo")).toBeTruthy();
     expect(screen.getByText("2 seconds")).toBeTruthy();
     expect(screen.queryByText("Take 2 seconds to pull the bar down.")).toBeNull();
-    fireEvent.press(screen.getByRole("tab", { name: "Begin" }));
+    fireEvent.press(screen.getByRole("tab", { name: "2. Begin" }));
     expect(screen.getByText("1 second")).toBeTruthy();
   } finally {
     if (previous === undefined) delete process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW;
@@ -134,18 +134,18 @@ it("finds the same catalog exercise by name and alias and displays linked detail
 });
 
 it.each([
-  ["barbell-bench-press", "Press upward until your arms are extended while keeping your shoulders supported.", "Concentric", "2 seconds"],
-  ["rowing", "Drive with your legs, open your hips, then draw the handle toward your lower ribs.", "Concentric", "Strong, smooth drive"],
-  ["supported-calf-stretch", "Hold a mild stretch in the calf of the back leg while breathing steadily; a static stretch has no concentric repetition.", "Hold", "30 seconds"],
-  ["box-jump", "Swing your arms and extend your hips and knees to jump onto the box.", "Concentric", "Explosive with control"],
+  ["barbell-bench-press", "Press upward until your arms are extended while keeping your shoulders supported.", "3. Concentric", "2 seconds"],
+  ["rowing", "Drive with your legs, open your hips, then draw the handle toward your lower ribs.", "3. Concentric", "Strong, smooth drive"],
+  ["supported-calf-stretch", "Hold a mild stretch in the calf of the back leg while breathing steadily; a static stretch has no concentric repetition.", "4. Hold", "30 seconds"],
+  ["box-jump", "Swing your arms and extend your hips and knees to jump onto the box.", "3. Concentric", "Explosive with control"],
 ])("shows form cues and tempo in the %s Movement guide", (id, cue, phase, tempo) => {
   const previous = process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW;
   process.env.EXPO_PUBLIC_UREC_EXERCISE_CATALOG_PREVIEW = "1";
   try {
     mockParams.mockReturnValue({ id: `urec-preview-${id}` });
-    const { default: ExerciseDetail } = jest.requireActual<{ default: typeof ExerciseDetailType }>("@/app/exercise/[id]");
+    const { default: ExerciseDetail } = jest.requireActual<{ default: typeof ExerciseDetailType }>("@/screens/exercise-detail");
     render(<ExerciseDetail />);
-    expect(screen.getByRole("tab", { name: "Setup", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "1. Setup", selected: true })).toBeTruthy();
     fireEvent.press(screen.getByRole("tab", { name: phase }));
     expect(screen.getByText(cue)).toBeTruthy();
     expect(screen.getByText("Tempo")).toBeTruthy();

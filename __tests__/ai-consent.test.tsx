@@ -1,12 +1,15 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Alert } from "react-native";
-import AiTab from "@/app/(tabs)/ai";
+import AiTab from "@/app/(tabs)/(ai)/ai";
 import { chatAPI } from "@/services/chatAPI";
 
 jest.mock("@react-navigation/native", () => ({ useIsFocused: () => false }));
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "member" } }) }));
 jest.mock("@/contexts/GymContext", () => ({ useGym: () => ({ gym: null }) }));
 jest.mock("@/hooks/useKeyboardHeight", () => ({ useKeyboardHeight: () => 0 }));
+jest.mock("@/hooks/useCachedResource", () => ({ useCachedResource: () => ({ data: [] }) }));
+jest.mock("@/services/cachedResources", () => ({ cacheKeys: { planCatalog: () => "catalog", machines: "machines" }, STALE_MS: { catalog: 0 } }));
+jest.mock("@/services/guestWorkouts", () => ({ useGuestCatalog: () => ({ data: [] }) }));
 jest.mock("@/components/matt/MattAvatar", () => ({ MattAvatar: () => null }));
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
 jest.mock("@/services/chatAPI", () => ({ chatAPI: { send: jest.fn() } }));
@@ -57,3 +60,5 @@ it("discards a pending reply when the personal context changes", async () => {
   expect(screen.getByText("Couldn’t send that message. Please try again.")).toBeTruthy();
   prompt.mockRestore();
 });
+
+jest.mock("@/services/machineAPI", () => ({ machineAPI: { listAll: jest.fn() } }));

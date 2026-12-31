@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+import { useMachineActionPathnames } from "@/components/navigation/exercise-navigation-context";
+import { useThemedStyles } from '@/contexts/DisplayContext';
+import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { Link, useRouter } from "expo-router";
 import { useHelpRequest } from "@/contexts/HelpRequestContext";
-import { catalogStyles as s } from "@/constants/catalogStyles";
+import { createCatalogStyles } from "@/constants/catalogStyles";
 export default function MachineWorkoutActions({
   code,
   exerciseName,
@@ -10,44 +12,33 @@ export default function MachineWorkoutActions({
   code: string;
   exerciseName: string;
 }) {
-  const { activeRequest, callStaff } = useHelpRequest();
+  const s = useThemedStyles(createCatalogStyles);
+
+  const { activeRequest } = useHelpRequest();
   const router = useRouter();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const actionPaths = useMachineActionPathnames();
   const help = async () => {
     if (activeRequest) {
-      router.push("/help-request");
+      router.push(actionPaths.help);
       return;
     }
-    setBusy(true);
-    setError("");
-    try {
-      await callStaff({ equipmentCode: code, exerciseName });
-      router.push("/help-request");
-    } catch {
-      setError(
-        "Could not request staff help. Check your connection and retry.",
-      );
-    } finally {
-      setBusy(false);
-    }
+    router.push({ pathname: actionPaths.help, params: { equipmentCode: code, exerciseName } });
   };
   return (
     <View>
       <View style={s.row}>
-        <Pressable disabled={busy} onPress={help}>
+        <Pressable onPress={help}>
           <Text style={s.link}>
             {activeRequest ? "View staff help" : "Call staff"}
           </Text>
         </Pressable>
         <Link
-          href={{ pathname: "/report-issue", params: { code } }}
+          href={{ pathname: actionPaths.report, params: { code } }}
           style={s.link}
         >
           Report machine
         </Link>
       </View>
-      {!!error && <Text style={s.error}>{error}</Text>}
     </View>
   );
 }

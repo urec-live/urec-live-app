@@ -1,18 +1,24 @@
+import { fadeTransition } from "@/components/navigation/transitions";
+import { StartupReveal } from '@/components/navigation/StartupReveal';
+import * as Sentry from '@sentry/react-native';
+import { BackgroundCanvas } from '@/components/display/BackgroundCanvas';
+import { Platform, StyleSheet } from 'react-native';
+import { useDisplay } from '@/contexts/DisplayContext';
+import { DisplayProvider } from '@/contexts/DisplayProvider';
 import { GuestBackupWorker } from "@/components/profile/GuestBackup";
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack, usePathname, Link } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Stack, usePathname, useSegments } from 'expo-router';
 import { GymProvider, useGym } from '@/contexts/GymContext';
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import React from 'react';
 import 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { exerciseCatalogPreviewEnabled } from "@/utils/exerciseCatalogPreview";
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLiveMachineUpdates } from '@/hooks/useLiveMachineUpdates';
 import { setCacheGymScope } from '@/services/cachedResources';
 import ActiveExerciseTracker from '../components/ActiveExerciseTracker';
+import AssistantWorkoutPublisher from '../components/AssistantWorkoutPublisher';
 import BackendUnreachableNotice from '../components/BackendUnreachableNotice';
 import DailyWorkoutSummary from '../components/DailyWorkoutSummary';
 import HelpRequestBanner from '../components/HelpRequestBanner';
@@ -22,6 +28,10 @@ import { HelpRequestProvider } from '../contexts/HelpRequestContext';
 import { PlanProvider } from '../contexts/PlanContext';
 import { WorkoutProvider } from '../contexts/WorkoutContext';
 
+// Run before the first render so native startup stays covered during restoration.
+SplashScreen.setOptions({ fade: true, duration: 300 });
+void SplashScreen.preventAutoHideAsync().catch(error => console.warn('Unable to retain splash screen', error));
+
 export const unstable_settings = {
   anchor: '(tabs)',
 };
@@ -29,98 +39,96 @@ export const unstable_settings = {
 function RootLayoutNav() {
   const { loading, user } = useAuth();
   const { gym, loading: gymLoading } = useGym();
-  const pathname = usePathname();
-  const previewMachineRoute = exerciseCatalogPreviewEnabled && pathname.startsWith("/machine/urec-preview-");
-  const gymRoute = !previewMachineRoute && ['/equipment','/machine/','/report-issue','/workout/equipment/'].some(prefix => pathname.startsWith(prefix));
   // Machine statuses stay live on every screen, not just the Equipment tab (before the early return: it's a hook)
   useLiveMachineUpdates(!!user);
   // Saved machine lists and floor plans are per gym. Set before the screens below build their keys;
   // the Stack is keyed by gym, so they remount when it changes.
   setCacheGymScope(gym?.id ?? null);
 
-  if (loading) {
+  // A null gym is only independent training once restoration has finished.
+  if (loading || gymLoading) {
     return null;
   }
 
-  if (user && gymRoute && (gymLoading || !gym)) return <>
-    <BackendUnreachableNotice />
-    <View style={{ padding: 28, gap: 16 }}>
-      <Text>{gymLoading ? 'Loading your gym…' : 'Connect to a gym to use equipment and maps.'}</Text>
-      <Link href="/settings/gym">Connect to a gym in Settings</Link><Link href="/workout/library">Browse all exercises</Link>
-    </View>
-  </>;
   return (
-    <>
+    <StartupReveal>
       {/* Signed in or not: the sign-in screen needs it too */}
       <BackendUnreachableNotice />
       {user ? <HelpRequestBanner /> : null}
       {user ? <DailyWorkoutSummary /> : null}
       {user ? <WorkoutNudgeListener username={user.username} /> : null}
       {user && <GuestBackupWorker />}
-      <Stack key={gym?.id ?? "independent"} screenOptions={{ headerShown: false }}>
+      {user ? <AssistantWorkoutPublisher username={user.username} /> : null}
+      <Stack key={gym?.id ?? "independent"} screenOptions={{ ...fadeTransition, headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="workout-session" />
-        <Stack.Screen name="settings/plan" />
-        <Stack.Screen name="exercise/[id]" options={{ headerShown: false }} />
-        <Stack.Protected guard={!user}>
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!!user || exerciseCatalogPreviewEnabled}>
-          <Stack.Screen name="machine/[id]" options={{ headerShown: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!!user}>
-          <Stack.Screen name="chat/community" options={{ headerShown: false }} />
-          <Stack.Screen name="chat/dm/index" options={{ headerShown: false }} />
-          <Stack.Screen name="chat/dm/[username]" options={{ headerShown: false }} />
-          <Stack.Screen name="demo-player" options={{ headerShown: false }} />
-          <Stack.Screen name="help-request" options={{ headerShown: false }} />
-          <Stack.Screen name="my-reports" options={{ headerShown: false }} />
-          <Stack.Screen name="progress/[exercise]" options={{ headerShown: false }} />
-          <Stack.Screen name="report-issue" options={{ headerShown: false }} />
-          <Stack.Screen name="settings/gym" options={{ headerShown: false }} />
-          <Stack.Screen name="exercise/custom" options={{ headerShown: false }} />
-          <Stack.Screen name="matt" options={{ headerShown: false }} />
-          <Stack.Screen name="summary" options={{ headerShown: false }} />
-          <Stack.Screen name="users/[username]" options={{ headerShown: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-        </Stack.Protected>
-        <Stack.Screen name="privacy-policy" />
-        <Stack.Screen name="support" />
+        {/* Everything else lives in a tab's own stack (docs/NAVIGATION.md). Onboarding covers the tab bar. */}
+        {/* Open signed in or out: pages 1 to 3 run before the account exists, page 4 right after */}
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack>
       {user ? <ActiveExerciseTracker /> : null}
-    </>
+    </StartupReveal>
   );
 }
 
 function AppViewport() {
+
   const { user } = useAuth();
+  const { dark } = useDisplay();
   const pathname = usePathname();
+  const segments = useSegments();
   const isLogin = !user && pathname === '/login';
+  const isTabs = segments[0] === '(tabs)';
 
   return (
-    <SafeAreaView edges={isLogin ? [] : undefined} style={{ flex: 1, backgroundColor: '#f5f5f5' }}>
-      <RootLayoutNav />
-      <StatusBar style={isLogin ? "light" : "auto"} />
-    </SafeAreaView>
+    <BackgroundCanvas>
+      {/* The tab bar owns its bottom inset; the canvas continues behind it. */}
+      <SafeAreaView edges={isLogin ? [] : isTabs ? ['top', 'left', 'right'] : undefined} style={styles.viewport}>
+        <RootLayoutNav />
+        <StatusBar style={dark ? "light" : "dark"} />
+      </SafeAreaView>
+    </BackgroundCanvas>
   );
 }
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
+
+if (isNative && !__DEV__) {
+  Sentry.init({
+    dsn: 'https://0020f7630ee2af026f69a0fdd12f3c07@o4512357780291584.ingest.us.sentry.io/4512657492082688',
+    sendDefaultPii: false,
+    tracesSampleRate: 0,
+  });
+}
+
+function DisplayNavigation({ children }: { children: React.ReactNode }) {
+  const { dark, colors } = useDisplay();
+  const base = dark ? DarkTheme : DefaultTheme;
+  const navigationTheme = React.useMemo(() => ({ ...base, colors: { ...base.colors,
+    primary: colors.green, background: 'transparent', card: colors.paper,
+    text: colors.forest, border: colors.line, notification: colors.error,
+  } }), [base, colors]);
+  return <ThemeProvider value={navigationTheme}>{children}</ThemeProvider>;
+}
+
+function RootLayout() {
 
   return (
     <AuthProvider>
       <WorkoutProvider>
         <PlanProvider>
           <HelpRequestProvider><GymProvider>
-            <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+            <DisplayProvider><DisplayNavigation>
               <SafeAreaProvider>
                 <AppViewport />
               </SafeAreaProvider>
-            </ThemeProvider>
+            </DisplayNavigation></DisplayProvider>
           </GymProvider></HelpRequestProvider>
         </PlanProvider>
       </WorkoutProvider>
     </AuthProvider>
   );
 }
+
+const styles = StyleSheet.create({ viewport: { flex: 1 } });
+
+export default isNative && !__DEV__ ? Sentry.wrap(RootLayout) : RootLayout;

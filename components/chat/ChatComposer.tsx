@@ -1,8 +1,10 @@
+import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
+import type { AppColors } from '@/constants/displayTheme';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { workoutColors as c } from "@/components/workout/palette";
+
 import { MESSAGE_MAX_LENGTH } from "@/constants/chat";
 
 /** Show how many characters are left once a message gets this close to the limit. */
@@ -19,6 +21,9 @@ interface ChatComposerProps {
 
 /** The message bar: optional leading buttons, the text input, the GIF/sticker button and Send. */
 export default function ChatComposer({ community, placeholder, onSendText, onOpenPicker, leading }: ChatComposerProps) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
   const [input, setInput] = useState("");
   const canSend = input.trim().length > 0;
 
@@ -38,7 +43,7 @@ export default function ChatComposer({ community, placeholder, onSendText, onOpe
           value={input}
           onChangeText={setInput}
           placeholder={placeholder}
-          placeholderTextColor={community ? c.muted : "#aaa"}
+          placeholderTextColor={community ? themeColors.muted : themeColors.muted}
           multiline
           maxLength={MESSAGE_MAX_LENGTH}
           onSubmitEditing={handleSend}
@@ -68,13 +73,13 @@ export default function ChatComposer({ community, placeholder, onSendText, onOpe
         accessibilityLabel="Send"
         accessibilityState={{ disabled: !canSend }}
       >
-        <MaterialCommunityIcons name="send" size={20} color={community && !canSend ? c.muted : "#fff"} />
+        <MaterialCommunityIcons name="send" size={20} color={!canSend ? themeColors.muted : themeColors.onPrimary} />
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   inputRow: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -82,26 +87,26 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 8,
     borderTopWidth: 1,
-    borderTopColor: "#f0f0f0",
-    backgroundColor: "#fff",
+    borderTopColor: themeColors.canvas,
+    backgroundColor: themeColors.paper,
   },
-  communityRow: { borderTopColor: c.line, backgroundColor: c.paper },
-  communityInput: { backgroundColor: c.canvas, color: c.forest, borderColor: c.line, borderWidth: 1 },
-  communityGif: { borderColor: c.green },
-  communityAccent: { color: c.green },
-  communitySend: { backgroundColor: c.green },
-  communityDisabled: { backgroundColor: c.pale },
+  communityRow: { borderTopColor: themeColors.line, backgroundColor: themeColors.paper },
+  communityInput: { backgroundColor: themeColors.canvas, color: themeColors.forest, borderColor: themeColors.line, borderWidth: 1 },
+  communityGif: { borderColor: themeColors.green },
+  communityAccent: { color: themeColors.green },
+  communitySend: { backgroundColor: themeColors.primary },
+  communityDisabled: { backgroundColor: themeColors.pale },
   inputWrap: { flex: 1 },
   input: {
-    backgroundColor: "#f5f5f5",
+    backgroundColor: themeColors.canvas,
     borderRadius: 22,
     paddingHorizontal: 16,
     paddingVertical: 10,
     fontSize: 15,
-    color: "#1a1a1a",
+    color: themeColors.forest,
     maxHeight: 120,
   },
-  counter: { fontSize: 11, color: "#999", textAlign: "right", marginTop: 2, marginRight: 8 },
+  counter: { fontSize: 11, color: themeColors.muted, textAlign: "right", marginTop: 2, marginRight: 8 },
   iconBtn: {
     width: 38,
     height: 42,
@@ -113,18 +118,18 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: "#4CAF50",
+    borderColor: themeColors.green,
   },
-  gifBadgeText: { fontSize: 11, fontWeight: "800", color: "#4CAF50", letterSpacing: 0.5 },
+  gifBadgeText: { fontSize: 11, fontWeight: "800", color: themeColors.green, letterSpacing: 0.5 },
   sendBtn: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: "#4CAF50",
+    backgroundColor: themeColors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   sendBtnDisabled: {
-    backgroundColor: "#ccc",
+    backgroundColor: themeColors.line,
   },
-});
+}));

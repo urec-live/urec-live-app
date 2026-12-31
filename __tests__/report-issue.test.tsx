@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { PanResponder } from "react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 
-import ReportIssueScreen from "@/app/report-issue";
+import ReportIssueScreen from "@/app/(tabs)/(equipment)/report-issue";
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: { id?: string; code?: string } = {};
@@ -167,7 +168,7 @@ describe("Report a problem screen", () => {
     });
 
     fireEvent.press(screen.getByText("View my reports"));
-    expect(mockRouter.replace).toHaveBeenCalledWith("/my-reports");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/(equipment)/my-reports");
   });
 
   it("tells the member where to withdraw the report if they sent it by mistake", async () => {
@@ -179,7 +180,7 @@ describe("Report a problem screen", () => {
 
     expect(await screen.findByText(/Reported it by mistake\? You can withdraw it there\./)).toBeTruthy();
     fireEvent.press(screen.getByText("View my reports"));
-    expect(mockRouter.replace).toHaveBeenCalledWith("/my-reports");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/(equipment)/my-reports");
   });
 
   it("goes back when the member taps Done after reporting", async () => {
@@ -202,7 +203,7 @@ describe("Report a problem screen", () => {
 
     expect(await screen.findByText("You already have an open report for this machine.")).toBeTruthy();
     fireEvent.press(screen.getByText("View my reports"));
-    expect(mockRouter.replace).toHaveBeenCalledWith("/my-reports");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/(equipment)/my-reports");
   });
 
   it("keeps the form filled in so the member can retry after a network error", async () => {
@@ -223,4 +224,44 @@ describe("Report a problem screen", () => {
     expect(await screen.findByText("Thanks, staff have been notified")).toBeTruthy();
     expect(mockReportIssue).toHaveBeenCalledTimes(2);
   });
+});
+
+
+it("dismisses the report by dragging its top handle without submitting", async () => {
+  jest.clearAllMocks();
+  mockGetMachineById.mockResolvedValue(LEG_PRESS);
+  const responder = jest.spyOn(PanResponder, "create");
+  try {
+    await renderScreen();
+    const config = responder.mock.calls[responder.mock.calls.length - 1][0];
+    const gesture = { dy: 100, dx: 0, vy: 0.2 } as never;
+    expect(config.onMoveShouldSetPanResponder?.({} as never, gesture)).toBe(true);
+    act(() => config.onPanResponderRelease?.({} as never, gesture));
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(mockReportIssue).not.toHaveBeenCalled();
+  } finally {
+    responder.mockRestore();
+  }
+});
+
+
+it("keeps the report panel height stable when its machine finishes loading", async () => {
+  jest.clearAllMocks();
+  mockParams = { id: "12" };
+  let finishLoading!: (value: typeof LEG_PRESS) => void;
+  mockGetMachineById.mockReturnValueOnce(new Promise(resolve => { finishLoading = resolve; }));
+  const responder = jest.spyOn(PanResponder, "create");
+  try {
+    render(<ReportIssueScreen />);
+    expect(screen.getByLabelText("Loading machine")).toBeTruthy();
+    expect(screen.getByTestId("equipment-action-sheet")).toHaveStyle({ height: "65%" });
+    const createdResponders = responder.mock.calls.length;
+    await act(async () => finishLoading(LEG_PRESS));
+    expect(screen.getByText("Leg Press")).toBeTruthy();
+    expect(screen.getByTestId("equipment-action-sheet")).toHaveStyle({ height: "65%" });
+    fireEvent.changeText(descriptionInput(), "Loose cable");
+    expect(responder.mock.calls.length).toBe(createdResponders);
+  } finally {
+    responder.mockRestore();
+  }
 });
