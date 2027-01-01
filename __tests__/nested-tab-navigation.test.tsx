@@ -230,6 +230,13 @@ it("keeps guest sign-in inside Profile's stack with tabs available", async () =>
   await expectTab(result, "workout");
 });
 
+it.each(["equipment", "workout", "ai"])("keeps guests out of the demo player in %s", async (tab) => {
+  mockUser = null;
+  const result = start(`/(tabs)/(${tab})/demo-player`);
+  await waitFor(() => expect(screen.getByText("Workout")).toBeTruthy());
+  expect(result.getPathname()).not.toBe("/demo-player");
+});
+
 it.each(["/workout", "/workout-session"])("returns from gym settings to %s inside Workout", async (path) => {
   const result = start(path);
   press("Open workout gym");

@@ -9,11 +9,12 @@ const mockPush = jest.fn();
 const mockExerciseName = jest.fn(() => "Close Grip Bench Press");
 const mockUseGym = jest.fn((): { gym: { id: number; name: string } | null } => ({ gym: { id: 1, name: "UREC" } }));
 const mockDemo = jest.fn((): ExerciseDemo | null => null);
-const mockVariations = jest.fn((): { id: number; name: string; gifUrl: string | null }[] => [
+const defaultVariations: { id: number; name: string; gifUrl: string | null; demo?: ExerciseDemo }[] = [
   { id: 8, name: "Dumbbell Bench Press", gifUrl: "https://example.com/dumbbell.gif" },
   { id: 9, name: "Bench Press", gifUrl: "https://example.com/barbell.gif" },
   { id: 10, name: "Standing Cable Chest Press", gifUrl: null },
-]);
+];
+const mockVariations = jest.fn(() => defaultVariations);
 const mockHistory = [
   { id: 1, exerciseId: 7, exerciseName: "Bench Press", startedAt: "2026-11-09T12:00:00Z", endedAt: "2026-11-09T12:02:00Z", durationSeconds: 120, machineName: null, setDetails: [{ setNumber: 1, weightLbs: 100, reps: 10 }] },
   { id: 2, exerciseId: 8, exerciseName: "Other exercise", startedAt: "2026-11-09T12:00:00Z", endedAt: "2026-11-09T12:02:00Z", durationSeconds: 120, setDetails: [{ setNumber: 1, weightLbs: 500, reps: 10 }] },
@@ -300,6 +301,23 @@ describe("with a 3D demo", () => {
       expect(screen.queryByText("Barbell")).toBeNull();
     } finally {
       mockUseGym.mockReturnValue({ gym: { id: 1, name: "UREC" } });
+    }
+  });
+
+  it("is the variation to show when its other names have no pictures", () => {
+    mockExerciseName.mockReturnValue("Bench Press");
+    mockDemo.mockReturnValue(null);
+    mockVariations.mockReturnValue([
+      { id: 11, name: "Smith Machine Bench Press", gifUrl: null },
+      { id: 12, name: "Smith Machine Chest Press", gifUrl: null, demo: demo3d("smith-machine-bench-press") },
+    ]);
+    try {
+      render(<ExerciseDetail />);
+      fireEvent.press(screen.getByRole("link", { name: "Smith machine + bench" }));
+      expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/exercise/[id]", params: { id: 12 } });
+    } finally {
+      mockExerciseName.mockReturnValue("Close Grip Bench Press");
+      mockVariations.mockReturnValue(defaultVariations);
     }
   });
 
