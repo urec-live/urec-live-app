@@ -1,6 +1,7 @@
-// What kind of machine a name stands for, for the map's icon badges and the drawing on a machine's
-// card. The backend sends no category, so this reads the name; an unknown name gets the plain
-// weight-stack icon. Add a word here when staff add a machine that ends up with the wrong one.
+// What kind of machine a name stands for, for the map's icon badges. (The picture in a machine's bubble
+// is finer: utils/equipmentPicture.ts.) The backend sends no category, so this reads the name; an unknown
+// name gets the plain weight-stack icon. Add a word here when staff add a machine that ends up with the
+// wrong one.
 
 export type EquipmentFamily = "cardio" | "strength" | "weights" | "functional" | "recovery" | "storage";
 
@@ -14,7 +15,7 @@ export const FAMILY_COLOR: Record<EquipmentFamily, string> = {
   storage: "#93A1AA",
 };
 
-/** Each kind's family and what its drawing shows. */
+/** Each kind's family and what people call it. */
 const KINDS = {
   treadmill: ["cardio", "Treadmill"],
   climber: ["cardio", "Stair climber"],

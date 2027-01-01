@@ -1,4 +1,4 @@
-// Draws the map's round equipment badges (GLYPHS in constants/equipmentDrawings.ts, in the colors of
+// Draws the map's round equipment badges (GLYPHS in constants/equipmentIcons.ts, in the colors of
 // utils/equipmentKind.ts) as bitmaps in assets/equipment/. Run it after changing an icon or a color:
 //   node scripts/render-equipment-icons.mjs
 // Needs Node 22.18+ (it imports the .ts files) and Chrome; set CHROME to its path if it isn't found.
@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 
 const root = join(import.meta.dirname, "..");
 const load = (file) => import(pathToFileURL(join(root, file)).href);
-const { GLYPHS, wrapBadge } = await load("constants/equipmentDrawings.ts");
+const { GLYPHS, wrapBadge } = await load("constants/equipmentIcons.ts");
 const { kindColor } = await load("utils/equipmentKind.ts");
 // Read as text: that file imports React Native code, which Node can't load.
 const outOfOrder = readFileSync(join(root, "constants/machineStatus.ts"), "utf8").match(/OUT_OF_ORDER_COLOR = "(#\w+)"/)[1];
