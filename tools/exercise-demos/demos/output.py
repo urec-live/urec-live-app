@@ -78,15 +78,16 @@ def sheet(title, lines, views, frames, columns=7, cell=300):
     return out.getvalue()
 
 
-def entry(folder, spec, schedule, files):
+def entry(spec, names, schedule, files):
     """What the app and the backend need to know about a demo."""
-    return {"key": spec["id"], "lead": spec["lead"], "loopMs": sum(ms for _, ms in schedule), "views": [
-        {"view": v.name, "label": v.label, "file": f"{folder}/{a.name}", "poster": f"{folder}/{b.name}"} for v, a, b in files]}
+    key = spec["id"]
+    return {"key": key, "names": names, "lead": spec["lead"], "loopMs": sum(ms for _, ms in schedule), "views": [
+        {"view": v.name, "label": v.label, "file": f"{key}/{a.name}", "poster": f"{key}/{b.name}"} for v, a, b in files]}
 
 
 def write_manifest(path, entries):
     """Adds or replaces entries in a manifest."""
-    known = json.loads(path.read_text()) if path.exists() else {"demos": []}
+    known = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"demos": []}
     demos = {d["key"]: d for d in known["demos"]}
     demos.update({e["key"]: e for e in entries})
-    path.write_text(json.dumps({"demos": [demos[k] for k in sorted(demos)]}, indent=2) + "\n")
+    path.write_text(json.dumps({"demos": [demos[k] for k in sorted(demos)]}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")

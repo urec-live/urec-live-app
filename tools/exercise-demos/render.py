@@ -1,13 +1,14 @@
 """Renders exercise demos: three loops, three posters, a contact sheet and a manifest entry.
 
-    python render.py barbell-back-squat          everything, into out/
-    python render.py lat-pulldown --check        only the automatic checks (seconds)
-    python render.py lat-pulldown --draft        small, rough and fast, to judge the movement
-    python render.py barbell-back-squat --tint   with the primary muscles coloured
+    python render.py barbell-back-squat           everything, into out/
+    python render.py lat-pulldown --check         only the automatic checks (seconds)
+    python render.py lat-pulldown --draft         small, rough and fast, to judge the movement
+    python render.py barbell-back-squat --plain   without the colour on the primary muscles
 
 Nothing is rendered while a check fails, unless you add --anyway."""
 import argparse
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -26,8 +27,22 @@ HERE = Path(__file__).resolve().parent
 CATALOG = HERE.parents[1] / "assets" / "catalog" / "urec-exercise-catalog.json"
 
 
+def catalog():
+    return json.loads(CATALOG.read_text(encoding="utf-8"))
+
+
 def catalog_entry(key):
-    return next(e for e in json.loads(CATALOG.read_text())["exercises"] if e["id"] == key)
+    return next(e for e in catalog()["exercises"] if e["id"] == key)
+
+
+def own_names(key):
+    """The exercise's name and aliases that no other exercise has. The backend goes by them in a database without
+    catalog ids, and compares them the same way: small letters and digits only."""
+    def plain(name):
+        return re.sub("[^a-z0-9]+", " ", name.lower()).strip()
+    names = {e["id"]: [e["name"], *e["aliases"]] for e in catalog()["exercises"]}
+    taken = {plain(n) for other, theirs in names.items() if other != key for n in theirs}
+    return [n for n in names[key] if plain(n) not in taken]
 
 
 class Demo:
@@ -54,13 +69,17 @@ class Demo:
     def check(self):
         return Checker(self.rig, self.movement).run(self.frames, self.skins, self.views, self.schedule)
 
-    def render(self, size, samples, tinted=False, only=None, poses=None):
+    def primary(self):
+        """The muscles to colour. Stretches have none."""
+        return self.exercise["muscles"].get("primary", [])
+
+    def render(self, size, samples, tinted=True, only=None, poses=None):
         """The pictures of every view, as {view: {pose: picture}}."""
         from demos.figure import Figure
         from demos.scene import Scene
 
         scene = Scene(size, samples)
-        Figure(self.rig, scene, tint(self.rig, self.exercise["muscles"]["primary"]) if tinted else None)
+        Figure(self.rig, scene, tint(self.rig, self.primary()) if tinted and self.primary() else None)
         scene.floor()
         for p in self.movement.gear:
             scene.add(p.name, p.vertices, p.faces, p.material, sharp=35)
@@ -86,7 +105,7 @@ def main():
     ask.add_argument("exercises", nargs="+", help="catalog ids")
     ask.add_argument("--check", action="store_true", help="only run the checks")
     ask.add_argument("--draft", action="store_true", help="7 poses at 360 px")
-    ask.add_argument("--tint", action="store_true", help="colour the primary muscles")
+    ask.add_argument("--plain", action="store_true", help="without the colour on the primary muscles")
     ask.add_argument("--anyway", action="store_true", help="render even when a check fails")
     ask.add_argument("--views", help="only these, such as side,front")
     ask.add_argument("--pack", action="store_true", help="make the files again from the frames of the last render")
@@ -110,11 +129,11 @@ def main():
             failed.append(key)
         if a.check or (bad and not a.anyway):
             continue
-        folder = key + ("-tinted" if a.tint else "") + ("-draft" if a.draft else "")
+        folder = key + ("-plain" if a.plain else "") + ("-draft" if a.draft else "")
         if a.pack:
             pictures = output.read_frames(a.out / folder / "frames", [v.name for v in demo.views], a.poses)
         else:
-            pictures = demo.render(a.size, a.samples, a.tint, a.views and a.views.split(","))
+            pictures = demo.render(a.size, a.samples, not a.plain, a.views and a.views.split(","))
             output.write_frames(a.out / folder / "frames", pictures)
         if not pictures:
             sys.exit(f"{folder} has no frames of {a.poses} poses to pack, render it first")
@@ -128,10 +147,13 @@ def main():
         lines = [f"Tempo from the catalog: {tempo['startingPosition']} s start, {tempo[phases[0]]} s {phases[0]}, "
                  f"{tempo['bottom']} s at the end, {tempo[phases[1]]} s {phases[1]} back. {len(demo.frames)} poses, "
                  f"{sum(ms for _, ms in demo.schedule) / 1000:g} s per loop."]
-        sheet = output.sheet(demo.exercise["name"] + (", primary muscles tinted" if a.tint else ""), lines, views, pictures)
+        if demo.primary() and not a.plain:
+            named = [catalog()["muscleDefinitions"][m] for m in demo.primary()]
+            lines.append("Coloured: " + "; ".join(f"{m['muscle']} ({', '.join(m['regionsOrHeads'])})" if m["regionsOrHeads"] else m["muscle"] for m in named) + ".")
+        sheet = output.sheet(demo.exercise["name"], lines, views, pictures)
         (a.out / folder / "contact-sheet.jpg").write_bytes(sheet)
-        if not a.tint and not a.draft and len(views) == len(demo.views):
-            output.write_manifest(a.out / "manifest.json", [output.entry(folder, demo.spec, demo.schedule, files)])
+        if not a.plain and not a.draft and len(views) == len(demo.views):
+            output.write_manifest(a.out / "manifest.json", [output.entry(demo.spec, own_names(key), demo.schedule, files)])
         for _, file, still in files:
             print(f"  {file.relative_to(a.out)}  {file.stat().st_size / 1024:.0f} KB, poster {still.stat().st_size / 1024:.0f} KB")
         print(f"  done in {time.time() - started:.0f} s")

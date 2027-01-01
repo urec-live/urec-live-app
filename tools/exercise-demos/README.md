@@ -23,20 +23,42 @@ It renders on a graphics card if it finds one, otherwise on the processor.
 python render.py barbell-back-squat --check    # only the automatic checks
 python render.py barbell-back-squat --draft    # 7 small poses, to judge the movement
 python render.py barbell-back-squat            # the real thing: 20 poses, 720 x 720
-python render.py barbell-back-squat --tint     # with the primary muscles coloured
+python render.py barbell-back-squat --plain    # without the colour on the primary muscles
 python render.py barbell-back-squat --pack     # make the files again from the last render's frames
 python figure.py                               # the figure alone, in five poses
 python -m pytest tests                         # about 3 minutes
 ```
 
 Files go to `out/` (not in Git): three loops, three still posters, a contact sheet, the separate frames and a
-manifest entry. File names contain a hash of their content. `pilot/` holds the three pilot exercises, committed
-for review. An exercise takes about 2 minutes on a graphics card. Don't run more than two at a time with 16 GB of
-memory.
+manifest entry. File names contain a hash of their content. An exercise takes about 2 minutes on a graphics
+card. Don't run more than two at a time with 16 GB of memory.
+
+`pilot/` holds the files of the first three exercises, so the app and the backend can be tried without rendering
+anything. Later exercises' files are only on the computer that rendered them and, once published, in the storage.
 
 Nothing is rendered while a check fails. The checks say what is wrong, by how much and in which pose. They
 can't tell whether the exercise is done *well*, so look at the frames too. **The owner approves the form of
 every exercise before it goes into the app.**
+
+## Make approved exercises live
+
+The backend finds a demo in two places: its files in the media storage, and its entry in
+`src/main/resources/exercise-demos/manifest.json`. `publish.py` stores the files first and then adds the entry:
+
+```bash
+python publish.py barbell-back-squat --backend ../../../urec-live-backend
+```
+
+Commit the backend's manifest and deploy it. Only files named there are ever served, because members' private
+photos are in the same storage.
+
+- **Which storage** is up to the backend's own settings. Without any, it's the folder of a backend on your own
+  computer (`~/.urec-live/chat-media`). For Cloudflare R2, load that backend's `MEDIA_STORAGE=s3` and
+  `MEDIA_S3_*` first, for example with `set -a; source ../../../urec-live-backend/.env; set +a`.
+- **Another storage:** leave out the exercises to store every demo that's live already, for example the pilot's
+  three in an empty one: `python publish.py --from pilot --backend ../../../urec-live-backend`.
+- **A new version** gets new file names and replaces the exercise's entry. The old files stay in the storage,
+  but the backend no longer serves them.
 
 ## Add an exercise
 
@@ -46,13 +68,15 @@ every exercise before it goes into the app.**
 2. If no movement in `demos/moves.py` fits, add one. Give it rules from the form cues (`_form`), so the checks
    can guard them.
 3. Run `--check`, then `--draft`, and look at the contact sheet. Then render it in full.
-4. To tint a muscle that has no outline yet, trace it in `demos/muscles.py`.
+4. Its primary muscles are coloured. One that has no outline yet stops the render: trace it in
+   `demos/muscles.py`.
 
 ## What is where
 
 | File | What it does |
 | --- | --- |
 | `render.py` | Poses, checks, renders and saves an exercise |
+| `publish.py` | Puts approved exercises in the storage and in the backend's manifest |
 | `definitions/` | One file per exercise |
 | `demos/moves.py` | The movements, and the form rules each has to keep |
 | `demos/checks.py` | The automatic checks |
@@ -60,7 +84,7 @@ every exercise before it goes into the app.**
 | `demos/gear.py` | Equipment, each piece with its own collision shape |
 | `demos/scene.py` | Lights, materials and rendering. The only file here that needs Blender |
 | `demos/views.py`, `demos/timing.py` | Cameras, and how long each pose stays |
-| `demos/muscles.py` | The muscles' outlines, for the tint |
+| `demos/muscles.py` | The muscles' outlines, for their colour |
 | `build_character.py` | Makes the figure, `character.npz`. Only needed when the figure changes |
 | `muscle_relief.py` | Reads the muscles off the Muscle balance design, into `muscle-relief.npz` |
 

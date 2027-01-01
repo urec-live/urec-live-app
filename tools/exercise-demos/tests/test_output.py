@@ -11,7 +11,7 @@ from PIL import Image
 from demos import output
 from demos.timing import positions, schedule
 from demos.views import ROWS, View, fit
-from render import catalog_entry
+from render import catalog, catalog_entry, own_names
 
 APP = HERE.parents[1]
 TEMPO = {"startingPosition": 1, "eccentric": 3, "bottom": 1, "concentric": 2}
@@ -120,11 +120,21 @@ def test_the_manifest_keeps_other_exercises(tmp_path):
     assert json.loads(path.read_text()) == {"demos": [{"key": "a", "loopMs": 1}, {"key": "b", "loopMs": 2}]}
 
 
+def test_names_that_two_exercises_share_are_left_out():
+    assert own_names("barbell-back-squat") == ["Barbell Back Squat", "Back Squat", "Barbell Squat", "Squat"]
+    shared = {"single-leg-romanian-deadlift": "Single Leg Romanian Deadlift", "cable-single-leg-romanian-deadlift": "Single-Leg Romanian Deadlift"}
+    for key, name in shared.items():                                # the same to the backend, which skips the hyphen
+        entry = catalog_entry(key)
+        assert name in [entry["name"], *entry["aliases"]] and name not in own_names(key)
+    assert all(own_names(e["id"]) for e in catalog()["exercises"])
+
+
 def test_the_pilot_manifest_names_exactly_its_files():
     pilot = HERE / "pilot"
     manifest = json.loads((pilot / "manifest.json").read_text())
     named = {v[k] for d in manifest["demos"] for v in d["views"] for k in ("file", "poster")}
     assert sorted(d["key"] for d in manifest["demos"]) == EXERCISES
+    assert all(d["names"] == own_names(d["key"]) for d in manifest["demos"])
     for name in named:
         data = (pilot / name).read_bytes()
         assert name.split("-")[-1].split(".")[0] in output.hashlib.sha256(data).hexdigest()[:8]
