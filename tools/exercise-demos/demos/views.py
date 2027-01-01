@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-LENS, SENSOR = 70.0, 36.0              # millimetres
+LENS, SENSOR = 120.0, 36.0             # millimetres; a long lens, so both ends of a bar look nearly the same size
 MARGIN = 0.03                          # of the picture, kept free all round
 CLOSER = 1.25                          # how much closer one view may be than another
 

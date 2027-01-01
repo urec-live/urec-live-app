@@ -129,7 +129,7 @@ def barbell(plates=0.225):
 
 def flat_bench(top=0.44, width=0.29, foot=-0.24, head=0.98, rack=0.0, hooks=0.94):
     """An Olympic flat bench along Y, head end at +Y, with the uprights that hold the bar."""
-    deep, mid = 0.075, (foot + head) / 2
+    deep = 0.075
     out = [block("bench pad", [-width / 2, foot, top - deep], [width / 2, head, top], "pad", 0.022, 5, soft=0.030),
            block("bench rail", [-.035, foot + .07, top - deep - .065], [.035, head + .02, top - deep - .002], "frame"),
            block("bench leg front", [-.035, foot + .10, 0.03], [.035, foot + .17, top - deep - .06], "frame"),
@@ -151,7 +151,7 @@ class Pulldown:
     y = 0 and faces the tower (-Y)."""
     PLATES, EACH = 13, 0.030
 
-    def __init__(self, seat=0.50, thigh=(-0.33, 0.68), tower=-1.02, pulley=(-0.20, 2.10), bar=0.60, lifted=5):
+    def __init__(self, seat=0.50, thigh=(-0.33, 0.68), tower=-1.22, pulley=(-0.20, 2.10), bar=0.60, lifted=5):
         self.seat, self.tower, self.pulley, self.lifted = seat, tower, pulley, lifted
         y, top = pulley
         self.wheel = 0.045

@@ -19,7 +19,6 @@ from demos.checks import Checker
 from demos.moves import MOVEMENTS
 from demos.muscles import tint
 from demos.rig import Rig
-from demos.shorts import Shorts
 from demos.timing import positions, schedule
 from demos.views import fit
 
@@ -34,15 +33,14 @@ def catalog_entry(key):
 class Demo:
     """One exercise, posed and ready to check or render."""
 
-    def __init__(self, key, rig, shorts, count):
+    def __init__(self, key, rig, count):
         self.spec = json.loads((HERE / "definitions" / f"{key}.json").read_text())
         self.exercise = catalog_entry(key)
-        self.rig, self.shorts = rig, shorts
+        self.rig = rig
         self.movement = MOVEMENTS[self.spec["movement"]](rig, self.spec)
         self.schedule = schedule(self.exercise["tempo"], self.spec["start"], count)
         self.frames = [self.movement.frame(k) for k in positions(count)]
         self.skins = [rig.skin(f.solved) for f in self.frames]
-        self.cloths = [shorts.drape(v) for v in self.skins]
         self.views = fit(self.spec["camera"], self.everything())
 
     def everything(self):
@@ -54,23 +52,18 @@ class Demo:
         return np.vstack(points)
 
     def check(self):
-        return Checker(self.rig, self.movement, self.shorts).run(self.frames, self.skins, self.cloths, self.views, self.schedule)
+        return Checker(self.rig, self.movement).run(self.frames, self.skins, self.views, self.schedule)
 
     def render(self, size, samples, tinted=False, only=None, poses=None):
         """The pictures of every view, as {view: {pose: picture}}."""
+        from demos.figure import Figure
         from demos.scene import Scene
 
-        rig, shorts, scene = self.rig, self.shorts, Scene(size, samples)
-        shown = np.ones(len(rig.quads), bool)
-        shown[shorts.hidden] = False
-        scene.add("figure", rig.rest, rig.quads[shown].tolist() + rig.tris.tolist(), "figure")
-        scene.add("shorts", np.zeros((shorts.size, 3)), shorts.faces.tolist(), "shorts")
+        scene = Scene(size, samples)
+        Figure(self.rig, scene, tint(self.rig, self.exercise["muscles"]["primary"]) if tinted else None)
         scene.floor()
         for p in self.movement.gear:
             scene.add(p.name, p.vertices, p.faces, p.material, sharp=35)
-        skin = tint(rig, self.exercise["muscles"]["primary"]) if tinted else np.zeros(len(rig.rest))
-        scene.paint("figure", skin)
-        scene.paint("shorts", shorts.over(skin))
         pictures = {}
         for view in self.views:
             if only and view.name not in only:
@@ -78,11 +71,10 @@ class Demo:
             scene.look(view)
             faint = self.movement.see_through.get(view.name, ())
             for p in self.movement.gear:
-                scene.see_through(p.name, 0.2 if p.name in faint else None)
+                scene.see_through(p.name, 0.32 if p.name in faint else None, 0.955 * np.abs(p.vertices[:, 1]).max() if "plate" in p.name else 0)
             pictures[view.name] = {}
             for i in range(len(self.frames)) if poses is None else poses:
                 scene.move("figure", self.skins[i])
-                scene.move("shorts", self.cloths[i])
                 for name, (rotation, position) in self.frames[i].gear.items():
                     scene.place(name, rotation, position)
                 pictures[view.name][i] = scene.shoot()
@@ -97,18 +89,18 @@ def main():
     ask.add_argument("--tint", action="store_true", help="colour the primary muscles")
     ask.add_argument("--anyway", action="store_true", help="render even when a check fails")
     ask.add_argument("--views", help="only these, such as side,front")
+    ask.add_argument("--pack", action="store_true", help="make the files again from the frames of the last render")
     ask.add_argument("--poses", type=int, default=20)
     ask.add_argument("--size", type=int, default=720)
-    ask.add_argument("--samples", type=int, default=32)
+    ask.add_argument("--samples", type=int, default=64)
     ask.add_argument("--out", type=Path, default=HERE / "out")
     a = ask.parse_args()
     if a.draft:
         a.poses, a.size, a.samples = 7, 360, 10
-    rig = Rig()
-    shorts, failed = Shorts(rig), []
+    rig, failed = Rig(), []
     for key in a.exercises:
         started = time.time()
-        demo = Demo(key, rig, shorts, a.poses)
+        demo = Demo(key, rig, a.poses)
         results = demo.check()
         bad = [r for r in results if not r.ok]
         print(f"{demo.exercise['name']}: {len(results) - len(bad)} of {len(results)} checks passed")
@@ -119,7 +111,13 @@ def main():
         if a.check or (bad and not a.anyway):
             continue
         folder = key + ("-tinted" if a.tint else "") + ("-draft" if a.draft else "")
-        pictures = demo.render(a.size, a.samples, a.tint, a.views and a.views.split(","))
+        if a.pack:
+            pictures = output.read_frames(a.out / folder / "frames", [v.name for v in demo.views], a.poses)
+        else:
+            pictures = demo.render(a.size, a.samples, a.tint, a.views and a.views.split(","))
+            output.write_frames(a.out / folder / "frames", pictures)
+        if not pictures:
+            sys.exit(f"{folder} has no frames of {a.poses} poses to pack, render it first")
         views = [v for v in demo.views if v.name in pictures]
         files = []
         for v in views:

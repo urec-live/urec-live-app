@@ -149,7 +149,7 @@ class Rig:
         self.names = [str(n) for n in z["names"]]
         self.ix = {n: i for i, n in enumerate(self.names)}
         self.parent, self.head, self.tail = z["parent"], z["head"].astype(float), z["tail"].astype(float)
-        self.weights, self.regions, self.mirror = z["W"].astype(np.float32), z["reg"], z["mi"]
+        self.weights, self.mirror = z["W"].astype(np.float32), z["mi"]
         self.data = z
         self._measure()
         self._prepare_skin()
@@ -334,8 +334,10 @@ class Rig:
         shin = -unit(fore)
         angles[f"ankle.{s}"] = float(np.degrees(np.arctan2(shin @ ahead, shin @ sole_up)))   # shin leaning over the foot
         # how far the knee points away from the toes, seen from above; a nearly straight leg has no such direction
-        k = (knee - ankle) * [1, 1, 0]
-        angles[f"knee_over_toes.{s}"] = m * float(np.degrees(np.arctan2(np.cross(unit(ahead * [1, 1, 0]), unit(k)) @ Z, unit(ahead * [1, 1, 0]) @ unit(k)))) if angles[f"knee.{s}"] > 35 else 0.0
+        angles[f"knee_over_toes.{s}"] = 0.0
+        if angles[f"knee.{s}"] > 35:
+            toes, out = unit(ahead * [1, 1, 0]), unit((knee - ankle) * [1, 1, 0])
+            angles[f"knee_over_toes.{s}"] = m * float(np.degrees(np.arctan2(np.cross(toes, out) @ Z, toes @ out)))
 
     # ------------------------------------------------------------ hands
 
@@ -431,7 +433,7 @@ def bend_in_plane(start, end, a, b, normal, usual):
     middle, half = np.arctan2(across, along), np.arccos(np.clip(goal / size, -1, 1))
     angles = [(middle + k * half + np.pi) % (2 * np.pi) - np.pi for k in (-1, 1)]
     best = min(angles, key=abs)
-    sure = np.clip((h - 0.03) / 0.09, 0, 1)
+    sure = np.clip((h / (a + b) - 0.03) / 0.19, 0, 1)                  # all the way at a bend of about 50 degrees
     best *= sure * sure * (3 - 2 * sure)
     return np.cos(best) * u + np.sin(best) * v
 

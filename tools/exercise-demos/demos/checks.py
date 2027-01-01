@@ -18,6 +18,8 @@ JOINTS = {
 }
 TRUNK = {"spine": (-25, 30), "neck": (-45, 45)}
 RIGID, SKIN = 0.004, 0.015          # metres: how far skin may press into steel, and into other skin
+LIMBS = {"upper arm": ("upperarm", "upperarm01", "lowerarm01"), "forearm": ("lowerarm", "lowerarm01", "wrist"),
+         "thigh": ("upperleg", "upperleg01", "lowerleg01"), "shin": ("lowerleg", "lowerleg01", "foot")}
 
 
 @dataclass
@@ -49,27 +51,34 @@ def within(name, values, low, high, unit="degrees"):
 
 
 class Checker:
-    def __init__(self, rig, movement, shorts):
-        self.rig, self.movement, self.shorts = rig, movement, shorts
-        part = {}
-        for name, bones in {
-            "trunk": ("root", "pelvis", "spine", "neck", "clavicle"), "head": ("head",),
-            "upper arm": ("upperarm02",), "forearm": ("lowerarm02",), "hand": ("wrist", "finger", "metacarpal"),
-            "thigh": ("upperleg02",), "shin": ("lowerleg02",), "foot": ("foot", "toe"),
-        }.items():
-            for s in SIDES if name not in ("trunk", "head") else ("",):
-                own = [i for i, n in enumerate(rig.names) if n.startswith(bones) and (not s or n.endswith("." + s))]
-                part[name, s] = np.where(rig.weights[:, own].sum(1) > 0.75)[0]
+    def __init__(self, rig, movement):
+        self.rig, self.movement = rig, movement
+        part = {"trunk": self._moved_by(("root", "pelvis", "spine", "neck", "clavicle")), "head": self._moved_by(("head",))}
+        for s in SIDES:
+            part["hand", s] = self._moved_by(("wrist", "finger", "metacarpal"), s)
+            part["foot", s] = self._moved_by(("foot", "toe"), s)
+            for name, (bones, start, end) in LIMBS.items():
+                a, b = rig.joint(f"{start}.{s}"), rig.joint(f"{end}.{s}")
+                i = self._moved_by((bones,), s)
+                along = (rig.rest[i] - a) @ (b - a) / ((b - a) @ (b - a))
+                part[name, s], part[f"near {name}", s] = i[along > 0.45], i[along < 0.7]
+        empty = [k for k, i in part.items() if len(i) < 500]
+        if empty:
+            raise ValueError(f"the checks would miss these parts, the figure has too few points there: {empty}")
         self.part = part
         self.hands = np.concatenate([part["hand", s] for s in SIDES])
         self.not_hands = np.setdiff1d(np.arange(len(rig.rest)), np.where(rig.weights[:, [
             i for i, n in enumerate(rig.names) if n.startswith(("wrist", "finger", "metacarpal"))]].sum(1) > 0.05)[0])
 
+    def _moved_by(self, bones, side=""):
+        own = [i for i, n in enumerate(self.rig.names) if n.startswith(bones) and n.endswith("." + side if side else "")]
+        return np.where(self.rig.weights[:, own].sum(1) > 0.75)[0]
+
     # ------------------------------------------------------------ the checks
 
-    def run(self, frames, skins, cloths, views, schedule):
+    def run(self, frames, skins, views, schedule):
         out = self.grips(frames) + self.feet(skins) + self.joints(frames) + self.form(frames)
-        out += self.equipment(frames, skins, cloths) + self.body(skins)
+        out += self.equipment(frames, skins) + self.body(skins)
         out += self.picture(frames, skins, views) + self.loop(skins, schedule)
         return out
 
@@ -122,17 +131,17 @@ class Checker:
             out.append(r)
         return out
 
-    def equipment(self, frames, skins, cloths):
+    def equipment(self, frames, skins):
         """Nothing passes through the equipment. Hands press into the bar they hold, and a body into pads."""
         out = []
         for p in self.movement.gear:
             held = p.name in ("bar", "pull bar")
             allowed = max(p.soft, self.movement.touches.get(p.name, RIGID))
             deep, tight = [], []
-            for f, v, c in zip(frames, skins, cloths):
+            for f, v in zip(frames, skins):
                 r, t = f.gear.get(p.name, (np.eye(3), np.zeros(3)))
                 back = np.linalg.inv(r)
-                body = np.vstack([v[self.not_hands] if held else v, c])
+                body = v[self.not_hands] if held else v
                 deep.append(-1000 * p.distance((body - t) @ back.T).min())
                 if held:
                     tight.append(-1000 * p.distance((v[self.hands] - t) @ back.T).min())
@@ -142,29 +151,30 @@ class Checker:
         # what should carry the body does
         for name in self.movement.rests:
             p = next(g for g in self.movement.gear if g.name == name)
-            gap = [1000 * p.distance(np.vstack([v, c])).min() for v, c in zip(skins, cloths)]
+            gap = [1000 * p.distance(v).min() for v in skins]
             out.append(over(f"gap above the {name}", gap, 0))
         return out
 
     def body(self, skins):
-        """Limbs don't pass through the trunk, the head or each other. Skin may press into skin a little. The
-        halves of a limb next to a bent knee or elbow always touch, so the far halves are compared."""
+        """Limbs don't pass through the trunk, the head or each other. Skin may press into skin a little. Next to
+        a bent knee or elbow it always touches, so a limb counts from halfway to its far end. Below zero is the
+        room left, measured up to 8 cm."""
         pairs = []
         for s, other in (("L", "R"), ("R", "L")):
             side = {"L": "left", "R": "right"}[s]
-            pairs += [(f"{side} hand into the body", ("hand", s), (("trunk", ""), ("head", ""), ("thigh", s), ("thigh", other)), RIGID),
-                      (f"{side} forearm into the body", ("forearm", s), (("trunk", ""), ("head", ""), ("thigh", s)), SKIN),
-                      (f"{side} upper arm into the trunk", ("upper arm", s), (("trunk", ""), ("head", "")), SKIN),
-                      (f"{side} forearm into the upper arm", ("forearm", s), (("upper arm", s),), SKIN),
-                      (f"{side} thigh into the trunk", ("thigh", s), (("trunk", ""),), SKIN),
-                      (f"{side} shin into the thigh", ("shin", s), (("thigh", s),), SKIN),
+            pairs += [(f"{side} hand into the body", ("hand", s), ("trunk", "head", ("thigh", s), ("thigh", other)), RIGID),
+                      (f"{side} forearm into the body", ("forearm", s), ("trunk", "head", ("thigh", s)), SKIN),
+                      (f"{side} upper arm into the trunk", ("upper arm", s), ("trunk", "head"), SKIN),
+                      (f"{side} forearm into the upper arm", ("forearm", s), (("near upper arm", s),), SKIN),
+                      (f"{side} thigh into the trunk", ("thigh", s), ("trunk",), SKIN),
+                      (f"{side} shin into the thigh", ("shin", s), (("near thigh", s),), SKIN),
                       (f"{side} leg into the other leg", ("shin", s), (("shin", other), ("thigh", other), ("foot", other)), RIGID)]
         worst = {name: [] for name, *_ in pairs}
         for v in skins:
             n = normals(v, self.rig.quads, self.rig.tris)
             trees = {}
             for name, inner, outers, _ in pairs:
-                deep = 0.0
+                deep = -0.08
                 for outer in outers:
                     if outer not in trees:
                         trees[outer] = cKDTree(v[self.part[outer]])

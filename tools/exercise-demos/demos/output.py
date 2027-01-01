@@ -6,16 +6,17 @@ import json
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-QUALITY = 75
+QUALITY = 80
 INK, PALE, PAPER = "#F4F7F3", "#BECEA9", "#12291F"
 
 
 def loop(frames, schedule):
-    """An endless animated WebP; each frame stays as long as the schedule says."""
+    """An endless animated WebP; each frame stays as long as the schedule says. Every frame is stored whole:
+    storing only what changed is hardly smaller, and left a grid on the skin."""
     pictures = [Image.fromarray(frames[pose]) for pose, _ in schedule]
     out = io.BytesIO()
     pictures[0].save(out, "WEBP", save_all=True, append_images=pictures[1:], duration=[ms for _, ms in schedule],
-                     loop=0, quality=QUALITY, method=6)
+                     loop=0, quality=QUALITY, method=4, kmin=0, kmax=1)
     return out.getvalue()
 
 
@@ -23,6 +24,22 @@ def poster(frame):
     out = io.BytesIO()
     Image.fromarray(frame).save(out, "WEBP", quality=82, method=6)
     return out.getvalue()
+
+
+def write_frames(folder, pictures):
+    """Keeps the rendered frames without loss, so they can be packed again without rendering."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for view, frames in pictures.items():
+        for old in folder.glob(f"{view}-??.png"):
+            old.unlink()
+        for i, frame in frames.items():
+            Image.fromarray(frame).save(folder / f"{view}-{i:02d}.png", compress_level=3)
+
+
+def read_frames(folder, views, count):
+    """The frames kept by write_frames, for each view that has exactly this many."""
+    paths = {v: sorted(folder.glob(f"{v}-??.png")) for v in views}
+    return {v: {i: np.asarray(Image.open(p).convert("RGB")) for i, p in enumerate(ps)} for v, ps in paths.items() if len(ps) == count}
 
 
 def keep(folder, name, data):

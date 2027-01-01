@@ -14,10 +14,25 @@ from PIL import Image
 
 from .views import LENS, SENSOR
 
-FIGURE = "#BECEA9"
-SHORTS = "#47705E"
+# Measured from the Muscle balance design: the figure and the glow behind it
+FIGURE = "#ACC19F"
 TINT = "#E0A43A"
-BACK_LIGHT, BACK_DARK = "#35685A", "#12291F"
+BACK_LIGHT, BACK_DARK = "#1F4B3A", "#102D24"
+
+# Where the lights hang, in metres from the middle of the picture: to the right, up, towards the camera. Then
+# their size in metres and their power in watts.
+LIGHTS = {
+    "key": ((-3.0, 4.1, 3.8), 1.9, 365),
+    "fill": ((2.6, 0.5, 2.9), 2.6, 25),
+    "rim": ((2.2, 2.0, -2.3), 1.1, 70),
+    "rim on the other side": ((-2.6, 1.3, -2.2), 1.2, 36),
+}
+# Seen from above, the floor is where the rim lights would hang, so they move to the edges.
+FROM_ABOVE = {"rim": (2.5, 1.9, -0.3), "rim on the other side": (-2.7, -0.6, 0.2)}
+SKY = 0.12
+# The muscles' fine lines: how deep they are next to the design's, and how dark their creases get
+FINE, CREASES = 1.2, 2.6
+RELIEF = Path(__file__).resolve().parent.parent / "muscle-relief.npz"
 
 # colour, roughness, metallic
 MATERIALS = {
@@ -40,7 +55,7 @@ class Scene:
         self.scene = s = bpy.context.scene
         self.size, self.tint = size, tint
         s.render.engine = "CYCLES"
-        s.cycles.device = "CPU"
+        self.device = self._fastest()
         s.cycles.samples = samples
         s.cycles.use_denoising = True
         s.cycles.seed = 7
@@ -58,7 +73,7 @@ class Scene:
         world.use_nodes = True
         sky = world.node_tree.nodes["Background"]
         sky.inputs[0].default_value = (0.56, 0.66, 0.60, 1)
-        sky.inputs[1].default_value = 0.34
+        sky.inputs[1].default_value = SKY
         s.world = world
         self.materials, self.objects, self.lights = {}, {}, []
         self.camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
@@ -66,6 +81,25 @@ class Scene:
         s.collection.objects.link(self.camera)
         s.camera = self.camera
         self.background = background(size)
+
+    def _fastest(self):
+        """Renders on a graphics card when there is one, otherwise on the processor."""
+        cycles = bpy.context.preferences.addons["cycles"].preferences
+        for kind in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
+            try:
+                cycles.compute_device_type = kind
+            except TypeError:                                        # not in this build of Blender
+                continue
+            cycles.refresh_devices()
+            cards = [d for d in cycles.devices if d.type == kind]
+            if cards:
+                for d in cycles.devices:
+                    d.use = d in cards
+                self.scene.cycles.device = "GPU"
+                self.scene.cycles.denoising_use_gpu = True           # the same picture, in a quarter of the time
+                return f"{cards[0].name} ({kind})"
+        self.scene.cycles.device = "CPU"
+        return "the processor"
 
     # ------------------------------------------------------------ things in the scene
 
@@ -76,29 +110,108 @@ class Scene:
         m.use_nodes = True
         nodes, links = m.node_tree.nodes, m.node_tree.links
         skin = nodes["Principled BSDF"]
-        solid, _, ghost = name.partition(":")                     # "dark:0.35" is see-through dark
-        if solid in ("figure", "shorts"):
-            colour = linear(FIGURE if solid == "figure" else SHORTS)
-            skin.inputs["Roughness"].default_value = 0.58 if solid == "figure" else 0.78
-            skin.inputs["Specular IOR Level"].default_value = 0.32 if solid == "figure" else 0.15
-            mix = nodes.new("ShaderNodeMix")
-            mix.data_type = "RGBA"
-            amount = nodes.new("ShaderNodeAttribute")
-            amount.attribute_name = "tint"
-            mix.inputs["A"].default_value = (*colour, 1)
-            strong = np.array(linear(self.tint))
-            mix.inputs["B"].default_value = (*(strong if solid == "figure" else 0.72 * strong + 0.10 * np.array(colour)), 1)
-            links.new(amount.outputs["Fac"], mix.inputs["Factor"])
-            links.new(mix.outputs["Result"], skin.inputs["Base Color"])
+        solid, _, ghost = name.partition(":")                     # "dark:0.2" is see-through dark, "dark:0.2:0.19" a ring
+        if solid == "figure":
+            self._skin(nodes, links, skin)
         else:
             colour, rough, metal = MATERIALS[solid]
             skin.inputs["Base Color"].default_value = (*linear(colour), 1)
             skin.inputs["Roughness"].default_value = rough
             skin.inputs["Metallic"].default_value = metal
             if ghost:
-                skin.inputs["Alpha"].default_value = float(ghost)
+                self._faint(nodes, links, skin, *map(float, ghost.split(":")))
         self.materials[name] = m
         return m
+
+    def _faint(self, nodes, links, skin, alpha, ring=0.0):
+        """See-through, without reflections that would lie over the figure. With `ring`, a turned piece along X
+        such as a weight plate keeps only its rim, outside that radius; the rest all but disappears."""
+        skin.inputs["Specular IOR Level"].default_value = 0.0
+        skin.inputs["Metallic"].default_value = 0.0
+        skin.inputs["Roughness"].default_value = 1.0
+        skin.inputs["Alpha"].default_value = alpha
+        if ring:
+            where, flat, radius, rim = (nodes.new(f"ShaderNode{k}") for k in ("TexCoord", "VectorMath", "VectorMath", "MapRange"))
+            flat.operation, flat.inputs[1].default_value, radius.operation = "MULTIPLY", (0, 1, 1), "LENGTH"
+            links.new(where.outputs["Object"], flat.inputs[0])
+            links.new(flat.outputs[0], radius.inputs[0])
+            links.new(radius.outputs["Value"], rim.inputs["Value"])
+            rim.inputs["From Min"].default_value, rim.inputs["From Max"].default_value = ring - .002, ring + .002
+            rim.inputs["To Min"].default_value, rim.inputs["To Max"].default_value = .03, alpha
+            links.new(rim.outputs["Result"], skin.inputs["Alpha"])
+
+    def _skin(self, nodes, links, skin):
+        """Matte sage green, tinted where a muscle is highlighted, with briefs in the same colour: their
+        edges, their seams and the step from cloth to skin are drawn here, so they stay crisp at any size."""
+        def attribute(name):
+            node = nodes.new("ShaderNodeAttribute")
+            node.attribute_name = name
+            return node.outputs["Fac"]
+
+        def math_(kind, a, b=0.0, c=0.0):
+            node = nodes.new("ShaderNodeMath")
+            node.operation = kind
+            for socket, value in zip(node.inputs, (a, b, c)):
+                if isinstance(value, (int, float)):
+                    socket.default_value = value
+                else:
+                    links.new(value, socket)
+            return node.outputs[0]
+
+        def step(value, low, high):
+            node = nodes.new("ShaderNodeMapRange")
+            node.interpolation_type = "SMOOTHSTEP"
+            links.new(value, node.inputs["Value"])
+            node.inputs["From Min"].default_value, node.inputs["From Max"].default_value = low, high
+            return node.outputs["Result"]
+
+        def line(value, at, half):
+            """1 on a line, fading out to both sides."""
+            return math_("SUBTRACT", 1.0, step(math_("ABSOLUTE", math_("SUBTRACT", value, at)), 0.0, half))
+
+        waist, leg = attribute("waist"), attribute("leg")
+        inside = math_("MINIMUM", waist, leg)
+        cloth = step(inside, -0.0016, 0.0016)
+        edge = line(inside, -0.0012, 0.0045)
+        seam = math_("MULTIPLY", math_("MAXIMUM", line(waist, 0.026, 0.0035), math_("MULTIPLY", line(leg, 0.010, 0.0028), 0.45)), cloth)
+        groove = math_("MAXIMUM", math_("MULTIPLY", edge, 0.42), math_("MULTIPLY", seam, 0.22))
+
+        # the muscle lines that are finer than the mesh, from the height maps read off the design
+        maps = np.load(RELIEF)
+        fine, crease = 0.0, 0.0
+        for view, where in (("front", "across"), ("back", "across"), ("side", "along")):
+            place = nodes.new("ShaderNodeAttribute")
+            place.attribute_name = where
+            share = attribute(view)
+            for kind, scale in (("_fine", 1e-5), ("_crease", 1 / 255)):
+                image = nodes.new("ShaderNodeTexImage")
+                image.image, image.interpolation, image.extension = picture(view + kind, maps[view + kind] * scale), "Cubic", "CLIP"
+                links.new(place.outputs["Vector"], image.inputs["Vector"])
+                part = math_("MULTIPLY", image.outputs["Color"], share)
+                if kind == "_fine":
+                    fine = math_("ADD", fine, part)
+                else:
+                    crease = math_("ADD", crease, part)
+        groove = math_("MAXIMUM", groove, math_("MINIMUM", math_("MULTIPLY", crease, CREASES), 0.55))
+
+        mix = nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.inputs["A"].default_value = (*linear(FIGURE), 1)
+        mix.inputs["B"].default_value = (*linear(self.tint), 1)
+        links.new(step(attribute("tint"), -0.0025, 0.0025), mix.inputs["Factor"])
+        dark = nodes.new("ShaderNodeMix")
+        dark.data_type, dark.blend_type = "RGBA", "MULTIPLY"
+        links.new(groove, dark.inputs["Factor"])
+        links.new(mix.outputs["Result"], dark.inputs["A"])
+        dark.inputs["B"].default_value = (0.16, 0.20, 0.17, 1)
+        links.new(dark.outputs["Result"], skin.inputs["Base Color"])
+        bump = nodes.new("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = 1.0                 # heights are in metres
+        cut = math_("SUBTRACT", math_("MULTIPLY", cloth, 0.0022), math_("MULTIPLY", seam, 0.0008))
+        links.new(math_("ADD", cut, math_("MULTIPLY", fine, FINE)), bump.inputs["Height"])
+        links.new(bump.outputs["Normal"], skin.inputs["Normal"])
+        skin.inputs["Roughness"].default_value = 0.62
+        skin.inputs["Specular IOR Level"].default_value = 0.10
 
     def add(self, name, vertices, faces, material, smooth=True, sharp=None):
         """A mesh in the scene. `sharp` keeps edges hard where faces meet at more than that many degrees."""
@@ -125,17 +238,19 @@ class Scene:
         m[:3, :3], m[:3, 3] = rotation, position
         self.objects[name].matrix_world = Matrix(m.tolist())
 
-    def see_through(self, name, alpha):
-        """Lets the figure show through a piece, or makes it solid again (None)."""
+    def see_through(self, name, alpha, ring=0.0):
+        """Lets the figure show through a piece, or makes it solid again (None). `ring`: see _faint."""
         mesh = self.objects[name].data
         solid = mesh.materials[0].name.partition(":")[0]
-        mesh.materials[0] = self._material(f"{solid}:{alpha}" if alpha else solid)
+        mesh.materials[0] = self._material(f"{solid}:{alpha}:{ring}" if alpha else solid)
 
-    def paint(self, name, amount):
-        """How strongly each vertex is tinted, from 0 to 1."""
+    def paint(self, name, **values):
+        """A value or a 3D vector per vertex, for the figure's material to use."""
         mesh = self.objects[name].data
-        layer = mesh.attributes.get("tint") or mesh.attributes.new("tint", "FLOAT", "POINT")
-        layer.data.foreach_set("value", np.asarray(amount, np.float32))
+        for key, value in values.items():
+            value = np.asarray(value, np.float32)
+            layer = mesh.attributes.get(key) or mesh.attributes.new(key, "FLOAT" if value.ndim == 1 else "FLOAT_VECTOR", "POINT")
+            layer.data.foreach_set("value" if value.ndim == 1 else "vector", value.ravel())
 
     def floor(self, height=0.0):
         """Not seen itself: it only catches the shadows."""
@@ -154,12 +269,10 @@ class Scene:
         for old in self.lights:
             bpy.data.objects.remove(old)
         self.lights = []
-        above = view.elevation > 60
-        # camera axes: x to the right, y up, z towards the camera; metres from the middle of the picture
-        self._light(view, (-2.2, 2.3, 2.6), 2.2, 205)                                       # key
-        self._light(view, (2.9, 0.7, 2.4), 2.6, 62)                                         # fill
-        self._light(view, (2.5, 1.9, -0.3) if above else (1.9, 2.2, -2.4), 1.1, 200)        # rim
-        self._light(view, (-2.7, -0.6, 0.2) if above else (-2.5, 1.3, -2.2), 1.2, 105)      # rim, other side
+        for name, (offset, size, power) in LIGHTS.items():
+            if view.elevation > 60 and name in FROM_ABOVE:
+                offset = FROM_ABOVE[name]
+            self._light(view, offset, size, power)
 
     def _light(self, view, offset, size, power):
         at = view.target + view.axes @ np.array(offset, float)
@@ -185,6 +298,17 @@ class Scene:
         alpha = rgba[:, :, 3:]
         out = rgba[:, :, :3] * alpha + self.background * (1 - alpha)
         return (out * 255 + 0.5).clip(0, 255).astype(np.uint8)
+
+
+def picture(name, values):
+    """A height map as an image that Blender can look up."""
+    tall, wide = values.shape
+    image = bpy.data.images.new(name, wide, tall, float_buffer=True, is_data=True)
+    rgba = np.ones((tall, wide, 4), np.float32)
+    rgba[:, :, :3] = values[::-1, :, None]                          # Blender counts from the bottom
+    image.pixels.foreach_set(rgba.ravel())
+    image.pack()
+    return image
 
 
 def background(size):

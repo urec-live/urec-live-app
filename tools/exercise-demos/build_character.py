@@ -1,6 +1,7 @@
 """Builds character.npz: the green mannequin as one clean, closed, rigged figure.
 
-    python build_character.py            (about 2 minutes, only needed when the figure changes)
+    python build_character.py            (about 3 minutes, only needed when the figure changes)
+    python build_character.py --quick    (seconds: reuses the wrapped body of the last full run)
 
 Patching the holes in athletic-mannequin.json isn't enough to animate it: besides the torn crown, the
 notch in the neck and the lumpy thighs, its fingers are fused, its toes are torn and its two sides
@@ -9,12 +10,14 @@ differ by a few millimetres. So its sculpted surface is moved onto a clean mesh:
 1. Take the MakeHuman base mesh, skeleton and skin weights (CC0), the mannequin's own source.
 2. Pose that base like the mannequin, then wrap it onto the mannequin's surface. Where the mannequin is
    damaged (hands, toes, outer thighs) the base keeps its own shape.
-3. Replace the face with a smooth, featureless head.
-4. Turn the joints back to the rest pose, give the limbs human proportions, taper the arms at the elbow,
-   and save it with the skeleton, the weights and the mannequin's muscle regions.
+3. Match its outline to the Muscle balance design's, and smooth the face into a blank mask.
+4. Turn the joints back to the rest pose, give the limbs human proportions, taper the arms at the elbow
+   and sculpt in the muscles of the Muscle balance design (muscle_relief.py read them off its pictures).
+5. Save it with the skeleton, the weights and the cut of its briefs.
 """
 import hashlib
 import json
+import sys
 import time
 import urllib.request
 from collections import defaultdict
@@ -23,7 +26,8 @@ from pathlib import Path
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spl
-from scipy.ndimage import gaussian_filter
+from scipy.interpolate import PchipInterpolator
+from scipy.ndimage import binary_closing, distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.optimize import least_squares
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
@@ -172,6 +176,41 @@ def subdivide(n, quads):
     V = sp.diags((~still).astype(float)) @ inside + sp.diags(still.astype(float))
     new = np.vstack([np.stack([quads[:, j], n + side[:, j], n + m + face, n + side[:, j - 1]], 1) for j in range(4)])
     return sp.vstack([V, E, F]).tocsr(), new
+
+
+def refine(v, quads, tris, w, faces):
+    """Splits these quads in four, rounded like the rest. Next to them, a quad with new points on its edges
+    becomes triangles, so the mesh stays closed."""
+    e = np.unique(edges_of(quads), axis=0)
+    n, m = len(v), len(e)
+    M, _ = subdivide(n, quads)
+    number = {tuple(x): n + i for i, x in enumerate(e.tolist())}
+    split = np.zeros(len(quads), bool)
+    split[faces] = True
+    lone = np.zeros(n, bool)                                                         # corners of quads that stay
+    lone[quads[~split].ravel()] = lone[tris.ravel()] = True
+    halved = {number[tuple(sorted((f[i], f[(i + 1) % 4])))] for f in quads[split].tolist() for i in range(4)}
+    new, small = [], []
+    for k, f in enumerate(quads.tolist()):
+        mid = [number[tuple(sorted((f[i], f[(i + 1) % 4])))] for i in range(4)]
+        if split[k]:
+            new += [[f[i], mid[i], n + m + k, mid[i - 1]] for i in range(4)]
+        elif halved.isdisjoint(mid):
+            new.append(f)
+        else:
+            ring = [p for i in range(4) for p in ((f[i], mid[i]) if mid[i] in halved else (f[i],))]
+            at = next(i for i, p in enumerate(ring) if p >= n)
+            ring = ring[at:] + ring[:at]
+            small += [[ring[0], a, b] for a, b in zip(ring[1:], ring[2:])]
+    at, weight = M @ v, M @ w
+    at[:n][lone], weight[:n][lone] = v[lone], w[lone]
+    edge = np.array([p for p in sorted(halved) if lone[e[p - n]].all()], int)        # on the border: halfway
+    at[edge], weight[edge] = v[e[edge - n]].mean(1), w[e[edge - n]].mean(1)
+    new, tris = np.array(new), np.vstack([tris, np.array(small, int).reshape(-1, 3)])
+    used = np.unique(np.concatenate([new.ravel(), tris.ravel()]))
+    order = np.full(len(at), -1)
+    order[used] = np.arange(len(used))
+    return at[used], order[new], order[tris], weight[used]
 
 
 def smoothstep(a, low, high):
@@ -371,8 +410,50 @@ class Mesh:
         return sorted(seen)
 
 
+def own_neck(q, plain):
+    """The mannequin's neck is torn and as wide as its head, so from the collarbones up the base keeps its own."""
+    t = smoothstep(q[:, 2] - .25 * np.clip(q[:, 1] - .02, 0, .1), 1.455, 1.525) * (np.abs(q[:, 0]) < .16)
+    return q + t[:, None] * (plain - q)
+
+
+# Where the mannequin's outline differs from the Muscle balance design's, by height in metres: how far the
+# outside and the inside of the legs move away from the middle, in millimetres.
+OUTSIDE = ((.48, .55, .60, .65, .70, .75, .80, .85, .90, .95, 1.00, 1.05), (0, -3, -6, 1, 11, 7, 0, -11, -13.5, -9, -2, 0))
+INSIDE = ((.48, .55, .60, .65, .70, .75, .80, .85, .90, 1.05), (0, -2, -4, -5, -3, -4, -3.5, -2, 0, 0))
+
+
+def like_design(q, arms):
+    """The hips, thighs, buttocks and skull of the design, where the mannequin's own are off."""
+    x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
+    side, body = np.sign(q[:, 0]), 1 - smoothstep(arms, .2, .6)
+    # the legs' outline: each slice is stretched between its inner and its outer side
+    at, rows = np.arange(.48, 1.06, .01), []
+    for height in at:
+        slice_ = x[(np.abs(z - height) < .008) & (arms < .2)]
+        rows.append((slice_.min() if height < .88 else 0, slice_.max()))
+    inner, outer = gaussian_filter(np.array(rows), (2, 0)).T
+    a, b = np.interp(z, at, inner), np.interp(z, at, outer)
+    u = np.clip((x - a) / (b - a), 0, 1)
+    move = (u * PchipInterpolator(*OUTSIDE)(z.clip(.48, 1.05)) + (1 - u) * PchipInterpolator(*INSIDE)(z.clip(.48, 1.05))) / 1000
+    x = x + move * body
+    # the buttocks are round down to a clean fold; the mannequin's run into the thigh
+    middle, size = np.array([.078, .057, .965]), np.array([.070, .063, .087])
+    out = np.stack([x, y, z], 1) - middle
+    far = np.linalg.norm(out / size, axis=1)
+    push = np.linalg.norm(out, axis=1) * (1 / np.maximum(far, .2) - 1)              # to the ball's surface
+    push = .5 * (push + np.sqrt(push ** 2 + .004 ** 2)) - .002 * (far < 1.6)         # without a hard edge
+    push *= smoothstep(y, .0, .03) * (1 - smoothstep(far, 1.15, 1.6)) * body
+    step = out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9) * np.clip(push, 0, None)[:, None]
+    x, y, z = x + step[:, 0], y + step[:, 1], z + step[:, 2]
+    # the skull is a little narrower, and not as deep
+    skull = smoothstep(z, 1.53, 1.64) * body
+    y = y - .14 * skull * (y + .085)
+    return np.stack([side * x * (1 - .05 * skull), y, z], 1)
+
+
 def smooth_head(q, quads, w):
-    """Cuts the head off at a ring round the neck and builds an egg-shaped one with the same outline."""
+    """Cuts the head off at a ring round the neck and builds one with the same skull, jaw and ears, but with
+    a blank face."""
     import bpy  # noqa: F401  (Blender makes mathutils importable)
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
@@ -405,12 +486,18 @@ def smooth_head(q, quads, w):
     o = np.argsort(lon0)
     on_ring = lambda what: np.interp(LON.ravel(), np.degrees(lon0)[o], what[o], period=360).reshape(LON.shape)
     reach = np.where(LAT < on_ring(np.degrees(lat0)) + 1.5, on_ring(far0), reach)
-    hole = np.isnan(reach) | ((np.abs(np.abs(LON) - 97) < 27) & (LAT > -38) & (LAT < 22))      # the ears too
-    reach = np.where(hole, np.nanmedian(reach), reach)
-    for _ in range(1500):
-        around = .25 * (np.roll(reach, 1, 1) + np.roll(reach, -1, 1) + np.vstack([reach[:1], reach[:-1]]) +
-                        np.vstack([reach[1:], reach[-1:]]))
-        reach = np.where(hole, around, reach)
+    ears = (((np.abs(LON) - 97) / 27) ** 2 + ((LAT + 6) / 30) ** 2) < 1
+    face_holes = (np.abs(LON) < 52) & (((LON / 52) ** 2 + ((LAT + 9) / 35) ** 2) < 1)     # eyes, nose and mouth
+    hole = np.isnan(reach) | ears | face_holes
+
+    # bridged like a thin, slightly stretched sheet
+    at = np.arange(tall * wide).reshape(tall, wide)
+    pairs = np.vstack([np.stack([at, np.roll(at, -1, 1)], 2).reshape(-1, 2), np.stack([at[:-1], at[1:]], 2).reshape(-1, 2)])
+    G = laplacian(at.size, pairs)
+    sheet, hole = (G.T @ G + .01 * G).tocsr(), hole.ravel()
+    flat = np.where(hole, 0, np.nan_to_num(reach.ravel()))
+    flat[hole] = spl.spsolve(sheet[hole][:, hole].tocsc(), -(sheet[hole] @ flat))
+    reach = flat.reshape(tall, wide)
 
     def blur(r, degrees):
         """Blur on a sphere: wider along the circles of latitude towards the poles."""
@@ -418,8 +505,8 @@ def smooth_head(q, quads, w):
         r = np.vstack([np.roll(r[1:60][::-1], half, 1), r, np.roll(r[-60:-1][::-1], half, 1)])
         r = gaussian_filter(r, [s, 0], mode="nearest")[59:59 + tall]
         return np.array([gaussian_filter(line, min(s / max(np.cos(a), .04), wide / 3), mode="wrap") for line, a in zip(r, lat)])
-    features = np.exp(-(np.abs(LON) / 55) ** 4) * np.exp(-((LAT + 12) / 45) ** 4)
-    reach = features * blur(reach, 11) + (1 - features) * blur(reach, 6)
+    features = np.exp(-(np.abs(LON) / 50) ** 4) * np.exp(-((LAT + 9) / 38) ** 4)
+    reach = features * blur(reach, 6) + (1 - features) * blur(reach, 2.2)
     reach = .5 * (reach + np.roll(reach[:, ::-1], 1, 1))
 
     def radius(a, b):
@@ -461,10 +548,34 @@ def smooth_head(q, quads, w):
     w = np.vstack([w[used], np.einsum("ij,ijk->ik", share, w[skin][j])])
     for _ in range(12):
         w[rings.ravel()] = (w - .5 * (L @ w))[rings.ravel()]
-    return v, quads, cap, w / w.sum(1, keepdims=True)
+
+    # the ears: what stood out from the old head there, closed on the inside
+    p = q - middle
+    far, lat1, lon1 = np.linalg.norm(p, axis=1), np.arctan2(p[:, 2], np.hypot(p[:, 0], p[:, 1])), np.arctan2(p[:, 0], -p[:, 1])
+    near = (np.abs(np.abs(np.degrees(lon1)) - 97) < 32) & (np.abs(np.degrees(lat1) + 6) < 34) & (far < .13)
+    out = near & (far > radius(lat1, lon1) + .0015)
+    ear = old[out[old].any(1)]
+    skull = radius(lat1, lon1)
+    flatter = np.where(out, (skull + .7 * (far - skull)) / far, 1)
+    q = middle + p * flatter[:, None]
+    used = np.unique(ear)
+    number = np.full(len(q), -1)
+    number[used] = len(v) + np.arange(len(used))
+    edges, count = np.unique(edges_of(ear), axis=0, return_counts=True)
+    rim = edges[count == 1]
+    fans = []
+    for side in (1, -1):
+        mine = rim[q[rim[:, 0], 0] * side > 0]
+        inside = len(v) + len(used) + len(fans)
+        tip = q[mine].mean((0, 1)) * [.8, 1, 1]
+        fans.append((np.column_stack([number[mine], np.full(len(mine), inside)]), tip))
+    head = w[len(w) - rows * m // 2]
+    v = np.vstack([v, q[used], [tip for _, tip in fans]])
+    w = np.vstack([w, np.tile(head, (len(used) + 2, 1))])
+    return v, np.vstack([quads, number[ear]]), np.vstack([cap] + [f for f, _ in fans]), w / w.sum(1, keepdims=True)
 
 
-# ---------------------------------------------------------------- 4. rest pose, elbows, regions
+# ---------------------------------------------------------------- 4. rest pose, elbows
 
 FACE_BONES = ("breast", "eye", "jaw", "levator", "oculi", "oris", "orbicularis", "risorius", "special", "temporalis", "tongue")
 
@@ -580,28 +691,83 @@ def taper_elbows(rig, reach=.11, along=.022, around=9.0):
     return .5 * (rest + rest[rig.mirror] * FLIP)
 
 
-def muscle_regions(posed, mirror, v, tris, region, middle):
-    """How much of each of the mannequin's 11 muscle regions lies under every vertex (0 is none)."""
-    points, _, f = surface_points(v, tris, 400000, 3)
-    points[:, 0] -= middle
-    d, j = cKDTree(points).query(posed, k=24)
-    share = np.eye(12)[region[f]][j].mean(1)
-    share[d[:, 0] > .03] = np.eye(12)[0]
-    return .5 * (share + share[mirror])
-
-
 # ----------------------------------------------------------------
 
 def say(text, started=time.time()):
     print(f"[{time.time() - started:5.0f} s] {text}", flush=True)
 
 
-def main():
-    v, tris, region = load_mannequin()
-    points, point_normals, _ = surface_points(v, tris, 500000, 1)
+# The briefs' edges in the design, as (distance from the middle, height) in metres
+LEG_FRONT = ((0, .020, .030, .040, .065, .095, .155, .25), (.872, .880, .905, .930, .964, .992, 1.022, 1.030))
+LEG_BACK = ((0, .020, .030, .050, .075, .110, .150, .25), (.868, .874, .892, .918, .948, .988, 1.022, 1.030))
+
+
+def briefs(posed, L, arms):
+    """How far inside the briefs each vertex lies, in metres (negative outside): below the waistband's upper
+    edge, and above the leg openings. The figure's material draws the edges where these are 0."""
+    x, y, z = np.abs(posed[:, 0]), posed[:, 1], posed[:, 2]
+    back = smoothstep(y, -.03, .06)
+    top = (1 - back) * (1.054 + .034 * np.clip(x / .145, 0, 1.1) ** 2) + back * (1.081 + .006 * np.clip(x / .145, 0, 1.1) ** 2)
+
+    def edge(points):
+        line = PchipInterpolator(*points)
+        at = line(np.clip(x, 0, .25))
+        return (z - at) / np.sqrt(1 + line(np.clip(x, 0, .25), 1) ** 2)
+    out = np.stack([top - z, (1 - back) * edge(LEG_FRONT) + back * edge(LEG_BACK)], 1).clip(-.08, .08)
+    for _ in range(2):
+        out -= .5 * (L @ out)
+    return np.where(arms[:, None] > .3, -.08, out)
+
+
+def sculpt(posed, quads, tris, w, names):
+    """The muscles of the Muscle balance design, laid over the body. muscle_relief.py read them off the
+    design's three pictures; of each, the half that faces the light serves both sides of the body.
+
+    Returns how far every vertex moves out or in (metres), its place in the front and back pictures and in
+    the side one (0 to 1), and how much it takes from front, back and side. The figure's material uses the
+    last two to draw the lines that are finer than the mesh."""
+    maps, n = np.load(HERE / "muscle-relief.npz"), normals(posed, quads, tris)
+    per_m, (tall, wide) = float(maps["per_m"]), maps["front"].shape
+    x, y, z = posed.T
+    up = (8 + z * per_m) / tall
+    places = {"front": (-np.abs(x), -y, -n[:, 1]), "back": (-np.abs(x), y, n[:, 1]),
+              "side": (y - float(maps["side_middle"]), np.abs(x), n[:, 0] * np.sign(x))}
+    limb = w[:, [i for i, b in enumerate(names) if b.startswith(("upperarm", "lowerarm", "wrist", "finger", "metacarpal"))]].sum(1)
+    at, high, share = {}, [], []
+    for view, (right, towards, facing) in places.items():
+        at[view] = np.stack([(right * per_m + wide / 2) / wide, up], 1)
+        i, j = (1 - up) * tall - .5, at[view][:, 0] * wide - .5
+        i0, j0 = np.clip(i.round().astype(int), 0, tall - 1), np.clip(j.round().astype(int), 0, wide - 1)
+        seen = np.abs(np.nan_to_num(maps[view + "_depth"][i0, j0], nan=9) - towards) < .014
+        facing = np.clip(facing, 0, 1)
+        if view == "side":                     # the arm hides the hip and the flank, and its edge isn't quite where ours is
+            cover = np.zeros((tall, wide), bool)
+            cover[i0[limb > .5], j0[limb > .5]] = True
+            clear = distance_transform_edt(~binary_closing(cover, iterations=3)) / per_m
+            facing = facing * np.maximum(limb > .5, smoothstep(map_coordinates(clear, [i, j], order=1, mode="nearest"), .02, .07)) ** .25
+        share.append(seen * map_coordinates(maps[view + "_sure"] / 255, [i, j], order=1) * facing ** 4)
+        high.append(map_coordinates(maps[view] * 1e-5, [i, j], order=1) * facing)
+    share, high = np.array(share).T, np.array(high).T
+    L = laplacian(len(posed), np.unique(edges_of(quads, tris), axis=0))
+    for _ in range(14):
+        share -= .5 * (L @ share)
+    total = share.sum(1)
+    bare = [i for i, b in enumerate(names) if b.startswith(("wrist", "finger", "metacarpal", "foot", "toe", "head") + FACE_BONES)]
+    share *= (smoothstep(total, .02, .22) * (1 - smoothstep(w[:, bare].sum(1), .1, .6)) / np.maximum(total, 1e-6))[:, None]
+    # the side picture has most of its body behind the arm, so it counts for less, and so do the arms themselves
+    arm = w[:, [i for i, b in enumerate(names) if b.startswith(("upperarm", "lowerarm"))]].sum(1)
+    share *= np.array([1, 1, .65]) * (1 - .35 * arm)[:, None]
+    return (share * high).sum(1), np.hstack([at["front"], at["side"]]), share
+
+
+def wrapped_body(points, point_normals, bones, base, quads, w):
+    """Steps 2a and 2b: the base in the mannequin's pose and wrapped onto it. They take most of the time, so
+    the result is kept in cache/ for `--quick`."""
+    fit, kept = PoseFit(bones), CACHE / "wrapped.npz"
+    if "--quick" in sys.argv and kept.exists():
+        z = np.load(kept)
+        return z["v"], z["plain"], z["quads"], z["w"], z["x"], fit, float(z["middle"])
     tree = cKDTree(points)
-    base, quads, bones, w = load_base()
-    fit = PoseFit(bones)
     x, skinned = fit.run(base, quads, w, points, point_normals, tree)
 
     # the mannequin's middle isn't quite at 0, so centre it: the figure is made symmetrical
@@ -615,17 +781,39 @@ def main():
     coarse = [(30, .03), (10, .03), (3, .03), (1, .025), (.3, .02), (.1, .02), (.05, .02)]
     q = wrap.run(.5 * (q + q[mirror] * FLIP), quads, w, coarse, 16, mirror)
     M, quads = subdivide(len(q), quads)
-    q, w = M @ q, M @ w
+    q, w, plain = M @ q, M @ w, M @ skinned(x)
     mirror = cKDTree(q).query(q * FLIP)[1]
     q = wrap.run(q, quads, w, [(3, .015), (1, .012), (.4, .010)], 12, mirror)
+    CACHE.mkdir(exist_ok=True)
+    np.savez(kept, v=q, plain=plain, quads=quads, w=w, x=x, middle=middle)
+    return q, plain, quads, w, x, fit, middle
 
+
+def main():
+    v, tris, region = load_mannequin()
+    points, point_normals, _ = surface_points(v, tris, 500000, 1)
+    base, quads, bones, w = load_base()
+    q, plain, quads, w, x, fit, middle = wrapped_body(points, point_normals, bones, base, quads, w)
+    limb = w[:, [i for i, b in enumerate(bones.names) if b.startswith(("upperarm", "lowerarm", "wrist", "finger", "metacarpal", "shoulder"))]].sum(1)
+    q = like_design(own_neck(q, plain), limb)
+    np.savez(CACHE / "body.npz", v=q, quads=quads)      # muscle_relief.py measures from this
     q, quads, cap, w = smooth_head(q, quads, w)
     say("made the head")
+    # the hands, feet and head have points enough; the rest needs more of them to show its muscles
+    fine = w[:, [i for i, b in enumerate(bones.names) if b.startswith(("wrist", "finger", "metacarpal", "foot", "toe", "head"))]].sum(1)
+    fine = np.maximum(fine, fine[cKDTree(q).query(q * FLIP)[1]])
+    q, quads, cap, w = refine(q, quads, cap, w, np.where(fine[quads].max(1) < .5)[0])
+    arms = w[:, [i for i, b in enumerate(bones.names) if b.startswith(("upperarm", "lowerarm", "wrist", "finger", "metacarpal", "shoulder"))]].sum(1)
+    worn = briefs(q, laplacian(len(q), np.unique(edges_of(quads, cap), axis=0)), arms)
+    muscles, places, share = sculpt(q, quads, cap, w, bones.names)
+    share *= (1 - smoothstep(worn.min(1), -.004, .008))[:, None]
+    muscles *= 1 - smoothstep(worn.min(1), -.004, .008)
     figure = to_rest(q, w, bones, x, fit)
-    figure.update(quads=quads, tris=cap, reg=muscle_regions(q, figure["mi"], v, tris, region, middle))
+    figure.update(quads=quads, tris=cap, briefs=.5 * (worn + worn[figure["mi"]]), places=places, share=.5 * (share + share[figure["mi"]]))
     human_proportions(figure)
     save(CACHE / "before-elbows.npz", figure)
-    figure["V"] = taper_elbows(Rig(CACHE / "before-elbows.npz"))
+    plain = taper_elbows(Rig(CACHE / "before-elbows.npz"))
+    figure["V"] = plain + normals(plain, quads, cap) * (.5 * (muscles + muscles[figure["mi"]]))[:, None]
     save(HERE / "character.npz", figure)
 
     _, faces = np.unique(edges_of(quads, cap), axis=0, return_counts=True)
@@ -638,7 +826,6 @@ def save(path, figure):
     w = np.where(figure["W"] < 1e-3, 0, figure["W"])
     small = {k: a.astype(np.float32) if a.dtype.kind == "f" else a for k, a in figure.items()}
     small["W"] = (w / w.sum(1, keepdims=True)).round(4).astype(np.float32)
-    small["reg"] = figure["reg"].round(3).astype(np.float32)
     for k in ("quads", "tris", "mi", "parent"):
         small[k] = figure[k].astype(np.int32)
     np.savez_compressed(path, **small)

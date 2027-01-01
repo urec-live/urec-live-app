@@ -1,6 +1,6 @@
 # Plan: three-view 3D demos for every exercise
 
-Written 2027-01-01. Status: planned, nothing built yet.
+Written 2027-01-01. Status: sections 1 to 3 (the pilot) are built and wait for the owner's review. Sections 4 to 6 aren't started. What the pilot did differently is in [What the pilot changed](#what-the-pilot-changed); how to use the tool is in `tools/exercise-demos/README.md`.
 
 **Branch:** `feature/exercise-demo-views`, in the app and backend repositories. It's stacked on the equipment pop-up branch, `feature/equipment-map-card` (app `c9235c3`, backend `5d05cc0`), not on `main`.
 
@@ -118,6 +118,24 @@ Exercises without a demo keep today's placeholder. An exercise linked to several
 At the measured speed, 20 poses × 3 views take about 3.3 minutes per exercise: about 2.5 hours for the first batch and at least 21 hours for everything. Real equipment and full-cycle exercises add to that, and a PC with a graphics card cuts it. Cloud sessions don't keep files, so publish each batch before the session ends.
 
 The owner knows proper lifting form and approves every exercise before it enters the manifest, since a wrong demo can hurt someone. For each batch, send the Side loops along with the contact sheets, because form is hard to judge from stills. List any exercise where `formCues` left a choice open (grip width, stance, depth, elbow angle) and say what was chosen. If the owner's correction disagrees with `formCues`, the owner's version wins; note the difference so the catalog text can be fixed too.
+
+## What the pilot changed
+
+| Planned | Built | Why |
+| --- | --- | --- |
+| Repair the mannequin's mesh, add shorts | Its shape on a clean, closed CC0 mesh (MakeHuman's) that has fingers and a skeleton. Outline and muscles matched to the design, thighs and upper arms a little longer, briefs in the body's colour | The open edges and lumpy thighs tore when bent, and with short thighs a squat can't look right. The design shows briefs, not shorts |
+| A Blender armature | Our own posing code; Blender only renders | Hands and feet land exactly, and the checks and tests run without Blender |
+| The mesh's muscle regions for the tint | Outlines traced over the design. Quads and glutes so far; the others follow if the tint is approved | The mesh's regions are rough boxes |
+| 70 mm lens | 120 mm | The near plate looked much bigger than the far one |
+| Near equipment drawn as it is | In the squat's and the bench press's Side view the near plate is a thin ring, and the near end of the bar is see-through | It hid the shoulder and the bar's path |
+| WebP quality 75, frames stored as differences | Quality 80, every frame stored whole | Differences left a grid on the skin |
+
+Measured in the pilot:
+
+- **Size:** 246 to 415 KB per loop, 332 KB on average, and about 9 KB per poster. At that size the full set is about 380 MB.
+- **Speed:** 1.5 to 2 minutes per exercise on a laptop with an RTX 4070, two at a time: about 6 hours for all 381. Writing and checking each movement takes far longer than rendering it.
+- **Android:** on the emulator, in the app's own dev build and `expo-image`, all three exercises play. In the recorded loops (the squat's and the pulldown's Side) every pose showed in order and stayed on screen as planned, within 20 ms on average. No need for GIFs.
+- **Pause:** `stopAnimating()` freezes the picture, but `startAnimating()` starts the repetition over, it doesn't continue from the paused pose. Section 5 has to live with that or work around it.
 
 ## Tests
 - Backend: manifest loading, match by key, name and alias, custom exercises, admin GIF wins, a file outside the manifest gives 404 (try a chat photo's key), older fields unchanged, query count for lists. Extend `HelpDemoLinksTest` and `MachineApiIntegrationTest`.

@@ -137,7 +137,7 @@ class Squat(Movement):
         self.seat = np.array([0, 0.10, spec["barHeight"]])           # the bar on the back, in the rest pose
         self.pace = lambda k: k
         self._rest_bar()
-        self.pace = paced([self.places(self.frame(k), "lowerleg01", "upperleg01") for k in np.linspace(0, 1, 25)])
+        self.pace = paced([self.places(self.frame(k), "lowerleg01", "upperleg01") for k in np.linspace(0, 1, 61)])
 
     def _rest_bar(self):
         """Lays the bar on the upper back, pressed in a little."""
@@ -189,7 +189,7 @@ class Squat(Movement):
         out = [("bar ahead of the ankle, cm", -100 * bar[1], 2.5, 8.0),
                ("shin over the foot, degrees", g["ankle.L"], 0, 36),
                ("trunk lean, degrees", angle(solved.turn[rig.ix["spine01"]] @ Z, Z), 0, 45)]
-        if k == 1:
+        if k > 0.99:
             out.append(("hip above the knee, cm", 100 * (hip[2] - knee[2]), -6, 2))
         return out
 
@@ -224,7 +224,7 @@ class BenchPress(Movement):
         return np.where((own > 0.7) & (v[:, 2] > low) & (v[:, 2] < high) & (side * (v[:, 1] - middle) > 0) & (np.abs(v[:, 0]) < 0.16))[0]
 
     def _body(self):
-        rig, spec = self.rig, self.spec
+        spec = self.spec
         pose = Pose(hips=np.array([0, 0, self.height]), pelvis=turn(X, self.pitch), spine=tuple(spec["arch"]))
         pose.neck, pose.head = self.neck * 0.5, self.neck * 0.5
         for s in SIDES:
@@ -275,7 +275,7 @@ class BenchPress(Movement):
             self.down[2] += change
             if abs(change) < 3e-4:
                 break
-        self.pace = paced([self.places(self.frame(k), "lowerarm01") for k in np.linspace(0, 1, 25)])
+        self.pace = paced([self.places(self.frame(k), "lowerarm01") for k in np.linspace(0, 1, 61)])
 
     def frame(self, k):
         pose = self._body()
@@ -364,7 +364,7 @@ class LatPulldown(Movement):
         shoulder = self.hips[2] + 0.50
         self.up = np.array([0, spec["path"]["top"], 0])
         self.up[2] = solve_for(straight, spec["range"]["elbow"][0], shoulder + .50, shoulder + .85, 18)
-        self.pace = paced([self.places(self._at(k, k), "lowerarm01") for k in np.linspace(0, 1, 25)])
+        self.pace = paced([self.places(self._at(k, k), "lowerarm01") for k in np.linspace(0, 1, 61)])
 
     def _at(self, k, path):
         pose = self._body(k)
