@@ -39,6 +39,15 @@ it("uses one progress for fade and slide on entry, exit, and cancelled swipes", 
   expect(slideFadeTransition.transitionSpec?.open).toBe(slideFadeTransition.transitionSpec?.close);
 });
 
+it("swipes back on iOS only, so Android's carousels can be swiped", () => {
+  expect(slideFadeTransition.gestureEnabled).toBe(true);
+
+  jest.isolateModules(() => {
+    jest.requireActual("react-native").Platform.OS = "android";
+    expect(jest.requireActual("../components/navigation/slide-fade").slideFadeTransition.gestureEnabled).toBe(false);
+  });
+});
+
 it("keeps the underlying card opaque during the page transition", () => {
   const { nextProgress, values } = setup(true);
   for (const p of [0, 0.5, 1]) {

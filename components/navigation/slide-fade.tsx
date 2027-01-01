@@ -1,5 +1,5 @@
 import type { StackCardStyleInterpolator, StackNavigationOptions } from "@react-navigation/stack";
-import { Animated, Easing } from "react-native";
+import { Animated, Easing, Platform } from "react-native";
 
 // A single native-driven card progress controls position AND opacity. The JS
 // stack retains a closing card until this animation completes, including Back.
@@ -22,7 +22,9 @@ export const slideFadeCardStyleInterpolator: StackCardStyleInterpolator = ({ cur
 const timing = { animation: "timing" as const, config: { duration: 450, easing: Easing.inOut(Easing.cubic) } };
 export const slideFadeTransition: StackNavigationOptions = {
   cardStyle: { backgroundColor: "transparent" },
-  gestureEnabled: true,
+  // Not on Android, which has its own back swipe. There, gesture-handler stretches the stack's
+  // edge area over anything wider than the page, so carousels couldn't be swiped at all.
+  gestureEnabled: Platform.OS === "ios",
   gestureDirection: "horizontal",
   cardStyleInterpolator: slideFadeCardStyleInterpolator,
   transitionSpec: { open: timing, close: timing },
