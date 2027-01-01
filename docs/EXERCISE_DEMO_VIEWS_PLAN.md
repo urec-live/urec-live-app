@@ -117,7 +117,7 @@ Exercises without a demo keep today's placeholder. An exercise linked to several
 
 At the measured speed, 20 poses × 3 views take about 3.3 minutes per exercise: about 2.5 hours for the first batch and at least 21 hours for everything. Real equipment and full-cycle exercises add to that, and a PC with a graphics card cuts it. Cloud sessions don't keep files, so publish each batch before the session ends.
 
-Someone who knows lifting form approves each batch's contact sheets before it enters the manifest. A wrong demo can hurt someone.
+The owner knows proper lifting form and approves every exercise before it enters the manifest, since a wrong demo can hurt someone. For each batch, send the Side loops along with the contact sheets, because form is hard to judge from stills. List any exercise where `formCues` left a choice open (grip width, stance, depth, elbow angle) and say what was chosen. If the owner's correction disagrees with `formCues`, the owner's version wins; note the difference so the catalog text can be fixed too.
 
 ## Tests
 - Backend: manifest loading, match by key, name and alias, custom exercises, admin GIF wins, a file outside the manifest gives 404 (try a chat photo's key), older fields unchanged, query count for lists. Extend `HelpDemoLinksTest` and `MachineApiIntegrationTest`.
