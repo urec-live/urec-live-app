@@ -4,6 +4,7 @@
   "start": "eccentric",
   "camera": "standing",
   "lead": "side",
+  "works": "L",
   "grip": {"type": "neutral", "deep": 0.016, "stack": 0.2},
   "bench": {"height": 0.4, "away": 0.77},
   "stance": {"front": [0.11, -0.2], "back": [0.11, 0.1], "toesOut": 4, "rolled": [140, 158]},

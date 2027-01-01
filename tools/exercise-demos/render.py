@@ -82,7 +82,8 @@ class Demo:
         from demos.scene import Scene
 
         scene = Scene(size, samples)
-        Figure(self.rig, scene, tint(self.rig, self.primary()) if tinted and self.primary() else None)
+        # an exercise for one arm or leg at a time works one side
+        Figure(self.rig, scene, tint(self.rig, self.primary(), self.spec.get("works")) if tinted and self.primary() else None)
         scene.floor()
         for p in self.movement.gear:
             scene.add(p.name, p.vertices, p.faces, p.material, sharp=35)

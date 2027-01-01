@@ -163,8 +163,9 @@ def inside(points, outline):
     return np.where((up & (points[:, None, 0] < cross)).sum(1) % 2, far, -far)
 
 
-def tint(rig, muscles, edge=0.03, rounds=6):
-    """How far inside these muscles each vertex lies, in metres (negative outside), for the material to colour."""
+def tint(rig, muscles, side=None, edge=0.03, rounds=6):
+    """How far inside these muscles each vertex lies, in metres (negative outside), for the material to colour. With
+    `side` L or R, only on that side of the body."""
     missing = [m for m in muscles if m not in OUTLINES]
     if missing:
         raise ValueError(f"no outline drawn yet for: {', '.join(missing)}")
@@ -189,6 +190,8 @@ def tint(rig, muscles, edge=0.03, rounds=6):
         hidden = limbs < .5 if muscle in ARM else trunk > np.where(up > 138, .8, .3) if muscle in SHOULDER else limbs > .85
         depth.append(np.where(hidden, -edge, own))
     depth = np.max(depth, 0)
+    if side:
+        depth = np.minimum(depth, np.clip(rig.rest[:, 0] * {"L": 1, "R": -1}[side], -edge, edge))
     for _ in range(rounds):
         depth = depth + .5 * (rig.average @ depth - depth)
     return depth

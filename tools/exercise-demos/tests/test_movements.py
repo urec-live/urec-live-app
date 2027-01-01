@@ -32,10 +32,12 @@ def test_no_joint_twitches_in_a_full_render(demo):
 
 
 ONE_ARM = {"cable-lateral-raise", "one-arm-dumbbell-row"}
-ONE_FOOT_AHEAD = {"bulgarian-split-squat", "cable-fly", "face-pull", "one-arm-dumbbell-row", "overhead-cable-triceps-extension"}
+ONE_LEG = {"bulgarian-split-squat"}
+ONE_FOOT_AHEAD = ONE_LEG | {"cable-fly", "face-pull", "one-arm-dumbbell-row", "overhead-cable-triceps-extension"}
 
 
 def test_both_sides_move_alike(demo):
+    assert ("works" in demo.spec) == (demo.spec["id"] in ONE_ARM | ONE_LEG)          # only that side's muscles are coloured
     bones = () if demo.spec["id"] in ONE_ARM else ("lowerarm01", "wrist")
     bones += () if demo.spec["id"] in ONE_FOOT_AHEAD else ("lowerleg01", "foot")
     for solved in (f.solved for f in demo.frames):

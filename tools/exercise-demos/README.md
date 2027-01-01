@@ -65,7 +65,8 @@ photos are in the same storage.
 1. Write `definitions/<catalog id>.json`: the movement, the grip, the stance, how far the joints bend, the
    camera row, the view to open on (`lead`) and whether it starts by lowering (`eccentric`) or lifting
    (`concentric`). Follow the catalog's `formCues`, including `avoid`. The tempo comes from the catalog.
-   Where the tempo is in words instead of seconds, put the seconds in `tempo`.
+   Where the tempo is in words instead of seconds, put the seconds in `tempo`. An exercise for one arm or leg at
+   a time is shown on the left, with `"works": "L"`, so only that side's muscles are coloured.
 2. If no movement in `demos/moves/` fits, add one. Give it rules from the form cues (`_form`), so the checks
    can guard them.
 3. Run `--check`, then `--draft`, and look at the contact sheet. Then render it in full.

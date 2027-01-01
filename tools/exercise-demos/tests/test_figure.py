@@ -131,6 +131,12 @@ def test_a_muscle_is_one_patch_on_each_side(rig, muscle):
     assert np.abs(depth - depth[rig.mirror]).max() < .01                        # both sides alike
 
 
+def test_an_exercise_for_one_side_colours_that_side(rig):
+    both, left, right = (tint(rig, ["quad"], side) for side in (None, "L", "R"))
+    x = rig.rest[:, 0]
+    assert ((left > 0) == (both > 0) & (x > 0)).all() and ((right > 0) == (both > 0) & (x < 0)).all()
+
+
 def test_arm_and_shoulder_muscles_meet_without_a_gap(rig):
     """The deltoid's three parts cover the whole cap of the shoulder."""
     whole = tint(rig, ["ad", "md", "pd"])

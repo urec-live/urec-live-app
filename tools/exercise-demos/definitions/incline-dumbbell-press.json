@@ -2,7 +2,7 @@
   "id": "incline-dumbbell-press",
   "movement": "dumbbell press",
   "start": "eccentric",
-  "camera": "seated",
+  "camera": "lying",
   "lead": "side",
   "bench": {"back": 30, "seat": 12},
   "grip": {"type": "neutral", "deep": 0.018, "stack": 0.5},

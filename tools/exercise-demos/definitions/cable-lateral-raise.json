@@ -4,6 +4,7 @@
   "start": "concentric",
   "camera": "standing",
   "lead": "front",
+  "works": "L",
   "load": "cable",
   "pulley": [-0.95, -0.27, 0.17],
   "facing": -90,
