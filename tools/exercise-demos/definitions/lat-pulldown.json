@@ -1,0 +1,19 @@
+{
+  "id": "lat-pulldown",
+  "movement": "lat pulldown",
+  "start": "concentric",
+  "camera": "seated",
+  "lead": "side",
+  "seat": 0.50,
+  "roller": 0.33,
+  "barLength": 1.10,
+  "abovePull": 0.19,
+  "grip": {"type": "overhand", "width": 0.66, "deep": 0.016, "stack": [0.3, 0.6]},
+  "stance": {"width": 0.34, "ahead": 0.42, "toesOut": 8},
+  "range": {"elbow": [5], "leanBack": [2, 12]},
+  "arch": [-1, -2, -2, -1, 0],
+  "blades": {"forward": [4, -12], "up": [20, -5]},
+  "elbows": {"top": [0.75, -0.65, 0], "bottom": [0.3, -0.45, -1], "ahead": 35},
+  "notch": 1.455,
+  "path": {"top": -0.10, "pulley": -0.15, "gap": 0.035, "above": 0.03}
+}

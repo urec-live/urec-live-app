@@ -1,0 +1,145 @@
+"""Renders exercise demos: three loops, three posters, a contact sheet and a manifest entry.
+
+    python render.py barbell-back-squat          everything, into out/
+    python render.py lat-pulldown --check        only the automatic checks (seconds)
+    python render.py lat-pulldown --draft        small, rough and fast, to judge the movement
+    python render.py barbell-back-squat --tint   with the primary muscles coloured
+
+Nothing is rendered while a check fails, unless you add --anyway."""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+from demos import output
+from demos.checks import Checker
+from demos.moves import MOVEMENTS
+from demos.muscles import tint
+from demos.rig import Rig
+from demos.shorts import Shorts
+from demos.timing import positions, schedule
+from demos.views import fit
+
+HERE = Path(__file__).resolve().parent
+CATALOG = HERE.parents[1] / "assets" / "catalog" / "urec-exercise-catalog.json"
+
+
+def catalog_entry(key):
+    return next(e for e in json.loads(CATALOG.read_text())["exercises"] if e["id"] == key)
+
+
+class Demo:
+    """One exercise, posed and ready to check or render."""
+
+    def __init__(self, key, rig, shorts, count):
+        self.spec = json.loads((HERE / "definitions" / f"{key}.json").read_text())
+        self.exercise = catalog_entry(key)
+        self.rig, self.shorts = rig, shorts
+        self.movement = MOVEMENTS[self.spec["movement"]](rig, self.spec)
+        self.schedule = schedule(self.exercise["tempo"], self.spec["start"], count)
+        self.frames = [self.movement.frame(k) for k in positions(count)]
+        self.skins = [rig.skin(f.solved) for f in self.frames]
+        self.cloths = [shorts.drape(v) for v in self.skins]
+        self.views = fit(self.spec["camera"], self.everything())
+
+    def everything(self):
+        """Every point that has to stay in the picture."""
+        points = [v[::7] for v in self.skins]
+        for p in self.movement.gear:
+            places = [f.gear[p.name] for f in self.frames] if p.moves else [(np.eye(3), np.zeros(3))]
+            points += [p.vertices @ np.asarray(r).T + t for r, t in places]
+        return np.vstack(points)
+
+    def check(self):
+        return Checker(self.rig, self.movement, self.shorts).run(self.frames, self.skins, self.cloths, self.views, self.schedule)
+
+    def render(self, size, samples, tinted=False, only=None, poses=None):
+        """The pictures of every view, as {view: {pose: picture}}."""
+        from demos.scene import Scene
+
+        rig, shorts, scene = self.rig, self.shorts, Scene(size, samples)
+        shown = np.ones(len(rig.quads), bool)
+        shown[shorts.hidden] = False
+        scene.add("figure", rig.rest, rig.quads[shown].tolist() + rig.tris.tolist(), "figure")
+        scene.add("shorts", np.zeros((shorts.size, 3)), shorts.faces.tolist(), "shorts")
+        scene.floor()
+        for p in self.movement.gear:
+            scene.add(p.name, p.vertices, p.faces, p.material, sharp=35)
+        skin = tint(rig, self.exercise["muscles"]["primary"]) if tinted else np.zeros(len(rig.rest))
+        scene.paint("figure", skin)
+        scene.paint("shorts", shorts.over(skin))
+        pictures = {}
+        for view in self.views:
+            if only and view.name not in only:
+                continue
+            scene.look(view)
+            faint = self.movement.see_through.get(view.name, ())
+            for p in self.movement.gear:
+                scene.see_through(p.name, 0.2 if p.name in faint else None)
+            pictures[view.name] = {}
+            for i in range(len(self.frames)) if poses is None else poses:
+                scene.move("figure", self.skins[i])
+                scene.move("shorts", self.cloths[i])
+                for name, (rotation, position) in self.frames[i].gear.items():
+                    scene.place(name, rotation, position)
+                pictures[view.name][i] = scene.shoot()
+        return pictures
+
+
+def main():
+    ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ask.add_argument("exercises", nargs="+", help="catalog ids")
+    ask.add_argument("--check", action="store_true", help="only run the checks")
+    ask.add_argument("--draft", action="store_true", help="7 poses at 360 px")
+    ask.add_argument("--tint", action="store_true", help="colour the primary muscles")
+    ask.add_argument("--anyway", action="store_true", help="render even when a check fails")
+    ask.add_argument("--views", help="only these, such as side,front")
+    ask.add_argument("--poses", type=int, default=20)
+    ask.add_argument("--size", type=int, default=720)
+    ask.add_argument("--samples", type=int, default=32)
+    ask.add_argument("--out", type=Path, default=HERE / "out")
+    a = ask.parse_args()
+    if a.draft:
+        a.poses, a.size, a.samples = 7, 360, 10
+    rig = Rig()
+    shorts, failed = Shorts(rig), []
+    for key in a.exercises:
+        started = time.time()
+        demo = Demo(key, rig, shorts, a.poses)
+        results = demo.check()
+        bad = [r for r in results if not r.ok]
+        print(f"{demo.exercise['name']}: {len(results) - len(bad)} of {len(results)} checks passed")
+        for r in results if a.check else bad:
+            print(r)
+        if bad:
+            failed.append(key)
+        if a.check or (bad and not a.anyway):
+            continue
+        folder = key + ("-tinted" if a.tint else "") + ("-draft" if a.draft else "")
+        pictures = demo.render(a.size, a.samples, a.tint, a.views and a.views.split(","))
+        views = [v for v in demo.views if v.name in pictures]
+        files = []
+        for v in views:
+            files.append((v, output.keep(a.out / folder, f"{v.name}.webp", output.loop(pictures[v.name], demo.schedule)),
+                          output.keep(a.out / folder, f"{v.name}-poster.webp", output.poster(pictures[v.name][0]))))
+        tempo = demo.exercise["tempo"]
+        phases = ("eccentric", "concentric") if demo.spec["start"] == "eccentric" else ("concentric", "eccentric")
+        lines = [f"Tempo from the catalog: {tempo['startingPosition']} s start, {tempo[phases[0]]} s {phases[0]}, "
+                 f"{tempo['bottom']} s at the end, {tempo[phases[1]]} s {phases[1]} back. {len(demo.frames)} poses, "
+                 f"{sum(ms for _, ms in demo.schedule) / 1000:g} s per loop."]
+        sheet = output.sheet(demo.exercise["name"] + (", primary muscles tinted" if a.tint else ""), lines, views, pictures)
+        (a.out / folder / "contact-sheet.jpg").write_bytes(sheet)
+        if not a.tint and not a.draft and len(views) == len(demo.views):
+            output.write_manifest(a.out / "manifest.json", [output.entry(folder, demo.spec, demo.schedule, files)])
+        for _, file, still in files:
+            print(f"  {file.relative_to(a.out)}  {file.stat().st_size / 1024:.0f} KB, poster {still.stat().st_size / 1024:.0f} KB")
+        print(f"  done in {time.time() - started:.0f} s")
+    if failed:
+        sys.exit(f"Checks failed for: {', '.join(failed)}")
+
+
+if __name__ == "__main__":
+    main()

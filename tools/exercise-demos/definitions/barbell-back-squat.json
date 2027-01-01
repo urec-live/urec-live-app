@@ -1,0 +1,14 @@
+{
+  "id": "barbell-back-squat",
+  "movement": "squat",
+  "start": "eccentric",
+  "camera": "standing",
+  "lead": "side",
+  "grip": {"type": "overhand", "width": 0.82, "deep": 0.024, "slant": 20, "stack": 0.4},
+  "stance": {"width": 0.44, "toesOut": 24},
+  "range": {"knee": [5, 124], "lean": [7, 35.5]},
+  "barHeight": 1.480,
+  "barOverFoot": [0.040, 0.055],
+  "elbows": [0, 0.22, -1],
+  "blades": {"forward": -14, "up": 4}
+}

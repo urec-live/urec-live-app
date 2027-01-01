@@ -1,0 +1,5 @@
+# Rendered demos and downloaded sources. The pilot's files are committed in pilot/.
+out/
+cache/
+__pycache__/
+.venv/

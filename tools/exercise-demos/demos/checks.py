@@ -1,0 +1,205 @@
+"""Automatic checks on every pose, run before anything is rendered: hands stay on the grip, planted feet
+don't slide, joints stay in range, nothing passes through anything, nothing leaves the picture, and the
+loop ends where it starts. Each movement adds its own rules from the catalog's form cues."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+from .rig import SIDES, angle, normals
+
+# Degrees. Comfortable ranges for a healthy adult, a little inside the anatomical limits.
+JOINTS = {
+    "elbow": (-1, 148), "arm_raise": (0, 180), "forearm_roll": (-85, 85), "wrist_back": (-25, 32), "wrist_side": (-25, 23),
+    "knee": (-1, 135), "hip": (-20, 128), "hip_out": (-20, 45), "ankle": (-40, 36), "knee_over_toes": (-8, 8),
+    "shoulder_up": (-10, 30), "shoulder_forward": (-20, 20),
+}
+TRUNK = {"spine": (-25, 30), "neck": (-45, 45)}
+RIGID, SKIN = 0.004, 0.015          # metres: how far skin may press into steel, and into other skin
+
+
+@dataclass
+class Result:
+    name: str
+    worst: float
+    limit: str
+    ok: bool
+    pose: int
+    unit: str = "mm"
+
+    def __str__(self):
+        mark = "ok  " if self.ok else "FAIL"
+        return f"  {mark} {self.name}: {self.worst:.1f} {self.unit} (allowed {self.limit}), pose {self.pose}"
+
+
+def over(name, values, limit, unit="mm"):
+    """Passes when no value is above the limit."""
+    values = np.asarray(values, float)
+    i = int(values.argmax())
+    return Result(name, float(values[i]), f"up to {limit:g}", bool(values[i] <= limit), i, unit)
+
+
+def within(name, values, low, high, unit="degrees"):
+    values = np.asarray(values, float)
+    out = np.maximum(low - values, values - high)
+    i = int(out.argmax())
+    return Result(name, float(values[i]), f"{low:g} to {high:g}", bool(out[i] <= 1e-6), i, unit)
+
+
+class Checker:
+    def __init__(self, rig, movement, shorts):
+        self.rig, self.movement, self.shorts = rig, movement, shorts
+        part = {}
+        for name, bones in {
+            "trunk": ("root", "pelvis", "spine", "neck", "clavicle"), "head": ("head",),
+            "upper arm": ("upperarm02",), "forearm": ("lowerarm02",), "hand": ("wrist", "finger", "metacarpal"),
+            "thigh": ("upperleg02",), "shin": ("lowerleg02",), "foot": ("foot", "toe"),
+        }.items():
+            for s in SIDES if name not in ("trunk", "head") else ("",):
+                own = [i for i, n in enumerate(rig.names) if n.startswith(bones) and (not s or n.endswith("." + s))]
+                part[name, s] = np.where(rig.weights[:, own].sum(1) > 0.75)[0]
+        self.part = part
+        self.hands = np.concatenate([part["hand", s] for s in SIDES])
+        self.not_hands = np.setdiff1d(np.arange(len(rig.rest)), np.where(rig.weights[:, [
+            i for i, n in enumerate(rig.names) if n.startswith(("wrist", "finger", "metacarpal"))]].sum(1) > 0.05)[0])
+
+    # ------------------------------------------------------------ the checks
+
+    def run(self, frames, skins, cloths, views, schedule):
+        out = self.grips(frames) + self.feet(skins) + self.joints(frames) + self.form(frames)
+        out += self.equipment(frames, skins, cloths) + self.body(skins)
+        out += self.picture(frames, skins, views) + self.loop(skins, schedule)
+        return out
+
+    def grips(self, frames):
+        off, turned, missed, slid = [], [], [], []
+        for f in frames:
+            o, t, along = [], [], []
+            for s, (point, way) in f.holds.items():
+                held, bar = self.movement.grip.held_at(f.solved, s)
+                o.append(np.linalg.norm(held - point))
+                t.append(angle(bar, way))
+                moving = next(p.name for p in self.movement.gear if p.name in ("bar", "pull bar"))
+                r, at = f.gear[moving]
+                along.append((held - at) @ r @ np.array([1.0, 0, 0]))
+            off.append(1000 * max(o))
+            turned.append(max(t))
+            slid.append(along)
+            missed.append(1000 * max(f.solved.reach.values()))
+        slid = 1000 * np.abs(np.array(slid) - slid[0]).max(1)
+        return [over("hands off the bar", off, 2), over("hands sliding along the bar", slid, 1),
+                over("hands turned on the bar", turned, 0.5, "degrees"), over("hands and feet short of their place", missed, 1)]
+
+    def feet(self, skins):
+        out = []
+        for s in self.movement.planted:
+            sole = np.array([v[self.rig.sole[s]] for v in skins])
+            side = {"L": "left", "R": "right"}[s]
+            out.append(over(f"{side} foot sliding", 1000 * np.linalg.norm(sole - sole[0], axis=2).max(1), 1))
+            heel = sole[:, sole[0][:, 1] > np.percentile(sole[0][:, 1], 80)]
+            out.append(over(f"{side} heel off the floor", 1000 * np.abs(heel[:, :, 2].min(1)), 3))
+        out.append(over("body through the floor", [-1000 * v[:, 2].min() for v in skins], 4))
+        return out
+
+    def joints(self, frames):
+        out = []
+        for name, (low, high) in {**{f"{n}.{s}": r for n, r in JOINTS.items() for s in SIDES}, **TRUNK}.items():
+            values = [f.solved.angles.get(name, 0.0) for f in frames]
+            out.append(within(name.replace("_", " ").replace(".L", " left").replace(".R", " right"), values, low, high))
+        return out
+
+    def form(self, frames):
+        rules = {}
+        for i, f in enumerate(frames):
+            for name, value, low, high in f.form:
+                rules.setdefault((name, low, high), []).append((i, value))
+        out = []
+        for (name, low, high), seen in rules.items():
+            r = within(f"form: {name.rsplit(', ', 1)[0]}", [v for _, v in seen], low, high, name.rsplit(", ", 1)[1])
+            r.pose = seen[r.pose][0]
+            out.append(r)
+        return out
+
+    def equipment(self, frames, skins, cloths):
+        """Nothing passes through the equipment. Hands press into the bar they hold, and a body into pads."""
+        out = []
+        for p in self.movement.gear:
+            held = p.name in ("bar", "pull bar")
+            allowed = max(p.soft, self.movement.touches.get(p.name, RIGID))
+            deep, tight = [], []
+            for f, v, c in zip(frames, skins, cloths):
+                r, t = f.gear.get(p.name, (np.eye(3), np.zeros(3)))
+                back = np.linalg.inv(r)
+                body = np.vstack([v[self.not_hands] if held else v, c])
+                deep.append(-1000 * p.distance((body - t) @ back.T).min())
+                if held:
+                    tight.append(-1000 * p.distance((v[self.hands] - t) @ back.T).min())
+            out.append(over(f"body into the {p.name}", deep, 1000 * allowed))
+            if held:
+                out.append(within("fingers pressed onto the bar", tight, 0, 9, "mm"))
+        # what should carry the body does
+        for name in self.movement.rests:
+            p = next(g for g in self.movement.gear if g.name == name)
+            gap = [1000 * p.distance(np.vstack([v, c])).min() for v, c in zip(skins, cloths)]
+            out.append(over(f"gap above the {name}", gap, 0))
+        return out
+
+    def body(self, skins):
+        """Limbs don't pass through the trunk, the head or each other. Skin may press into skin a little. The
+        halves of a limb next to a bent knee or elbow always touch, so the far halves are compared."""
+        pairs = []
+        for s, other in (("L", "R"), ("R", "L")):
+            side = {"L": "left", "R": "right"}[s]
+            pairs += [(f"{side} hand into the body", ("hand", s), (("trunk", ""), ("head", ""), ("thigh", s), ("thigh", other)), RIGID),
+                      (f"{side} forearm into the body", ("forearm", s), (("trunk", ""), ("head", ""), ("thigh", s)), SKIN),
+                      (f"{side} upper arm into the trunk", ("upper arm", s), (("trunk", ""), ("head", "")), SKIN),
+                      (f"{side} forearm into the upper arm", ("forearm", s), (("upper arm", s),), SKIN),
+                      (f"{side} thigh into the trunk", ("thigh", s), (("trunk", ""),), SKIN),
+                      (f"{side} shin into the thigh", ("shin", s), (("thigh", s),), SKIN),
+                      (f"{side} leg into the other leg", ("shin", s), (("shin", other), ("thigh", other), ("foot", other)), RIGID)]
+        worst = {name: [] for name, *_ in pairs}
+        for v in skins:
+            n = normals(v, self.rig.quads, self.rig.tris)
+            trees = {}
+            for name, inner, outers, _ in pairs:
+                deep = 0.0
+                for outer in outers:
+                    if outer not in trees:
+                        trees[outer] = cKDTree(v[self.part[outer]])
+                    a, tree, o = v[self.part[inner]], trees[outer], self.part[outer]
+                    d, j = tree.query(a, distance_upper_bound=0.08)
+                    near = np.isfinite(d)
+                    if near.any():
+                        gap = np.einsum("ij,ij->i", a[near] - v[o[j[near]]], n[o[j[near]]])
+                        deep = max(deep, -float(gap.min()))
+                worst[name].append(1000 * deep)
+        return [over(name, worst[name], 1000 * limit) for name, *_, limit in pairs]
+
+    def picture(self, frames, skins, views):
+        """Nothing leaves the picture, in any view."""
+        out = []
+        for view in views:
+            edge = []
+            for f, v in zip(frames, skins):
+                points = [v]
+                for p in self.movement.gear:
+                    r, t = f.gear.get(p.name, (np.eye(3), np.zeros(3)))
+                    points.append(p.vertices @ np.asarray(r).T + t)
+                xy = view.project(np.vstack(points))[:, :2]
+                edge.append(100 * min(xy.min(), 1 - xy.max()))
+            out.append(within(f"room at the edge of the {view.name} view", edge, 1.5, 50, "% of the picture"))
+        return out
+
+    def loop(self, skins, schedule):
+        """The movement is smooth and the loop's last pose leads back to its first."""
+        v = np.array(skins)
+        step = np.linalg.norm(np.diff(v, axis=0), axis=2).max(1) * 1000
+        jerk = np.linalg.norm(np.diff(v, 2, axis=0), axis=2).max(1) * 1000
+        order = [p for p, _ in schedule]
+        hops = [abs(a - b) for a, b in zip(order, order[1:] + order[:1])]
+        count = len(skins)
+        return [over("largest step between two poses", step, 2200 / (count - 1)),
+                over("sudden jumps", jerk, max(4, 9000 / (count - 1) ** 2)),
+                over("poses skipped, the loop's end included", hops, 1, "")]

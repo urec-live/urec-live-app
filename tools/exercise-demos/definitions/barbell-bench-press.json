@@ -1,0 +1,15 @@
+{
+  "id": "barbell-bench-press",
+  "movement": "bench press",
+  "start": "eccentric",
+  "camera": "lying",
+  "lead": "side",
+  "bench": 0.44,
+  "grip": {"type": "overhand", "width": 0.76, "deep": 0.026, "slant": 0, "stack": 1.0},
+  "stance": {"width": 0.56, "ahead": 0.36, "toesOut": 15},
+  "range": {"elbow": [5]},
+  "arch": [-4, -5, -4, 0, 0],
+  "blades": {"forward": -14, "up": -4},
+  "path": {"top": 0.01, "chest": 0.145, "curve": 1.15},
+  "elbows": [0.8, -0.5, -0.5]
+}
