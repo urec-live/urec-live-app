@@ -121,3 +121,40 @@ describe("readDemoPlayerParams", () => {
     expect(media.gifPlaceholder).toBe(false);
   });
 });
+
+describe("3D demos in the route", () => {
+  const view = (name: string) => ({
+    view: name, label: name, url: `/api/exercise-demos/leg-press/${name}.webp`, posterUrl: `/api/exercise-demos/leg-press/${name}-poster.webp`,
+  });
+  const demo3d = { lead: "side", loopMs: 7000, views: [view("front"), view("side"), view("back")] };
+
+  it("come back whole, without the placeholder video or the GIF they replace", () => {
+    const params = paramsOf(demoPlayerHref(demo({ demo: demo3d, gifPlaceholder: false }), "gif"));
+    expect(Object.keys(params).sort()).toEqual(["demo", "show", "title"]);
+
+    const media = readDemoPlayerParams(params);
+    expect(media.demo).toEqual(demo3d);
+    expect(media).toMatchObject({ title: "Leg Press", show: "gif", videoUrl: null, gifUrl: null, gifPlaceholder: false });
+  });
+
+  it("keep a real video beside them", () => {
+    const params = paramsOf(demoPlayerHref(demo({ demo: demo3d, videoPlaceholder: false }), "video"));
+
+    expect(readDemoPlayerParams(params)).toMatchObject({ show: "video", videoUrl: VIDEO, demo: demo3d });
+  });
+
+  it("open in the tab they're asked from", () => {
+    expect(demoPlayerHref(demo({ demo: demo3d }), "gif", "/(tabs)/(ai)/demo-player")).toMatchObject({ pathname: "/(tabs)/(ai)/demo-player" });
+  });
+
+  it.each([
+    ["no JSON", "{"],
+    ["nothing", "null"],
+    ["no views", JSON.stringify({ ...demo3d, views: [] })],
+    ["a view without a still", JSON.stringify({ ...demo3d, views: [{ ...view("front"), posterUrl: undefined }] })],
+    ["a file on the phone", JSON.stringify({ ...demo3d, views: [{ ...view("front"), url: "file:///sdcard/x.webp" }] })],
+    ["another backend address", JSON.stringify({ ...demo3d, views: [{ ...view("front"), url: "/api/machines/1/photo" }] })],
+  ])("count as missing with %s", (_, value) => {
+    expect(readDemoPlayerParams({ demo: value, gif: GIF })).toMatchObject({ demo: undefined, gifUrl: GIF, show: "gif" });
+  });
+});

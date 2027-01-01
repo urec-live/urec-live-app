@@ -31,10 +31,12 @@ export function useMachineActionPathnames() {
   if (stack === "workout") return {
     help: "/(tabs)/(workout)/help-request" as const,
     report: "/(tabs)/(workout)/report-issue" as const,
+    demo: "/(tabs)/(workout)/demo-player" as const,
   };
   if (stack === "ai") return {
     help: "/(tabs)/(ai)/help-request" as const,
     report: "/(tabs)/(ai)/report-issue" as const,
+    demo: "/(tabs)/(ai)/demo-player" as const,
   };
-  return { help: "/help-request" as const, report: "/report-issue" as const };
+  return { help: "/help-request" as const, report: "/report-issue" as const, demo: "/demo-player" as const };
 }

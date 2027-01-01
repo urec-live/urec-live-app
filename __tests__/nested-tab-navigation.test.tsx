@@ -49,6 +49,7 @@ function FixtureScreen() {
     <Pressable accessibilityRole="button" accessibilityLabel="Explore AI exercise" onPress={() => router.push({ pathname: "/(tabs)/(ai)/explore/exercise/[id]", params: { id: 3 } })}><Text>AI exercise</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Explore AI equipment" onPress={() => router.push({ pathname: "/(tabs)/(ai)/explore/machine/[id]", params: { id: 12 } })}><Text>AI equipment</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Call staff" onPress={() => router.push(actionPaths.help)}><Text>Help</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Watch demo" onPress={() => router.push(actionPaths.demo)}><Text>Demo</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Report problem" onPress={() => router.push(actionPaths.report)}><Text>Report</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open profile settings" onPress={() => router.push("/profile/settings")}><Text>Settings</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Open workout gym" onPress={() => router.push("/(tabs)/(workout)/settings/gym")}><Text>Gym</Text></Pressable>
@@ -288,4 +289,16 @@ it.each(["workout", "ai"])("keeps machine action sheets in %s and returns to the
     press(`Close ${label}`);
     await expectPath(result, machinePath, tab);
   }
+});
+
+it.each(["equipment", "workout", "ai"])("opens a demo from the help sheet in %s and returns to the sheet", async (tab) => {
+  const result = start(tab === "workout" ? "/workout" : tab === "ai" ? "/ai" : "/equipment");
+  press(tab === "ai" ? "Explore AI equipment" : "Open equipment in current tab");
+  await expectPath(result, tab === "ai" ? "/explore/machine/12" : "/machine/12", tab);
+  press("Call staff");
+  await expectPath(result, "/help-request", tab);
+  press("Watch demo");
+  await expectPath(result, "/demo-player", tab);
+  press("Go back");
+  await expectPath(result, "/help-request", tab);
 });

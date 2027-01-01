@@ -11,6 +11,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import { useCachedResource } from "@/hooks/useCachedResource";
 import { cacheKeys, fetchFloorPlans, fetchPlanCatalog, STALE_MS } from "@/services/cachedResources";
 import { Exercise } from "@/services/exerciseAPI";
+import ExerciseDemoViews from "@/components/exercise/ExerciseDemoViews";
 import MapModal from "@/components/MapModal";
 import { machineAPI } from "@/services/machineAPI";
 import { WorkoutSheet, WorkoutSheetButton } from "@/components/workout/WorkoutSheet";
@@ -185,9 +186,16 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
     Number(b.machineId !== undefined && String(b.machineId) === fromMachineId) -
     Number(a.machineId !== undefined && String(a.machineId) === fromMachineId),
   );
+  const machines = demos.filter(({ machineId }) => machineId !== undefined);
+  const openMachine = ({ machineId }: Demo) => {
+    if (machineId !== undefined) {
+      router.push({ pathname: machineDetailPathname, params: { id: String(machineId), fromExerciseId: sourceExerciseId ?? String(exercise.id) } });
+    }
+  };
 
   return (
     <View style={styles.section}>
+      {exercise.demo && <ExerciseDemoViews demo={exercise.demo} name={exerciseName} />}
       {loading && <ActivityIndicator accessibilityLabel="Loading equipment" color={themeColors.green} />}
       {!!error && (
         <View style={styles.errorRow}>
@@ -200,17 +208,26 @@ export default function EquipmentDemoGallery({ exercise, username, genericEquipm
       {hasGym && !loading && !error && !demos.length && (
         <Text style={styles.status}>No equipment at your gym is linked to this exercise.</Text>
       )}
-      {!!demos.length && (
+      {exercise.demo && !!machines.length && (
+        // The demo is the exercise's, not a machine's: once above, with its machines under it
+        <View style={styles.machines}>
+          {machines.map(machine => (
+            <DemoHeader
+              key={machine.machineId}
+              demo={machine}
+              openDemo={String(machine.machineId) === fromMachineId ? undefined : openMachine}
+              locateExercise={hasGym && username ? exerciseName : undefined}
+            />
+          ))}
+        </View>
+      )}
+      {!exercise.demo && !!demos.length && (
         <DemoCarousel
           key={JSON.stringify(demos)}
           locateExercise={hasGym && username ? exerciseName : undefined}
           demos={demos}
           blockedMachineId={fromMachineId}
-          openDemo={({ machineId }) => {
-            if (machineId !== undefined) {
-              router.push({ pathname: machineDetailPathname, params: { id: String(machineId), fromExerciseId: sourceExerciseId ?? String(exercise.id) } });
-            }
-          }}
+          openDemo={openMachine}
         />
       )}
     </View>
@@ -232,18 +249,22 @@ function buildVariationDemos(setups: VariationSetup[], exercise: Exercise, catal
       const match = byName.get(name);
       return match ? [match] : [];
     });
-    const variation = matches.find(item => item.id === exercise.id && exerciseMediaUrl(item.gifUrl))
-      ?? matches.find(item => exerciseMediaUrl(item.gifUrl))
+    const variation = matches.find(item => item.id === exercise.id && hasOwnMedia(item))
+      ?? matches.find(hasOwnMedia)
       ?? matches[0];
     return variation || demo ? [{ name: label, exercise: variation, bundled: demo }] : [];
   });
+}
+
+function hasOwnMedia({ demo, gifUrl }: Exercise) {
+  return !!demo || !!exerciseMediaUrl(gifUrl);
 }
 
 export function replacementDemos(exercise: Exercise, catalog: Exercise[]) {
   const setup = chestPressSetups.find(({ names }) => names.includes(exercise.name.trim().toLowerCase()));
   if (exercise.custom || !setup) return [];
   return buildVariationDemos(chestPressSetups, exercise, catalog).filter(demo =>
-    demo.name !== setup.label && demo.exercise && (demo.bundled || exerciseMediaUrl(demo.exercise.gifUrl)));
+    demo.name !== setup.label && demo.exercise && (demo.bundled || hasOwnMedia(demo.exercise)));
 }
 
 export function ExerciseReplacementSheet({ name, demos, close, replace }: {
@@ -274,7 +295,6 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
   currentExerciseId?: number;
   blockedMachineId?: string;
 }) {
-  const themeColors = useAppColors();
   const styles = useThemedStyles(createStyles);
 
   const { width } = useWindowDimensions();
@@ -282,6 +302,8 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
   const pageWidth = measuredWidth || Math.max(1, width - 40);
   const [activePage, setActivePage] = useState(0);
   const paged = demos.length > 1;
+  // 3D demos are square; give the flat GIFs beside them the same space
+  const square = demos.some(({ exercise }) => exercise?.demo);
 
   return (
     <View style={styles.carousel} onLayout={event => setMeasuredWidth(event.nativeEvent.layout.width)}>
@@ -301,35 +323,21 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
           const canOpen = machineId !== undefined
             ? String(machineId) !== blockedMachineId
             : exercise && exercise.id !== currentExerciseId;
-          const title = (
-            <Text style={styles.name}>{name}</Text>
-          );
           return (
             <View key={machineId ?? name} style={[styles.slide, (exercise || bundled) && styles.variationSlide, { width: pageWidth }]}>
-              <View style={styles.slideHeader}>
-              <View style={styles.titleCopy}>
-              {!openDemo || !canOpen ? title : (
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={name}
-                  onPress={() => openDemo(demo)}
-                  style={styles.equipmentLink}
-                >
-                  {title}
-                  <MaterialCommunityIcons name="chevron-right" size={16} color={themeColors.green} />
-                </Pressable>
-              )}
-              </View>
-              <View style={styles.headerActions}>
-                {locateExercise && <LocateDemo demo={demo} exerciseName={locateExercise} />}
+              <DemoHeader demo={demo} openDemo={canOpen ? openDemo : undefined} locateExercise={locateExercise}>
                 {paged && (
                   <View style={styles.positionBadge} accessible accessibilityLabel={`Demo ${index + 1} of ${demos.length}`}>
                     <Text style={styles.position}>{index + 1} / {demos.length}</Text>
                   </View>
                 )}
-              </View>
-              </View>
-              {(exercise || bundled) ? <VariationMedia exercise={exercise} bundled={bundled} active={index === activePage} /> : <View style={styles.preview}>
+              </DemoHeader>
+              {exercise?.demo ? <>
+                <Text style={styles.variationName}>{exercise.name}</Text>
+                <View style={styles.variationDemo}>
+                  <ExerciseDemoViews demo={exercise.demo} name={exercise.name} slidesAway={Math.abs(index - activePage)} />
+                </View>
+              </> : (exercise || bundled) ? <VariationMedia exercise={exercise} bundled={bundled} active={index === activePage} square={square} /> : <View style={styles.preview}>
                 <Text style={styles.gif}>GIF</Text>
                 <Text style={styles.placeholder}>GIF placeholder</Text>
               </View>}
@@ -339,6 +347,40 @@ function DemoCarousel({ demos, openDemo, currentExerciseId, renderAction, locate
         })}
       </ScrollView>
       {renderAction?.(demos[activePage] ?? demos[0])}
+    </View>
+  );
+}
+
+/** What a demo belongs to: a machine or a variation, linked when it opens something, and its map button. */
+function DemoHeader({ demo, openDemo, locateExercise, children }: {
+  demo: Demo;
+  openDemo?: (demo: Demo) => void;
+  locateExercise?: string;
+  children?: ReactNode;
+}) {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
+
+  const title = <Text style={styles.name}>{demo.name}</Text>;
+  return (
+    <View style={styles.slideHeader}>
+      <View style={styles.titleCopy}>
+        {!openDemo ? title : (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={demo.name}
+            onPress={() => openDemo(demo)}
+            style={styles.equipmentLink}
+          >
+            {title}
+            <MaterialCommunityIcons name="chevron-right" size={16} color={themeColors.green} />
+          </Pressable>
+        )}
+      </View>
+      <View style={styles.headerActions}>
+        {locateExercise && <LocateDemo demo={demo} exerciseName={locateExercise} />}
+        {children}
+      </View>
     </View>
   );
 }
@@ -364,10 +406,11 @@ function LocateDemo({ demo, exerciseName }: { demo: Demo; exerciseName: string }
   </>;
 }
 
-function VariationMedia({ exercise, bundled, active }: {
+function VariationMedia({ exercise, bundled, active, square }: {
   exercise?: Exercise;
   bundled?: BundledDemo;
   active: boolean;
+  square: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
 
@@ -382,7 +425,7 @@ function VariationMedia({ exercise, bundled, active }: {
   return (
     <>
       <Text style={styles.variationName}>{name}</Text>
-      <View style={styles.variationMedia}>
+      <View style={[styles.variationMedia, square && styles.squareMedia]}>
         {source !== null ? (
           <Image
             key={active ? "playing" : "still"}
@@ -422,6 +465,9 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  squareMedia: { aspectRatio: 1 },
+  variationDemo: { marginTop: 12 },
+  machines: { borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.hero, borderRadius: 22, borderCurve: "continuous", paddingHorizontal: 16, paddingVertical: 8, gap: 4 },
   carousel: { borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.hero, borderRadius: 22, borderCurve: "continuous", overflow: "hidden" },
   slide: { minHeight: 200, aspectRatio: 1.7, padding: 16 },
   variationSlide: { aspectRatio: undefined, minHeight: 0 },

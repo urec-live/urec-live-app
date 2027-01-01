@@ -1,4 +1,5 @@
 import api from "./authAPI";
+import type { ExerciseDemo } from "./exerciseAPI";
 
 export interface MachineDto {
   id: number;
@@ -78,6 +79,8 @@ export interface Exercise {
   name: string;
   muscleGroup: string;
   gifUrl: string;
+  /** Missing from servers older than the 3D demos */
+  demo?: ExerciseDemo | null;
 }
 
 export const machineAPI = {

@@ -1,4 +1,5 @@
 import api from './authAPI';
+import type { ExerciseDemo } from './exerciseAPI';
 
 export type HelpRequestStatus =
   | 'REQUEST_RECEIVED'
@@ -21,6 +22,8 @@ export interface HelpDemoLink {
   gifPlaceholder: boolean;
   videoUrl: string | null;
   videoPlaceholder: boolean;
+  /** The exercise's 3D demo; `gifUrl` is then one of its views. Missing from older servers */
+  demo?: ExerciseDemo | null;
 }
 
 export interface HelpRequest {

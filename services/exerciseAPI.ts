@@ -5,6 +5,21 @@ export type LoggingMode =
   | "REPS"
   | "DURATION"
   | "DISTANCE_DURATION";
+export interface ExerciseDemoView {
+  view: string;
+  label: string;
+  /** One repetition, looping. Like the still, a path on the backend. */
+  url: string;
+  /** The loop's first picture. */
+  posterUrl: string;
+}
+/** A 3D demonstration, rendered from three sides. */
+export interface ExerciseDemo {
+  /** The view that shows the movement best; the one to open on. */
+  lead: string;
+  loopMs: number;
+  views: ExerciseDemoView[];
+}
 export interface Exercise {
   id: number;
   name: string;
@@ -17,6 +32,8 @@ export interface Exercise {
   gifUrl: string | null;
   custom: boolean;
   catalog?: ExerciseCatalogMetadata | null;
+  /** Null without one. Missing from older servers and from copies saved before the demos. */
+  demo?: ExerciseDemo | null;
 }
 export type ExerciseInput = Pick<
   Exercise,

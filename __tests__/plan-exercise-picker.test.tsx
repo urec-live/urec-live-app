@@ -3,12 +3,18 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import PlanExercisePicker from "@/components/PlanExercisePicker";
 import { fetchPlanCatalog } from "@/services/cachedResources";
 import { exerciseAPI, Exercise } from "@/services/exerciseAPI";
+import { BACKEND_ORIGIN } from "@/services/networkConfig";
 
 jest.mock("react-native-safe-area-context", () =>
   jest.requireActual("react-native-safe-area-context/jest/mock").default,
 );
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "sam" } }) }));
 jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
+jest.mock("expo-image", () => {
+  const { createElement } = jest.requireActual("react");
+  const { View } = jest.requireActual("react-native");
+  return { Image: (props: object) => createElement(View, { ...props, testID: "thumbnail" }) };
+});
 jest.mock("@/services/exerciseAPI", () => ({ exerciseAPI: { list: jest.fn() } }));
 jest.mock("@/hooks/useCachedResource", () => ({ useCachedResource: () => ({
   data: mockCatalog, loading: false, error: null, refresh: jest.fn(),
@@ -104,4 +110,18 @@ it("only offers specific chest presses for new selections, even with the overvie
   fireEvent.press(screen.getByLabelText("Machine Chest Press"));
   fireEvent.press(screen.getByText("Add to day"));
   expect(onAdd).toHaveBeenCalledWith([expect.objectContaining({ id: 5, name: "Machine Chest Press" })]);
+});
+
+it("shows a 3D demo's still picture in the list, never the loop", () => {
+  const view = (name: string) => ({ view: name, label: name, url: `/api/exercise-demos/bench/${name}.webp`, posterUrl: `/api/exercise-demos/bench/${name}-poster.webp` });
+  mockCatalog[0].demo = { lead: "side", loopMs: 7000, views: [view("front"), view("side"), view("top")] };
+  mockCatalog[1].gifUrl = "https://example.com/fly.gif";
+  try {
+    render(<PlanExercisePicker existingIds={[]} dayName="Monday" onAdd={jest.fn()} onClose={jest.fn()} />);
+    expect(screen.getAllByTestId("thumbnail").map(picture => picture.props.source.uri))
+      .toEqual([`${BACKEND_ORIGIN}/api/exercise-demos/bench/side-poster.webp`, "https://example.com/fly.gif"]);
+  } finally {
+    delete mockCatalog[0].demo;
+    mockCatalog[1].gifUrl = null;
+  }
 });

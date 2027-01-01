@@ -8,7 +8,7 @@ The root Stack contains `(tabs)` and onboarding, which covers the tab bar (see A
 | `(equipment)` | `/equipment` | Machine details, exercise details, help request, report a problem, reports, demo player |
 | `(history)` | `/history` | Exercise progression, session summary |
 | `(league)` | `/league` | Community chat, direct messages, member profiles |
-| `(ai)` | `/ai` | Matt |
+| `(ai)` | `/ai` | Matt, exercise and machine details, help request, report a problem, demo player |
 | `(profile)` | `/profile` | Profile settings, measurements/progress, plan editor (`/profile/plan`), Sessions (placeholder), gym connection, reports, privacy/support, sign-in |
 
 Parenthesized groups do not change public URLs. Existing links such as `/machine/12`, `/report-issue`, and `/settings/plan` continue to resolve. Shared screens have thin route files that import one implementation from `screens/`; do not restore duplicate routes at the root.

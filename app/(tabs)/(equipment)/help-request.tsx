@@ -1,6 +1,7 @@
 import { useAppColors, useThemedStyles } from '@/contexts/DisplayContext';
 import type { AppColors } from '@/constants/displayTheme';
 import EquipmentActionSheet from "@/components/equipment/EquipmentActionSheet";
+import { useMachineActionPathnames } from "@/components/navigation/exercise-navigation-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import { closedMessage, HELP_STATUS_DISPLAY } from "@/constants/helpRequests";
 import { useHelpRequest } from "@/contexts/HelpRequestContext";
 import { HelpRequest, isOpenHelpRequest } from "@/services/helpRequestAPI";
 import { confirmAsync } from "@/utils/confirm";
+import { demoPlayerHref } from "@/utils/demoPlayer";
 import { toHelpRequestError } from "@/utils/helpRequestErrors";
 
 /** Request received → On the way / Too busy → Helped */
@@ -49,6 +51,7 @@ function HelpRequestContent() {
   const styles = useThemedStyles(createStyles);
 
   const router = useRouter();
+  const actionPaths = useMachineActionPathnames();
   const params = useLocalSearchParams<{ equipmentId?: string; equipmentCode?: string; exerciseName?: string }>();
   const [created, setCreated] = useState<HelpRequest | null>(null);
   const { activeRequest, lastClosed, callStaff, confirmReceived, cancel, dismissClosed } = useHelpRequest();
@@ -143,6 +146,8 @@ function HelpRequestContent() {
 
   const open = isOpenHelpRequest(request);
   const display = HELP_STATUS_DISPLAY[request.status];
+  // Only real demos: placeholders aren't worth a tap
+  const demos = open ? request.demos.filter(({ demo }) => demo) : [];
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={styles.screen} contentContainerStyle={styles.container}>
@@ -210,6 +215,25 @@ function HelpRequestContent() {
           </Pressable>
         </View>
       )}
+
+      {demos.length > 0 && (
+        <View style={styles.demos}>
+          <Text style={styles.demosTitle}>While you wait, watch how it’s done</Text>
+          {demos.map(demo => (
+            <Pressable
+              key={demo.exerciseName}
+              accessibilityRole="link"
+              accessibilityLabel={`Watch ${demo.exerciseName}`}
+              style={styles.demoLink}
+              onPress={() => router.push(demoPlayerHref(demo, "gif", actionPaths.demo))}
+            >
+              <MaterialCommunityIcons name="play-circle-outline" size={22} color={themeColors.green} />
+              <Text style={styles.demoText}>{demo.exerciseName}</Text>
+              <MaterialCommunityIcons name="chevron-right" size={18} color={themeColors.green} />
+            </Pressable>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -268,6 +292,10 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
   },
   secondaryButtonText: { color: themeColors.error, fontWeight: "700", fontSize: 15 },
   disabled: { opacity: 0.5 },
+  demos: { marginTop: 24 },
+  demosTitle: { color: themeColors.muted, fontSize: 13, fontWeight: "600", marginBottom: 4 },
+  demoLink: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
+  demoText: { flexShrink: 1, color: themeColors.forest, fontSize: 15, fontWeight: "600" },
   emptyTitle: { fontSize: 20, fontWeight: "800", color: themeColors.forest, marginTop: 12 },
   emptyText: { fontSize: 14, color: themeColors.muted, textAlign: "center", marginVertical: 12 },
 }));

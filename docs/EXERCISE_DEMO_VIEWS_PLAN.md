@@ -1,6 +1,6 @@
 # Plan: three-view 3D demos for every exercise
 
-Written 2027-01-01. Status: sections 1 to 3 (the pilot) are built and wait for the owner's review. Sections 4 to 6 aren't started. What the pilot did differently is in [What the pilot changed](#what-the-pilot-changed); how to use the tool is in `tools/exercise-demos/README.md`.
+Written 2027-01-01. Status: the owner approved the pilot (sections 1 to 3), with the muscles colored. Sections 4 and 5 are built: see `docs/EXERCISE_DEMO_VIEWS_TESTING.md` here and `docs/EXERCISE_DEMOS_TESTING.md` in the backend. Section 6, the other exercises, has started. What the pilot did differently is in [What the pilot changed](#what-the-pilot-changed); how to use the tool is in `tools/exercise-demos/README.md`.
 
 **Branch:** `feature/exercise-demo-views`, in the app and backend repositories. It's stacked on the equipment pop-up branch, `feature/equipment-map-card` (app `c9235c3`, backend `5d05cc0`), not on `main`.
 
@@ -125,7 +125,7 @@ The owner knows proper lifting form and approves every exercise before it enters
 | --- | --- | --- |
 | Repair the mannequin's mesh, add shorts | Its shape on a clean, closed CC0 mesh (MakeHuman's) that has fingers and a skeleton. Outline and muscles matched to the design, thighs and upper arms a little longer, briefs in the body's colour | The open edges and lumpy thighs tore when bent, and with short thighs a squat can't look right. The design shows briefs, not shorts |
 | A Blender armature | Our own posing code; Blender only renders | Hands and feet land exactly, and the checks and tests run without Blender |
-| The mesh's muscle regions for the tint | Outlines traced over the design. Quads and glutes so far; the others follow if the tint is approved | The mesh's regions are rough boxes |
+| The mesh's muscle regions for the tint | Outlines traced over the design. Every exercise is tinted, and each muscle is traced when its first exercise needs it | The mesh's regions are rough boxes |
 | 70 mm lens | 120 mm | The near plate looked much bigger than the far one |
 | Near equipment drawn as it is | In the squat's and the bench press's Side view the near plate is a thin ring, and the near end of the bar is see-through | It hid the shoulder and the bar's path |
 | WebP quality 75, frames stored as differences | Quality 80, every frame stored whole | Differences left a grid on the skin |

@@ -1,4 +1,5 @@
 import type { ExerciseCatalogMetadata } from "@/services/exerciseCatalogTypes";
+import type { ExerciseDemo } from "@/services/exerciseAPI";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import ExerciseDetail from "@/screens/exercise-detail";
@@ -7,7 +8,8 @@ let mockFromMachineId: string | undefined;
 const mockPush = jest.fn();
 const mockExerciseName = jest.fn(() => "Close Grip Bench Press");
 const mockUseGym = jest.fn((): { gym: { id: number; name: string } | null } => ({ gym: { id: 1, name: "UREC" } }));
-const mockVariations = jest.fn(() => [
+const mockDemo = jest.fn((): ExerciseDemo | null => null);
+const mockVariations = jest.fn((): { id: number; name: string; gifUrl: string | null }[] => [
   { id: 8, name: "Dumbbell Bench Press", gifUrl: "https://example.com/dumbbell.gif" },
   { id: 9, name: "Bench Press", gifUrl: "https://example.com/barbell.gif" },
   { id: 10, name: "Standing Cable Chest Press", gifUrl: null },
@@ -34,7 +36,7 @@ jest.mock("@/hooks/useCachedResource", () => ({ useCachedResource: (key: string 
       { id: 65, name: "Smith Machine" },
     ]
     : key.includes(":plan-catalog") ? mockVariations()
-    : key.includes("exercise-history") ? mockHistory : { id: 7, catalog: mockCatalog(), name: mockExerciseName(), muscleGroup: "Chest", equipmentType: "BARBELL", trainingType: "STRENGTH", loggingMode: "WEIGHT_REPS", instructions: "Set your feet. Press with control.", secondaryMuscles: ["Triceps"] },
+    : key.includes("exercise-history") ? mockHistory : { id: 7, catalog: mockCatalog(), demo: mockDemo(), name: mockExerciseName(), muscleGroup: "Chest", equipmentType: "BARBELL", trainingType: "STRENGTH", loggingMode: "WEIGHT_REPS", instructions: "Set your feet. Press with control.", secondaryMuscles: ["Triceps"] },
   loading: false, error: null, revalidate: jest.fn(),
 }) }));
 jest.mock("@/components/exercise/ExerciseProgressChart", () => () => null);
@@ -247,4 +249,78 @@ it("keeps the originating numbered machine as its equipment type representative"
   } finally {
     mockFromMachineId = undefined;
   }
+});
+
+// ── 3D demos ─────────────────────────────────────────────────────────────────
+
+const demo3d = (key: string): ExerciseDemo => ({
+  lead: "side",
+  loopMs: 7000,
+  views: ["front", "side", "back"].map(view => ({
+    view, label: view, url: `/api/exercise-demos/${key}/${view}.webp`, posterUrl: `/api/exercise-demos/${key}/${view}-poster.webp`,
+  })),
+});
+const loops = () => screen.queryAllByTestId("demo-loop").map(image => image.props.source.uri.split("/").slice(-2).join("/"));
+
+describe("with a 3D demo", () => {
+  beforeEach(() => mockDemo.mockReturnValue(demo3d("close-grip-bench-press")));
+  afterEach(() => {
+    mockDemo.mockReturnValue(null);
+    mockFromMachineId = undefined;
+  });
+
+  it("shows it once, with the exercise's machines under it", () => {
+    render(<ExerciseDetail />);
+
+    expect(loops()).toEqual(["close-grip-bench-press/side.webp"]);
+    expect(screen.queryByText("GIF placeholder")).toBeNull();
+    expect(screen.queryByLabelText("Equipment demos")).toBeNull();
+    fireEvent.press(screen.getByRole("link", { name: "Flat Bench" }));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "42", fromExerciseId: "7" } });
+    fireEvent.press(screen.getByRole("link", { name: "Smith Machine" }));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/(tabs)/(workout)/machine/[id]", params: { id: "65", fromExerciseId: "7" } });
+  });
+
+  it("doesn't link back to the machine the member came from", () => {
+    mockFromMachineId = "65";
+    render(<ExerciseDetail />);
+
+    expect(screen.getByText("Smith Machine")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Smith Machine" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Flat Bench" })).toBeTruthy();
+  });
+
+  it("shows it without a gym", () => {
+    mockUseGym.mockReturnValue({ gym: null });
+    try {
+      render(<ExerciseDetail />);
+      expect(loops()).toEqual(["close-grip-bench-press/side.webp"]);
+      expect(screen.queryAllByRole("link")).toHaveLength(0);
+      // The equipment is in the page's header already
+      expect(screen.queryByText("Barbell")).toBeNull();
+    } finally {
+      mockUseGym.mockReturnValue({ gym: { id: 1, name: "UREC" } });
+    }
+  });
+
+  it("takes the flat GIF's place among the bench press variations, one playing at a time", () => {
+    mockExerciseName.mockReturnValue("Bench Press");
+    mockDemo.mockReturnValue(demo3d("barbell-bench-press"));
+    try {
+      render(<ExerciseDetail />);
+      expect(loops()).toEqual(["barbell-bench-press/side.webp"]);
+      expect(screen.queryByLabelText("Bench Press demonstration")).toBeNull();
+      const dumbbell = () => screen.getByLabelText("Dumbbell Bench Press demonstration").props.autoplay;
+      expect(dumbbell()).toBe(false);
+
+      // Swipe on to the dumbbells
+      expect(screen.getAllByLabelText(/^Demo \d of 4$/)).toHaveLength(4);
+      const width = require("react-native").Dimensions.get("window").width - 40;
+      fireEvent.scroll(screen.getByLabelText("Equipment demos"), { nativeEvent: { contentOffset: { x: width * 2, y: 0 } } });
+      expect(loops()).toEqual([]);
+      expect(dumbbell()).toBe(true);
+    } finally {
+      mockExerciseName.mockReturnValue("Close Grip Bench Press");
+    }
+  });
 });

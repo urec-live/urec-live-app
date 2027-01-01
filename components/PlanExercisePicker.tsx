@@ -8,7 +8,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
-import { exerciseMediaUrl } from "@/utils/exerciseMedia";
+import { resolveMediaUrl } from "@/components/chat/chatUtils";
+import { exerciseMediaUrl, leadView } from "@/utils/exerciseMedia";
 import { Exercise } from "@/services/exerciseAPI";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCachedResource } from "@/hooks/useCachedResource";
@@ -76,9 +77,10 @@ export default function PlanExercisePicker({ existingIds, dayName, addLabel = "A
           renderItem={({ item }) => {
             const added = existingIds.includes(item.id);
             const checked = added || selected.some(e => e.id === item.id);
+            const gif = exerciseMediaUrl(item.gifUrl);
             return <View style={[s.row, checked && s.checkedRow]}>
               <Pressable style={s.exercise} accessibilityRole="checkbox" accessibilityState={{ checked, disabled: added }} accessibilityLabel={item.name} disabled={added} onPress={() => setSelected(prev => checked ? prev.filter(e => e.id !== item.id) : [...prev, item])}>
-                <View style={s.thumbnail}>{exerciseMediaUrl(item.gifUrl) ? <Image source={{ uri: exerciseMediaUrl(item.gifUrl)! }} style={{ width: 48, height: 48 }} contentFit="contain" /> : <MaterialCommunityIcons name="dumbbell" size={26} color={themeColors.green} />}</View>
+                <View style={s.thumbnail}>{item.demo ? <Image source={{ uri: resolveMediaUrl(leadView(item.demo).posterUrl) }} style={{ width: 48, height: 48 }} /> : gif ? <Image source={{ uri: gif }} style={{ width: 48, height: 48 }} contentFit="contain" /> : <MaterialCommunityIcons name="dumbbell" size={26} color={themeColors.green} />}</View>
                 <View style={{ flex: 1 }}><Text style={s.name}>{item.name}</Text><Text style={s.caption}>{item.muscleGroup} · {pretty(item.equipmentType)}{added ? " · Added" : ""}</Text></View>
                 <MaterialCommunityIcons name={checked ? "checkbox-marked-circle" : "plus-circle-outline"} size={25} color={checked ? themeColors.green : themeColors.muted} />
               </Pressable>

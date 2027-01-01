@@ -6,7 +6,7 @@ import DemoPlayerScreen from "@/screens/demo-player";
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: Record<string, string> = {};
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams, useFocusEffect: jest.fn() }));
 
 const mockOpenBrowser = jest.fn();
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: (...args: unknown[]) => mockOpenBrowser(...args) }));
@@ -204,6 +204,39 @@ describe("Demo player screen", () => {
     fireEvent(gif(), "load");
 
     expect(screen.queryByRole("button", { name: "Pause the GIF" })).toBeNull();
+  });
+
+  // ── 3D demo ───────────────────────────────────────────────────────────────
+
+  const demo3d = JSON.stringify({
+    lead: "side",
+    loopMs: 7000,
+    views: ["Front", "Side", "Back"].map(label => ({
+      view: label.toLowerCase(), label, url: `/api/exercise-demos/leg-press/${label}.webp`, posterUrl: `/api/exercise-demos/leg-press/${label}-poster.webp`,
+    })),
+  });
+
+  it("plays the 3D demo in the GIF's place, with no placeholder around it", () => {
+    mockParams = { title: "Leg Press", show: "gif", demo: demo3d };
+    render(<DemoPlayerScreen />);
+
+    expect(screen.getByLabelText("Leg Press demonstration, side view")).toBeTruthy();
+    expect(screen.getByTestId("demo-loop")).toBeTruthy();
+    expect(screen.queryByTestId("demo-gif")).toBeNull();
+    expect(notice()).toBeNull();
+    // Only the demo's own views, no Video or GIF
+    expect(screen.getAllByRole("tab").map(item => item.props.accessibilityLabel)).toEqual(["Front view", "Side view", "Back view"]);
+  });
+
+  it("switches between a real video and the 3D demo", () => {
+    mockParams = { title: "Leg Press", show: "video", demo: demo3d, video: VIDEO };
+    render(<DemoPlayerScreen />);
+    expect(tab("Video")).toBeSelected();
+    expect(screen.queryByTestId("demo-loop")).toBeNull();
+
+    fireEvent.press(screen.getByRole("tab", { name: "3D demo" }));
+    expect(screen.getByTestId("demo-loop")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Play the Leg Press video" })).toBeNull();
   });
 
   // ── Placeholders and missing media ────────────────────────────────────────

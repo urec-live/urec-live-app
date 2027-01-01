@@ -200,3 +200,76 @@ it("disables the source exercise while leaving other linked exercises available"
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 18, fromMachineId: "12" } });
   mockFromExerciseId = undefined;
 });
+
+describe("3D demos on the machine page", () => {
+  const exercise = (id: number, name: string, key?: string) => ({
+    id, name, muscleGroup: "Legs", gifUrl: null,
+    demo: key && {
+      lead: "side",
+      loopMs: 7000,
+      views: ["front", "side", "back"].map(view => ({
+        view, label: view, url: `/api/exercise-demos/${key}/${view}.webp`, posterUrl: `/api/exercise-demos/${key}/${view}-poster.webp`,
+      })),
+    },
+  });
+  const playing = () => screen.queryAllByTestId("demo-loop").length;
+  const swipeTo = (page: number) => fireEvent.scroll(screen.getByLabelText("Exercise demonstrations"), {
+    nativeEvent: { contentOffset: { x: page * 360, y: 0 } },
+  });
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    await clearCache();
+    mockGetMachineIssueStatus.mockResolvedValue(NOTHING_OPEN);
+    mockGetMachineById.mockResolvedValue({ id: 12, name: "Rack", status: "Available" });
+    mockGetExercises.mockResolvedValue([
+      exercise(33, "Squat", "barbell-back-squat"),
+      exercise(7, "Bench Press", "barbell-bench-press"),
+      exercise(9, "Rack Pull"),
+    ]);
+  });
+
+  it("plays the one on screen and keeps the placeholder for an exercise without one", async () => {
+    render(<MachineDetails />);
+    await screen.findByLabelText("Squat demonstration, side view");
+    fireEvent(screen.getByLabelText("Exercise demonstrations"), "layout", { nativeEvent: { layout: { width: 360 } } });
+    expect(playing()).toBe(1);
+    expect(screen.getAllByTestId("demo-still")).toHaveLength(2);
+    expect(screen.getByText("No demonstration available yet.")).toBeTruthy();
+
+    // The view chosen on one exercise is its own
+    fireEvent.press(screen.getAllByRole("tab", { name: "front view" })[0]);
+    swipeTo(1);
+    expect(screen.getByLabelText("Bench Press demonstration, side view")).toBeTruthy();
+    expect(screen.getByLabelText("Squat demonstration, front view")).toBeTruthy();
+    expect(playing()).toBe(1);
+
+    swipeTo(2);
+    expect(playing()).toBe(0);
+  });
+
+  it("shows exercises with a demo first, after the one the member came from", async () => {
+    mockGetExercises.mockResolvedValue([exercise(9, "Rack Pull"), exercise(8, "Lunge"), exercise(33, "Squat", "barbell-back-squat")]);
+    const names = () => screen.getAllByText(/^(Rack Pull|Lunge|Squat)$/).map(name => name.props.children);
+    const { unmount } = render(<MachineDetails />);
+    await screen.findByLabelText("Squat demonstration, side view");
+    expect(names()).toEqual(["Squat", "Rack Pull", "Lunge"]);
+    unmount();
+
+    mockFromExerciseId = "8";
+    render(<MachineDetails />);
+    await screen.findByLabelText("Squat demonstration, side view");
+    expect(names()).toEqual(["Lunge", "Squat", "Rack Pull"]);
+    mockFromExerciseId = undefined;
+  });
+
+  it("opens the exercise from its name, not from the demo's buttons", async () => {
+    render(<MachineDetails />);
+    fireEvent.press((await screen.findAllByRole("button", { name: "Pause demonstration" }))[0]);
+    fireEvent.press(screen.getAllByRole("tab", { name: "back view" })[0]);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByRole("link", { name: "View Squat" }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/(tabs)/(equipment)/exercise/[id]", params: { id: 33, fromMachineId: "12" } });
+  });
+});

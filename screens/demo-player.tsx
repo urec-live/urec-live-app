@@ -5,6 +5,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import DemoGif from "@/components/DemoGif";
 import DemoVideo from "@/components/DemoVideo";
+import ExerciseDemoViews from "@/components/exercise/ExerciseDemoViews";
+import type { AppColors } from "@/constants/displayTheme";
+import { useAppColors, useThemedStyles } from "@/contexts/DisplayContext";
 import { DemoMedium, readDemoPlayerParams } from "@/utils/demoPlayer";
 
 const MEDIA: { medium: DemoMedium; label: string; icon: "play-circle-outline" | "file-gif-box" }[] = [
@@ -14,10 +17,12 @@ const MEDIA: { medium: DemoMedium; label: string; icon: "play-circle-outline" | 
 
 /**
  * Plays an exercise's how-to demo, opened from the help request screen
- * (/demo-player?title=…&video=…&gif=…&show=video|gif). Switches between the video and the GIF when
- * there are both, and says when they are placeholders.
+ * (/demo-player?title=…&video=…&gif=…&demo=…&show=video|gif). Switches between the video and the GIF,
+ * or the 3D demo in the GIF's place, when there are both, and says when they are placeholders.
  */
 export default function DemoPlayerScreen() {
+  const themeColors = useAppColors();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const media = readDemoPlayerParams(useLocalSearchParams());
   const [shown, setShown] = useState<DemoMedium>(media.show);
@@ -27,12 +32,12 @@ export default function DemoPlayerScreen() {
     else router.replace("/(tabs)");
   };
 
-  const available = MEDIA.filter(({ medium }) => (medium === "video" ? media.videoUrl : media.gifUrl));
+  const available = MEDIA.filter(({ medium }) => (medium === "video" ? media.videoUrl : media.demo ?? media.gifUrl));
 
   if (available.length === 0) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <MaterialCommunityIcons name="video-off-outline" size={48} color="#9E9E9E" />
+        <MaterialCommunityIcons name="video-off-outline" size={48} color={themeColors.muted} />
         <Text style={styles.emptyTitle}>{"This demo isn't available"}</Text>
         <Text style={styles.emptyText}>{"Ask a staff member to show you how it's done."}</Text>
         <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={goBack}>
@@ -58,6 +63,7 @@ export default function DemoPlayerScreen() {
         <View style={styles.tabs} accessibilityRole="tablist">
           {available.map(({ medium, label, icon }) => {
             const selected = medium === current;
+            const demo3d = medium === "gif" && !!media.demo;
             return (
               <Pressable
                 key={medium}
@@ -66,8 +72,8 @@ export default function DemoPlayerScreen() {
                 style={[styles.tab, selected && styles.tabSelected]}
                 onPress={() => setShown(medium)}
               >
-                <MaterialCommunityIcons name={icon} size={18} color={selected ? "#fff" : "#1a1a1a"} />
-                <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{label}</Text>
+                <MaterialCommunityIcons name={demo3d ? "rotate-3d-variant" : icon} size={18} color={selected ? themeColors.onPrimary : themeColors.forest} />
+                <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{demo3d ? "3D demo" : label}</Text>
               </Pressable>
             );
           })}
@@ -76,13 +82,15 @@ export default function DemoPlayerScreen() {
 
       {current === "video" ? (
         <DemoVideo url={media.videoUrl!} title={media.title} />
+      ) : media.demo ? (
+        <ExerciseDemoViews demo={media.demo} name={media.title} />
       ) : (
         <DemoGif url={media.gifUrl!} title={media.title} />
       )}
 
       {placeholder && (
         <View style={styles.notice} testID="placeholder-notice">
-          <MaterialCommunityIcons name="information-outline" size={20} color="#8D6E00" />
+          <MaterialCommunityIcons name="information-outline" size={20} color={themeColors.warning} />
           <Text style={styles.noticeText}>
             {`Placeholder ${current === "video" ? "video" : "GIF"}: the real how-to demo for ${media.title} is coming soon.`}
           </Text>
@@ -92,49 +100,47 @@ export default function DemoPlayerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#f5f5f5" },
-  container: { flexGrow: 1, backgroundColor: "#f5f5f5", padding: 25, paddingBottom: 40 },
+const createStyles = (c: AppColors) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: "transparent" },
+  container: { flexGrow: 1, backgroundColor: "transparent", padding: 20, paddingBottom: 40 },
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   backButton: { marginBottom: 20 },
-  backText: { color: "#4CAF50", fontWeight: "700", fontSize: 16 },
-  title: { color: "#1a1a1a", fontSize: 26, fontWeight: "900", textAlign: "center" },
-  subtitle: { color: "#666", fontSize: 15, textAlign: "center", marginTop: 4, marginBottom: 20 },
+  backText: { color: c.green, fontWeight: "700", fontSize: 16 },
+  title: { color: c.forest, fontSize: 26, fontWeight: "800", textAlign: "center" },
+  subtitle: { color: c.muted, fontSize: 15, textAlign: "center", marginTop: 4, marginBottom: 20 },
   tabs: {
     flexDirection: "row",
     alignSelf: "center",
-    backgroundColor: "#fff",
+    backgroundColor: c.paper,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: c.line,
     padding: 4,
     marginBottom: 16,
   },
   tab: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 18, paddingVertical: 8, paddingHorizontal: 18 },
-  tabSelected: { backgroundColor: "#4CAF50" },
-  tabText: { color: "#1a1a1a", fontWeight: "700", fontSize: 15 },
-  tabTextSelected: { color: "#fff" },
+  tabSelected: { backgroundColor: c.primary },
+  tabText: { color: c.forest, fontWeight: "700", fontSize: 15 },
+  tabTextSelected: { color: c.onPrimary },
   notice: {
     flexDirection: "row",
     gap: 8,
     alignItems: "flex-start",
-    backgroundColor: "#FFF8E1",
-    borderColor: "#FFE082",
-    borderWidth: 1,
+    backgroundColor: c.warningFill,
     borderRadius: 10,
     padding: 12,
     marginTop: 16,
   },
-  noticeText: { flex: 1, color: "#5D4037", fontSize: 14, lineHeight: 20 },
-  emptyTitle: { fontSize: 20, fontWeight: "800", color: "#1a1a1a", marginTop: 12 },
-  emptyText: { fontSize: 14, color: "#666", textAlign: "center", marginVertical: 12 },
+  noticeText: { flex: 1, color: c.warning, fontSize: 14, lineHeight: 20 },
+  emptyTitle: { fontSize: 20, fontWeight: "800", color: c.forest, marginTop: 12 },
+  emptyText: { fontSize: 14, color: c.muted, textAlign: "center", marginVertical: 12 },
   primaryButton: {
-    backgroundColor: "#4CAF50",
+    backgroundColor: c.primary,
     borderRadius: 30,
     paddingVertical: 14,
     paddingHorizontal: 30,
     minWidth: "70%",
     alignItems: "center",
   },
-  primaryButtonText: { color: "#fff", fontWeight: "800", fontSize: 16 },
+  primaryButtonText: { color: c.onPrimary, fontWeight: "800", fontSize: 16 },
 });

@@ -48,7 +48,7 @@ The native `ios/` and `android/` projects are generated locally and ignored by G
   - EDITING is only ever a day changed with Edit before Start, kept on the phone. The session count (Start +1, Reset −1) is the backend's for members (`GET /api/day-sessions/me/count`) and the phone's for guests; nothing shows it yet. A guest's single draft from before day sessions becomes that day's workout once (started) or is dropped (never started).
 - Today's workout puts a rest timer under every exercise, the last one too, and none above the first. Each is on at 2:00 by default, with ±15 s and an on/off switch. After a logged set the timer under that exercise counts down, and the workout's last set starts no rest. End stops a rest early. A round Pause/Play button right after the countdown pauses the rest (no fading; the countdown and its bar turn grey): `ActiveRest.pausedAt`, maths in `utils/restTimer.ts`. ±15 s and End work while paused, and a set logged meanwhile starts the next rest as usual. Timers are keyed by the exercise above them and drawn inside its card's drag piece (`SortablePlanExercise`), so a timer moves with its exercise when cards are dragged or reordered, counting down or paused; the day session saves them. Their labels name that exercise ("Rest timer after Pulldown").
 - Settings > Training > Sessions (`app/(tabs)/(profile)/profile/sessions.tsx`, members only) is a "Coming soon" placeholder for session options to come, showing `components/ComingSoon.tsx`: two turning gears over "Coming soon", to reuse wherever something isn't built yet.
-- Help requests use `HelpRequestContext`, five-second foreground polling while open, cancellation/completion actions, status feedback, and placeholder demo media.
+- Help requests use `HelpRequestContext`, five-second foreground polling while open, cancellation/completion actions, status feedback, and links to the 3D demos of the exercises that have one.
 - Chat: community chat (`app/chat/community.tsx`, from the League tab) and DMs (`app/chat/dm/`), with photos, GIFs, stickers, reactions, delete and report (see Chat below).
 
 ## Project structure
@@ -147,6 +147,13 @@ Do not add personal LAN addresses to source or duplicate base URLs in individual
 - `components/MachineIssueBanner.tsx` warns every member when a machine has open reports (no reporter details)
 - Errors/success are shown inline, not via `Alert` (Alert buttons don't work on web)
 
+### 3D exercise demos
+- `components/exercise/ExerciseDemoViews.tsx` plays an exercise's `demo` (on `/exercises`, the machines' exercise lists and help requests): looping WebP pictures rendered in advance from three angles, never 3D on the phone. The exercise page and the Replace sheet show it through `equipment-demo-gallery.tsx`, the machine page in its own carousel, and Call staff through the demo player. `PlanExercisePicker` rows only show the still picture (`leadView` in `utils/exerciseMedia.ts`).
+- In a carousel, pass `slidesAway`: 0 plays, 1 shows the still, further away loads nothing and only keeps its size. Only the loop on screen is ever mounted.
+- `expo-image` on Android reads `autoplay` only when a picture has loaded, so pausing calls `stopAnimating()`. `startAnimating()` starts the repetition over; it can't continue from a paused pose.
+- An exercise without a demo keeps its placeholder or bundled flat GIF. Remove a flat GIF only once its 3D demo is live.
+- `tools/exercise-demos` renders and publishes the pictures (see its README). Nothing in the app may import from `tools/`.
+
 ### Chat
 - Both screens are thin wrappers around `components/chat/ChatRoom.tsx`, which uses `hooks/useChatMessages.ts`. The list is an inverted `FlatList` (newest at the bottom); scrolling up loads the page before the oldest message (`?before=<id>`, 50 at a time).
 - The server re-broadcasts the whole message on every change (new, reaction, delete, staff removal), so the hook replaces by id. An unknown id older than the loaded page is ignored.
@@ -191,7 +198,7 @@ npm run android
 
 Follow `docs/TEAM_WORKFLOW.md` before prebuild or native validation. After adding a route, regenerate typed routes if necessary by starting Expo, then rerun TypeScript.
 
-Help-request-specific manual and automated checks are documented in `HELP_REQUESTS_TESTING.md`; saved data, live updates and empty sessions in `MINOR_FIXES_TESTING.md`; the unreachable notice in `BACKEND_UNREACHABLE_TESTING.md`; chat GIFs, stickers, reactions and reporting in `CHAT_MEDIA_TESTING.md`; chat photos in `CHAT_PHOTOS_TESTING.md`; the Equipment tab's full-screen map and sliding panels in `EQUIPMENT_MAP_PANELS_TESTING.md`; the Mapbox indoor map in `MAPBOX_INDOOR_MAP_TESTING.md`; its machine badges and bubble in `docs/EQUIPMENT_BUBBLE_TESTING.md`; live workout sessions on Today's workout in `docs/LIVE_WORKOUT_SESSIONS_TESTING.md`; the Workout Splits page and the swap icon in `docs/WORKOUT_SPLITS_TESTING.md`.
+Help-request-specific manual and automated checks are documented in `HELP_REQUESTS_TESTING.md`; saved data, live updates and empty sessions in `MINOR_FIXES_TESTING.md`; the unreachable notice in `BACKEND_UNREACHABLE_TESTING.md`; chat GIFs, stickers, reactions and reporting in `CHAT_MEDIA_TESTING.md`; chat photos in `CHAT_PHOTOS_TESTING.md`; the Equipment tab's full-screen map and sliding panels in `EQUIPMENT_MAP_PANELS_TESTING.md`; the Mapbox indoor map in `MAPBOX_INDOOR_MAP_TESTING.md`; its machine badges and bubble in `docs/EQUIPMENT_BUBBLE_TESTING.md`; the 3D exercise demos in `docs/EXERCISE_DEMO_VIEWS_TESTING.md`; live workout sessions on Today's workout in `docs/LIVE_WORKOUT_SESSIONS_TESTING.md`; the Workout Splits page and the swap icon in `docs/WORKOUT_SPLITS_TESTING.md`.
 
 AsyncStorage throws under Jest without its mock: add `jest.mock("@react-native-async-storage/async-storage", () => jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"))` to any test that loads `services/resourceCache.ts` or `services/daySessions.ts`, and `await clearCache()` (or `resetDaySessionStores()`, then `await loadDaySessions(owner)`) in `beforeEach`, since saved data is module-level.
 

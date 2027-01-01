@@ -8,12 +8,14 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import CallStaffCard from "@/components/CallStaffCard";
+import ExerciseDemoViews from "@/components/exercise/ExerciseDemoViews";
 import MapModal from "@/components/MapModal";
 
 import MachineIssueBanner from "@/components/MachineIssueBanner";
 import { isOutOfOrder, OUT_OF_ORDER_COLOR, OUT_OF_ORDER_ICON } from "@/constants/machineStatus";
 import { useCachedResource } from "@/hooks/useCachedResource";
 import { cacheKeys, fetchFloorPlans, STALE_MS } from "@/services/cachedResources";
+import type { ExerciseDemo as Demo3d } from "@/services/exerciseAPI";
 import { issueAPI, MachineIssueStatus } from "@/services/issueAPI";
 import { machineAPI, Exercise, MachineDto } from "@/services/machineAPI";
 import { patchCachedMachine, peekCached } from "@/services/resourceCache";
@@ -316,20 +318,23 @@ function LinkedExercisesHeading({ count }: { count: number }) {
 }
 
 function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: {
-  exercises: ({ id: Id; name: string; gifUrl: string | null })[];
+  exercises: ({ id: Id; name: string; gifUrl: string | null; demo?: Demo3d | null })[];
   openExercise: (id: Id) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const { fromExerciseId } = useLocalSearchParams<{ fromExerciseId?: string }>();
 
+  // The exercise the member came from, then those with a demo
   const orderedExercises = [...exercises].sort((a, b) =>
-    Number(String(b.id) === fromExerciseId) - Number(String(a.id) === fromExerciseId),
+    Number(String(b.id) === fromExerciseId) - Number(String(a.id) === fromExerciseId) || Number(!!b.demo) - Number(!!a.demo),
   );
 
   const { width: windowWidth } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const pageWidth = measuredWidth || Math.max(1, windowWidth - 36);
-
+  const [activePage, setActivePage] = useState(0);
+  // 3D demos are square; give the exercises beside them the same space
+  const square = exercises.some(({ demo }) => demo);
 
   return (
     <View style={styles.demoCarousel}>
@@ -339,7 +344,8 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         accessibilityLabel="Exercise demonstrations"
-
+        scrollEventThrottle={32}
+        onScroll={event => setActivePage(Math.round(event.nativeEvent.contentOffset.x / pageWidth))}
       >
         {orderedExercises.map((exercise, index) => (
           <View key={exercise.id} style={{ width: pageWidth }}>
@@ -347,6 +353,8 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
               exercise={exercise}
               disabled={String(exercise.id) === fromExerciseId}
               position={exercises.length > 1 ? `${index + 1} / ${exercises.length}` : undefined}
+              slidesAway={Math.abs(index - activePage)}
+              square={square}
               onPress={() => openExercise(exercise.id)}
             />
           </View>
@@ -357,9 +365,11 @@ function ExerciseDemos<Id extends number | string>({ exercises, openExercise }: 
   );
 }
 
-function ExerciseDemo({ exercise, position, onPress, disabled }: {
-  exercise: { name: string; gifUrl: string | null };
+function ExerciseDemo({ exercise, position, slidesAway, square, onPress, disabled }: {
+  exercise: { name: string; gifUrl: string | null; demo?: Demo3d | null };
   position?: string;
+  slidesAway: number;
+  square: boolean;
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -370,18 +380,17 @@ function ExerciseDemo({ exercise, position, onPress, disabled }: {
   const mediaUrl = exerciseMediaUrl(exercise.gifUrl);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  return (
-    <TouchableOpacity
-      accessibilityRole="link"
-      accessibilityLabel={`View ${exercise.name}`}
-      accessibilityHint={disabled ? "Use Back to return to this exercise" : "Opens exercise instructions and details"}
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      activeOpacity={0.9}
-      style={styles.demoCard}
-      onPress={onPress}
-    >
-      <View style={styles.demoHeadingRow}>
+  const link = {
+    accessibilityRole: "link" as const,
+    accessibilityLabel: `View ${exercise.name}`,
+    accessibilityHint: disabled ? "Use Back to return to this exercise" : "Opens exercise instructions and details",
+    accessibilityState: { disabled: !!disabled },
+    disabled,
+    activeOpacity: 0.9,
+    onPress,
+  };
+  const heading = (
+    <View style={styles.demoHeadingRow}>
       <View style={styles.demoHeader}>
         <Text style={styles.exerciseName}>{exercise.name}</Text>
         {!disabled && <MaterialCommunityIcons name="chevron-right" size={18} color={themeColors.green} />}
@@ -391,8 +400,23 @@ function ExerciseDemo({ exercise, position, onPress, disabled }: {
           <Text style={styles.position}>{position}</Text>
         </View>
       )}
+    </View>
+  );
+
+  // Only the heading is the link here: screen readers can't reach buttons inside one
+  if (exercise.demo) {
+    return (
+      <View style={styles.demoCard}>
+        <TouchableOpacity {...link}>{heading}</TouchableOpacity>
+        <ExerciseDemoViews demo={exercise.demo} name={exercise.name} slidesAway={slidesAway} />
       </View>
-      <View style={styles.demoMedia}>
+    );
+  }
+
+  return (
+    <TouchableOpacity {...link} style={styles.demoCard}>
+      {heading}
+      <View style={[styles.demoMedia, square && styles.squareMedia]}>
         {mediaUrl && failedUrl !== mediaUrl ? (
           <Image
             source={{ uri: mediaUrl }}
@@ -518,6 +542,7 @@ const createStyles = (themeColors: AppColors) => (StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  squareMedia: { aspectRatio: 1 },
   placeholder: { alignItems: "center", gap: 6 },
   gifLabel: { fontSize: 26, fontWeight: "800", letterSpacing: 2, color: themeColors.green },
   demoNote: { fontSize: 12, color: themeColors.heroMuted },

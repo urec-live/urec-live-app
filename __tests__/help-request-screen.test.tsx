@@ -3,6 +3,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import React from "react";
 
 import HelpRequestScreen from "@/app/(tabs)/(equipment)/help-request";
+import { ExerciseNavigationContext } from "@/components/navigation/exercise-navigation-context";
 import type { HelpRequest } from "@/services/helpRequestAPI";
 
 let mockParams: Record<string, string> = {};
@@ -129,6 +130,44 @@ describe("Help request screen", () => {
     expect(screen.queryByText(/watch how it's done/i)).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByText(PLACEHOLDER_NOTE)).toBeNull();
+  });
+
+  // ── 3D demos ──────────────────────────────────────────────────────────────
+
+  const real = {
+    exerciseName: "Squat", gifUrl: "https://example.com/side.webp", gifPlaceholder: false, videoUrl: VIDEO, videoPlaceholder: true,
+    demo: {
+      lead: "side", loopMs: 7000,
+      views: [{ view: "side", label: "Side", url: "/api/exercise-demos/squat/side.webp", posterUrl: "/api/exercise-demos/squat/side-poster.webp" }],
+    },
+  };
+
+  it("links to the demo player for exercises with a real demo only", () => {
+    mockContext.activeRequest = helpRequest({ demos: [real, ...helpRequest().demos] });
+    render(<HelpRequestScreen />);
+
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    fireEvent.press(screen.getByRole("link", { name: "Watch Squat" }));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/demo-player",
+      params: { title: "Squat", show: "gif", demo: JSON.stringify(real.demo) },
+    });
+  });
+
+  it("opens the demo in the tab the request was opened in", () => {
+    mockContext.activeRequest = helpRequest({ demos: [real] });
+    render(<ExerciseNavigationContext.Provider value="ai"><HelpRequestScreen /></ExerciseNavigationContext.Provider>);
+
+    fireEvent.press(screen.getByRole("link", { name: "Watch Squat" }));
+    expect(mockRouter.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: "/(tabs)/(ai)/demo-player" }));
+  });
+
+  it("has no demo links once the request is closed", () => {
+    mockContext.activeRequest = null;
+    mockContext.lastClosed = helpRequest({ status: "RESOLVED", closedBy: "STAFF", demos: [real] });
+    render(<HelpRequestScreen />);
+
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   // ── Received help ─────────────────────────────────────────────────────────
