@@ -1,0 +1,12 @@
+{
+  "id": "cable-fly",
+  "movement": "cable fly",
+  "start": "concentric",
+  "camera": "standing",
+  "lead": "front",
+  "pulley": [1.14, 0.06, 1.36],
+  "grip": {"type": "neutral", "deep": 0.016, "stack": 0.2, "roll": 78},
+  "stance": {"width": 0.24, "step": 0.34, "toesOut": 8, "knee": 12, "lean": 8},
+  "range": {"across": [3, 87], "below": [8, 14], "elbow": 24},
+  "blades": {"up": 4, "forward": [-10, 8]}
+}

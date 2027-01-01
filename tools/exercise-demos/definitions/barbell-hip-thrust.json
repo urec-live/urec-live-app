@@ -1,0 +1,15 @@
+{
+  "id": "barbell-hip-thrust",
+  "movement": "hip thrust",
+  "start": "concentric",
+  "camera": "seated",
+  "lead": "side",
+  "bench": {"height": 0.41},
+  "back": [0.1, 0.33],
+  "grip": {"type": "overhand", "width": 0.74, "deep": 0.016, "stack": 0.3},
+  "stance": {"width": 0.34, "feet": -0.96, "toesOut": 12},
+  "range": {"trunk": [-44, -86], "tuck": [6, 0], "neck": [34, 40]},
+  "elbows": [0.75, 0, 0.5],
+  "path": {"crease": 0.0},
+  "blades": {"up": 0, "forward": 0}
+}

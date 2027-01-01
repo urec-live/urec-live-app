@@ -1,0 +1,15 @@
+{
+  "id": "seated-calf-raise",
+  "movement": "seated calf raise",
+  "start": "concentric",
+  "camera": "seated",
+  "lead": "side",
+  "grip": {"type": "overhand", "width": 0.36, "deep": 0.016, "stack": 0.5},
+  "elbows": [0.5, 0.6, -1],
+  "lean": 4,
+  "seat": 0.52,
+  "step": 0.12,
+  "stance": {"width": 0.24, "ahead": 0.575, "toesOut": 4},
+  "lever": {"pivot": [-1.1, 0.5], "radius": 0.05, "behind": 0.085, "handle": [-0.055, 0.125], "edge": 0.016},
+  "range": {"heel": [-20, 29]}
+}

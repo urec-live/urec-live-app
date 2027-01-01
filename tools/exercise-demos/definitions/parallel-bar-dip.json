@@ -1,0 +1,15 @@
+{
+  "id": "parallel-bar-dip",
+  "movement": "dip",
+  "start": "eccentric",
+  "camera": "standing",
+  "lead": "side",
+  "bar": 1.22,
+  "grip": {"type": "neutral", "width": 0.54, "deep": 0.02, "stack": 0.9},
+  "legs": {"hip": -14, "knee": 78, "point": 30},
+  "arch": [0, 0, 0, 0, 0],
+  "range": {"elbow": [7, 96], "lean": [8, 22], "neck": [-4, -14]},
+  "elbows": [0.25, 1, 0.1],
+  "path": {"above": [0.6, 0.3]},
+  "blades": {"up": [-6, 2], "forward": [0, 2]}
+}

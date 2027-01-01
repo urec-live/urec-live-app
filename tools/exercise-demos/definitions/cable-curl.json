@@ -1,0 +1,13 @@
+{
+  "id": "cable-curl",
+  "movement": "curl",
+  "start": "concentric",
+  "camera": "seated",
+  "lead": "side",
+  "load": "cable",
+  "pulley": [0, -0.78, 0.17],
+  "grip": {"type": "underhand", "width": 0.4, "deep": 0.016, "stack": 0.2},
+  "stance": {"width": 0.32, "toesOut": 10, "knee": 9, "lean": 0},
+  "range": {"upperArm": [8, 11], "elbow": [9, 134]},
+  "elbows": [-0.06, 1, -0.2]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "bulgarian-split-squat",
+  "movement": "split squat",
+  "start": "eccentric",
+  "camera": "standing",
+  "lead": "side",
+  "grip": {"type": "neutral", "deep": 0.016, "stack": 0.2},
+  "bench": {"height": 0.4, "away": 0.77},
+  "stance": {"front": [0.11, -0.2], "back": [0.11, 0.1], "toesOut": 4, "rolled": [140, 158]},
+  "range": {"hips": [0.1, 0.17], "knee": [16, 100], "lean": [8, 15]},
+  "arms": {"out": 13, "back": 0.0}
+}

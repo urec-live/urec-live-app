@@ -1,9 +1,11 @@
+import os
 import sys
 from functools import lru_cache
 from pathlib import Path
 
 import pytest
 
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")          # several processes run at once, see pytest.ini
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 
@@ -13,14 +15,23 @@ from render import Demo  # noqa: E402
 EXERCISES = sorted(p.stem for p in (HERE / "definitions").glob("*.json"))
 
 
+def pytest_collection_modifyitems(items):
+    """All tests of an exercise run in the same process, so it's posed only once."""
+    for item in items:
+        posed = [n for n in ("squat", "calves", "push_up") if n in item.fixturenames]
+        key = posed[0] if posed else getattr(item, "callspec", None) and item.callspec.params.get("demo")
+        if key:
+            item.add_marker(pytest.mark.xdist_group(key))
+
+
 @lru_cache
 def the_rig():
     return Rig()
 
 
-@lru_cache
-def the_demo(key):
-    return Demo(key, the_rig(), 7)
+@lru_cache(8)
+def the_demo(key, count=7):
+    return Demo(key, the_rig(), count)
 
 
 @pytest.fixture
@@ -37,3 +48,14 @@ def demo(request):
 @pytest.fixture
 def squat():
     return the_demo("barbell-back-squat")
+
+
+@pytest.fixture
+def calves():
+    """On the balls of the feet, on a step, under a machine's pads."""
+    return the_demo("seated-calf-raise")
+
+
+@pytest.fixture
+def push_up():
+    return the_demo("decline-push-up")

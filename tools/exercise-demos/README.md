@@ -26,7 +26,7 @@ python render.py barbell-back-squat            # the real thing: 20 poses, 720 x
 python render.py barbell-back-squat --plain    # without the colour on the primary muscles
 python render.py barbell-back-squat --pack     # make the files again from the last render's frames
 python figure.py                               # the figure alone, in five poses
-python -m pytest tests                         # about 3 minutes
+python -m pytest                               # about 2 minutes
 ```
 
 Files go to `out/` (not in Git): three loops, three still posters, a contact sheet, the separate frames and a
@@ -65,11 +65,13 @@ photos are in the same storage.
 1. Write `definitions/<catalog id>.json`: the movement, the grip, the stance, how far the joints bend, the
    camera row, the view to open on (`lead`) and whether it starts by lowering (`eccentric`) or lifting
    (`concentric`). Follow the catalog's `formCues`, including `avoid`. The tempo comes from the catalog.
-2. If no movement in `demos/moves.py` fits, add one. Give it rules from the form cues (`_form`), so the checks
+   Where the tempo is in words instead of seconds, put the seconds in `tempo`.
+2. If no movement in `demos/moves/` fits, add one. Give it rules from the form cues (`_form`), so the checks
    can guard them.
 3. Run `--check`, then `--draft`, and look at the contact sheet. Then render it in full.
 4. Its primary muscles are coloured. One that has no outline yet stops the render: trace it in
    `demos/muscles.py`.
+5. Run the tests. They go through every definition.
 
 ## What is where
 
@@ -78,10 +80,10 @@ photos are in the same storage.
 | `render.py` | Poses, checks, renders and saves an exercise |
 | `publish.py` | Puts approved exercises in the storage and in the backend's manifest |
 | `definitions/` | One file per exercise |
-| `demos/moves.py` | The movements, and the form rules each has to keep |
+| `demos/moves/` | The movements, and the form rules each has to keep. `base.py` has what they share |
 | `demos/checks.py` | The automatic checks |
 | `demos/rig.py`, `demos/grip.py` | The skeleton, the skin and hands that close round a bar |
-| `demos/gear.py` | Equipment, each piece with its own collision shape |
+| `demos/gear.py`, `demos/machines.py` | Equipment, each piece with its own collision shape |
 | `demos/scene.py` | Lights, materials and rendering. The only file here that needs Blender |
 | `demos/views.py`, `demos/timing.py` | Cameras, and how long each pose stays |
 | `demos/muscles.py` | The muscles' outlines, for their colour |
@@ -96,7 +98,8 @@ photos are in the same storage.
 Its muscle lines come from a screenshot of the Muscle balance design (the Front, Side and Back pictures). That
 screenshot isn't in this repository; ask the owner for it. If the design changes, run `build_character.py`,
 then `muscle_relief.py <screenshot>`, then `build_character.py --quick`. The places of the three pictures in
-the screenshot are at the top of `muscle_relief.py`.
+the screenshot are at the top of `muscle_relief.py`, and so is where the arm lies in the Side picture: the
+design's arm hangs further back than the figure's.
 
 ## Licences
 

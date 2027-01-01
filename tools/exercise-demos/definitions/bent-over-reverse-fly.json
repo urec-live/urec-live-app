@@ -1,0 +1,13 @@
+{
+  "id": "bent-over-reverse-fly",
+  "movement": "reverse fly",
+  "start": "concentric",
+  "camera": "standing",
+  "lead": "front",
+  "grip": {"type": "neutral", "deep": 0.016, "stack": 0.2},
+  "stance": {"width": 0.28, "toesOut": 8},
+  "arch": [-2, -3, -2, 0, 0],
+  "range": {"lean": 66, "knee": 24, "elbow": 18},
+  "arms": {"hang": 0.1, "open": [1, 0.02, -0.06], "roll": 78},
+  "blades": {"up": [0, -2], "forward": [10, -12]}
+}

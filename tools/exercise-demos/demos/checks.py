@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.spatial import cKDTree
 
-from .rig import SIDES, angle, normals
+from .rig import SIDES, angle
 
 # Degrees. Comfortable ranges for a healthy adult, a little inside the anatomical limits.
 JOINTS = {
@@ -18,6 +18,8 @@ JOINTS = {
 }
 TRUNK = {"spine": (-25, 30), "neck": (-45, 45)}
 RIGID, SKIN = 0.004, 0.015          # metres: how far skin may press into steel, and into other skin
+THIN, FAR = 12, 0.06                # every point of the body is within 5 cm of one in twelve of them
+STILL = (np.eye(3), np.zeros(3))
 LIMBS = {"upper arm": ("upperarm", "upperarm01", "lowerarm01"), "forearm": ("lowerarm", "lowerarm01", "wrist"),
          "thigh": ("upperleg", "upperleg01", "lowerleg01"), "shin": ("lowerleg", "lowerleg01", "foot")}
 
@@ -43,6 +45,12 @@ def over(name, values, limit, unit="mm"):
     return Result(name, float(values[i]), f"up to {limit:g}", bool(values[i] <= limit), i, unit)
 
 
+def into(place, points):
+    """Points in the axes of a piece that stands at `place`."""
+    r, t = place
+    return (points - t) @ np.linalg.inv(r).T
+
+
 def within(name, values, low, high, unit="degrees"):
     values = np.asarray(values, float)
     out = np.maximum(low - values, values - high)
@@ -65,10 +73,14 @@ class Checker:
         empty = [k for k, i in part.items() if len(i) < 500]
         if empty:
             raise ValueError(f"the checks would miss these parts, the figure has too few points there: {empty}")
-        self.part = part
-        self.hands = np.concatenate([part["hand", s] for s in SIDES])
-        self.not_hands = np.setdiff1d(np.arange(len(rig.rest)), np.where(rig.weights[:, [
-            i for i, n in enumerate(rig.names) if n.startswith(("wrist", "finger", "metacarpal"))]].sum(1) > 0.05)[0])
+        self.part, self.pieces = part, {p.name: p for p in movement.gear} if movement else {}
+        self.hand = {s: np.where(rig.weights[:, [i for i, n in enumerate(rig.names) if n.startswith(("wrist", "finger", "metacarpal")) and
+                                                 n.endswith("." + s)]].sum(1) > 0.05)[0] for s in SIDES}
+        self.sole = {}
+        for s in SIDES:                 # along the foot, from the heel (0) to the tips of the toes (1)
+            i = rig.sole[s]
+            along = -((rig.rest[i] - rig.joint(f"foot.{s}")) @ rig.limb[s]["flat"].T)[:, 1]
+            self.sole[s] = i, (along - along.min()) / np.ptp(along)
 
     def _moved_by(self, bones, side=""):
         own = [i for i, n in enumerate(self.rig.names) if n.startswith(bones) and n.endswith("." + side if side else "")]
@@ -77,44 +89,56 @@ class Checker:
     # ------------------------------------------------------------ the checks
 
     def run(self, frames, skins, views, schedule):
-        out = self.grips(frames) + self.feet(skins) + self.joints(frames) + self.form(frames)
+        out = self.grips(frames) + self.feet(frames, skins) + self.joints(frames) + self.form(frames)
         out += self.equipment(frames, skins) + self.body(skins)
         out += self.picture(frames, skins, views) + self.loop(skins, schedule)
         return out
 
     def grips(self, frames):
-        off, turned, missed, slid = [], [], [], []
-        for f in frames:
-            o, t, along = [], [], []
-            for s, (point, way) in f.holds.items():
-                held, bar = self.movement.grip.held_at(f.solved, s)
-                o.append(np.linalg.norm(held - point))
-                t.append(angle(bar, way))
-                moving = next(p.name for p in self.movement.gear if p.name in ("bar", "pull bar"))
-                r, at = f.gear[moving]
-                along.append((held - at) @ r @ np.array([1.0, 0, 0]))
-            off.append(1000 * max(o))
-            turned.append(max(t))
-            slid.append(along)
-            missed.append(1000 * max(f.solved.reach.values()))
-        slid = 1000 * np.abs(np.array(slid) - slid[0]).max(1)
-        return [over("hands off the bar", off, 2), over("hands sliding along the bar", slid, 1),
-                over("hands turned on the bar", turned, 0.5, "degrees"), over("hands and feet short of their place", missed, 1)]
+        out, missed = [], [1000 * max(f.solved.reach.values()) for f in frames]
+        if frames[0].holds:
+            off, turned, slid, first = [], [], [], {}
+            for f in frames:
+                o, t, d = [], [], []
+                for s, hold in f.holds.items():
+                    held, way = self.movement.grip.held_at(f.solved, s)
+                    o.append(1000 * np.linalg.norm(held - hold.point))
+                    place = f.gear.get(hold.piece, STILL)
+                    on = into(place, held), np.linalg.inv(place[0]) @ way      # the same spot of the piece in every pose
+                    start = first.setdefault(s, on)
+                    d.append(1000 * np.linalg.norm(on[0] - start[0]))
+                    t.append(max(angle(way, hold.way), angle(on[1], start[1])))
+                off.append(max(o))
+                turned.append(max(t))
+                slid.append(max(d))
+            out = [over("hands off the bar", off, 2), over("hands sliding along the bar", slid, 1), over("hands turned on the bar", turned, 0.5, "degrees")]
+        return out + [over("hands and feet short of their place", missed, 1)]
 
-    def feet(self, skins):
+    def feet(self, frames, skins):
+        """Planted feet stay flat on the same spot of the floor or the platform. On the balls of the feet, only the
+        toes and the balls do."""
         out = []
-        for s in self.movement.planted:
-            sole = np.array([v[self.rig.sole[s]] for v in skins])
-            side = {"L": "left", "R": "right"}[s]
-            out.append(over(f"{side} foot sliding", 1000 * np.linalg.norm(sole - sole[0], axis=2).max(1), 1))
-            heel = sole[:, sole[0][:, 1] > np.percentile(sole[0][:, 1], 80)]
-            out.append(over(f"{side} heel off the floor", 1000 * np.abs(heel[:, :, 2].min(1)), 3))
+        for s, ground in self.movement.planted.items():
+            i, along = self.sole[s]
+            side, ball = {"L": "left", "R": "right"}[s], s in self.movement.on_balls
+            i, along, name = (i[along > 0.68], along[along > 0.68], ground or "floor") if ball else (i, along, ground or "floor")
+            sole = np.array([into(f.gear.get(ground, STILL), v[i]) for f, v in zip(frames, skins)])
+            still = sole[:, along > 0.84] if ball else sole                 # behind the toes, the skin rolls off the ground
+            out.append(over(f"{side} foot sliding", 1000 * np.linalg.norm(still - still[0], axis=2).max(1), 2.5 if ball else 1))
+            low = sole if ball else sole[:, along < 0.2]
+            high = [(self.pieces[ground].distance(q) if ground else q[:, 2]).min() for q in low]
+            out.append(over(f"{side} {'ball of the foot' if ball else 'heel'} off the {name}", 1000 * np.abs(high), 4 if ball else 3))
+        for s, ground in self.movement.palms.items():
+            side, name = {"L": "left", "R": "right"}[s], ground or "floor"
+            palm = np.array([into(f.gear.get(ground, STILL), v[self.rig.palm(s)[0]]) for f, v in zip(frames, skins)])
+            out.append(over(f"{side} palm sliding", 1000 * np.linalg.norm(palm - palm[0], axis=2).max(1), 1.5))
+            out.append(over(f"{side} palm off the {name}", [1000 * (self.pieces[ground].distance(q) if ground else q[:, 2]).max() for q in palm], 6))
         out.append(over("body through the floor", [-1000 * v[:, 2].min() for v in skins], 4))
         return out
 
     def joints(self, frames):
         out = []
-        for name, (low, high) in {**{f"{n}.{s}": r for n, r in JOINTS.items() for s in SIDES}, **TRUNK}.items():
+        for name, (low, high) in {**{f"{n}.{s}": r for n, r in JOINTS.items() for s in SIDES}, **TRUNK, **self.movement.limits}.items():
             values = [f.solved.angles.get(name, 0.0) for f in frames]
             out.append(within(name.replace("_", " ").replace(".L", " left").replace(".R", " right"), values, low, high))
         return out
@@ -133,27 +157,23 @@ class Checker:
 
     def equipment(self, frames, skins):
         """Nothing passes through the equipment. Hands press into the bar they hold, and a body into pads."""
-        out = []
+        out, room = [], {}
         for p in self.movement.gear:
-            held = p.name in ("bar", "pull bar")
+            by = [s for s, h in frames[0].holds.items() if h.piece == p.name]
+            body = np.setdiff1d(np.arange(len(skins[0])), np.concatenate([self.hand[s] for s in by])) if by else slice(None)
             allowed = max(p.soft, self.movement.touches.get(p.name, RIGID))
-            deep, tight = [], []
+            deep = []
             for f, v in zip(frames, skins):
-                r, t = f.gear.get(p.name, (np.eye(3), np.zeros(3)))
-                back = np.linalg.inv(r)
-                body = v[self.not_hands] if held else v
-                deep.append(-1000 * p.distance((body - t) @ back.T).min())
-                if held:
-                    tight.append(-1000 * p.distance((v[self.hands] - t) @ back.T).min())
+                place = f.gear.get(p.name, STILL)
+                near = p.distance(into(place, v[body][::THIN])).min()
+                deep.append(-1000 * (near if near > FAR else p.distance(into(place, v[body])).min()))
+            room[p.name] = -np.array(deep)
             out.append(over(f"body into the {p.name}", deep, 1000 * allowed))
-            if held:
-                out.append(within("fingers pressed onto the bar", tight, 0, 9, "mm"))
+            for s in by:
+                tight = [-1000 * p.distance(into(f.gear.get(p.name, STILL), v[self.hand[s]])).min() for f, v in zip(frames, skins)]
+                out.append(within(f"{'left' if s == 'L' else 'right'} fingers pressed onto the {p.name}", tight, 0, 9, "mm"))
         # what should carry the body does
-        for name in self.movement.rests:
-            p = next(g for g in self.movement.gear if g.name == name)
-            gap = [1000 * p.distance(v).min() for v in skins]
-            out.append(over(f"gap above the {name}", gap, 0))
-        return out
+        return out + [over(f"gap above the {name}", room[name], 0) for name in self.movement.rests]
 
     def body(self, skins):
         """Limbs don't pass through the trunk, the head or each other. Skin may press into skin a little. Next to
@@ -171,7 +191,7 @@ class Checker:
                       (f"{side} leg into the other leg", ("shin", s), (("shin", other), ("thigh", other), ("foot", other)), RIGID)]
         worst = {name: [] for name, *_ in pairs}
         for v in skins:
-            n = normals(v, self.rig.quads, self.rig.tris)
+            n = self.rig.normals(v)
             trees = {}
             for name, inner, outers, _ in pairs:
                 deep = -0.08
@@ -185,7 +205,7 @@ class Checker:
                         gap = np.einsum("ij,ij->i", a[near] - v[o[j[near]]], n[o[j[near]]])
                         deep = max(deep, -float(gap.min()))
                 worst[name].append(1000 * deep)
-        return [over(name, worst[name], 1000 * limit) for name, *_, limit in pairs]
+        return [over(name, worst[name], 1000 * self.movement.presses.get(name, limit)) for name, *_, limit in pairs]
 
     def picture(self, frames, skins, views):
         """Nothing leaves the picture, in any view."""
@@ -195,8 +215,9 @@ class Checker:
             for f, v in zip(frames, skins):
                 points = [v]
                 for p in self.movement.gear:
-                    r, t = f.gear.get(p.name, (np.eye(3), np.zeros(3)))
-                    points.append(p.vertices @ np.asarray(r).T + t)
+                    if p.name not in self.movement.cropped:
+                        r, t = f.gear.get(p.name, STILL)
+                        points.append(p.vertices @ np.asarray(r).T + t)
                 xy = view.project(np.vstack(points))[:, :2]
                 edge.append(100 * min(xy.min(), 1 - xy.max()))
             out.append(within(f"room at the edge of the {view.name} view", edge, 1.5, 50, "% of the picture"))

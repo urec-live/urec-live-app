@@ -1,0 +1,15 @@
+{
+  "id": "leg-press",
+  "movement": "leg press",
+  "start": "eccentric",
+  "camera": "sled",
+  "lead": "side",
+  "grip": {"type": "neutral", "deep": 0.014, "stack": 0.3},
+  "bench": {"back": 28, "tilt": 16, "height": 0.36, "front": 0.26, "length": 0.9},
+  "neck": 14,
+  "handles": {"x": 0.33, "y": 0.1, "z": 0.34, "tilt": 62},
+  "elbows": [0.25, 1, 0.1],
+  "stance": {"width": 0.34, "high": 0.06, "toesOut": 8, "plate": 10},
+  "rail": {"slope": 45, "below": 0.27, "load": [0.1, -0.28]},
+  "range": {"knee": [13, 92]}
+}

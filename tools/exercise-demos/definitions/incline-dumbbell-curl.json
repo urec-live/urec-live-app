@@ -1,0 +1,14 @@
+{
+  "id": "incline-dumbbell-curl",
+  "movement": "incline curl",
+  "start": "concentric",
+  "camera": "seated",
+  "lead": "side",
+  "neck": -12,
+  "bench": {"back": 52, "seat": 4},
+  "grip": {"type": "underhand", "deep": 0.016, "stack": 0.2, "roll": [80, 80]},
+  "stance": {"width": 0.44, "ahead": 0.48, "toesOut": 12},
+  "blades": {"up": 0, "forward": -4},
+  "fold": [0.25, -1, 0],
+  "range": {"upperArm": [0, 5], "out": 13, "elbow": [9, 130]}
+}

@@ -1,0 +1,14 @@
+{
+  "id": "goblet-squat",
+  "movement": "goblet squat",
+  "start": "eccentric",
+  "camera": "standing",
+  "lead": "side",
+  "grip": {"type": "neutral", "deep": 0.028, "slant": -50, "round": 18},
+  "dumbbell": {"tilt": 0, "below": -0.15},
+  "elbows": [0.1, -0.35, -1],
+  "stance": {"width": 0.48, "toesOut": 24},
+  "arch": [-2, -3, -2, 0, 0],
+  "range": {"knee": [7, 124], "lean": [0, 27]},
+  "blades": {"up": 0, "forward": 6}
+}

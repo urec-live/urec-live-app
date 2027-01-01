@@ -1,0 +1,13 @@
+{
+  "id": "barbell-overhead-press",
+  "movement": "overhead press",
+  "start": "concentric",
+  "camera": "standing",
+  "lead": "side",
+  "grip": {"type": "overhand", "width": 0.6, "deep": 0.022, "stack": 0.85},
+  "stance": {"width": 0.32, "toesOut": 12, "knee": 6, "look": 0},
+  "elbows": {"start": [0.5, -0.6, -1], "top": [0.85, -0.7, -0.5], "flare": [0.3, 1]},
+  "range": {"elbow": 5, "lean": [-4, 0]},
+  "path": {"front": 0.155, "start": 0.085, "top": 0.01, "headBack": 12, "over": [0.48, 1]},
+  "blades": {"up": [2, 30]}
+}

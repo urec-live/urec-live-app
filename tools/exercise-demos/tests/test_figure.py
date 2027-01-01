@@ -1,9 +1,14 @@
 """The figure: its file, its skeleton and its muscles."""
+from copy import copy
+
 import numpy as np
 import pytest
+import scipy.sparse as sp
+from scipy.sparse.csgraph import connected_components
 
-from demos.muscles import OUTLINES, inside, tint
+from demos.muscles import OUTLINES, RELIEF, inside, tint
 from demos.rig import SIDES, X, Y, Z, Arm, Leg, Pose, bend_in_plane, turn, unit
+from muscle_relief import ARMS
 
 
 def test_the_mesh_is_closed_and_symmetrical(rig):
@@ -49,6 +54,24 @@ def test_the_rest_pose_leaves_the_skin_alone(rig):
     assert np.abs(rig.skin(solved) - rig.rest).max() < 1e-3
 
 
+def raised(rig, degrees):
+    """The skin with both arms up sideways, 0 is hanging."""
+    pose = standing(rig)
+    for s, m in zip(SIDES, (1, -1)):
+        shoulder = pose.hips + rig.joint(f"upperarm01.{s}") - rig.rest_hips
+        way = turn(Y, -m * degrees) @ -Z
+        pose.arms[s] = Arm(shoulder + way * (sum(rig.lengths("arm", s)) - .01), np.eye(3), Y)
+    return rig.skin(rig.solve(pose))
+
+
+def test_the_second_set_of_weights_only_counts_with_an_arm_up(rig):
+    assert np.allclose(rig.raised.sum(1), 1, atol=2e-3)
+    plain = copy(rig)
+    plain._w, plain._volume, plain._mush = ((pair[0], pair[0]) for pair in (rig._w, rig._volume, rig._mush))
+    assert np.abs(raised(rig, 20) - raised(plain, 20)).max() < 1e-9
+    assert np.abs(raised(rig, 120) - raised(plain, 120)).max() > .01
+
+
 def test_a_bent_knee_goes_over_the_toes():
     hip, ankle = np.array([.095, .03, .55]), np.array([.22, 0, .08])
     ahead = turn(Z, 24) @ -Y
@@ -65,18 +88,66 @@ def test_outlines_measure_inside_and_outside():
     assert inside(np.array([[5, 5], [5, 1], [-3, 5], [13, 14]]), square) == pytest.approx([5, 1, -3, -5])
 
 
-def test_muscles_lie_where_they_should(rig):
-    quad, glute = (tint(rig, [m]) for m in ("quad", "gmax"))
-    at = lambda *p: np.linalg.norm(rig.rest - p, axis=1).argmin()
-    knee, hip = rig.joint("lowerleg01.L"), rig.joint("upperleg01.L")
-    thigh = (knee + hip) / 2
-    assert quad[at(thigh[0], thigh[1] - .12, thigh[2])] > .01                   # the front of the thigh
-    assert quad[at(thigh[0], thigh[1] + .12, thigh[2])] < -.01                  # not the hamstrings
-    assert glute[at(.075, .12, hip[2] + .03)] > .01                             # the buttock
-    assert glute[at(.075, -.12, hip[2] + .03)] < -.01                           # not the front of the hip
-    for depth in (quad, glute):
-        assert np.abs(depth - depth[rig.mirror]).max() < .01                    # both sides alike
-        assert (depth[rig.rest[:, 2] > 1.25] < 0).all()                         # nothing on the chest, arms or head
+# For each muscle: a bone of the left side, how far along it, the way out from there (F front, B back, O outside,
+# I inside, in the figure's rest pose) where the skin belongs to the muscle, and the ways where it doesn't.
+PLACES = {
+    "quad": ("upperleg01", "lowerleg01", .5, "FO", "BI"), "ham": ("upperleg01", "lowerleg01", .5, "B", "FI"),
+    "gast": ("lowerleg01", "foot", .25, "B", "FI"), "sol": ("lowerleg01", "foot", .55, "B", "FI"),
+    "ad": ("upperarm01", "lowerarm01", .12, "F", "B"), "pd": ("upperarm01", "lowerarm01", .12, "B", "F"),
+    "bi": ("upperarm01", "lowerarm01", .6, "F", "B"), "tri": ("upperarm01", "lowerarm01", .6, "B", "F"),
+    "pec": ("spine01", "upperarm01", .5, "F", "B"), "pecU": ("clavicle", "upperarm01", .5, "F", "B"),
+    "gmax": ("root", "upperleg01", .7, "B", "F"), "lat": ("spine03", "spine02", .5, None, "F"),
+}
+
+
+def skin_at(rig, start, end, share, way):
+    """The vertex furthest out from a place on a bone."""
+    a, b = (rig.joint(f"{n}.L" if f"{n}.L" in rig.ix else n) for n in (start, end))
+    d = {"F": -Y, "B": Y, "O": X, "I": -X}[way]
+    v = rig.rest - (a + (b - a) * share)
+    far = v @ d
+    beside = np.linalg.norm(v - far[:, None] * d, axis=1)
+    return np.where((beside < .02) & (far < .25), far, -9).argmax()
+
+
+@pytest.mark.parametrize("muscle", [m for m, place in PLACES.items() if place[3]])
+def test_muscles_lie_where_they_should(rig, muscle):
+    *place, mine, others = PLACES[muscle]
+    depth = tint(rig, [muscle])
+    assert min(depth[skin_at(rig, *place, way)] for way in mine) > .003
+    assert max(depth[skin_at(rig, *place, way)] for way in others) < -.003
+
+
+@pytest.mark.parametrize("muscle", OUTLINES)
+def test_a_muscle_is_one_patch_on_each_side(rig, muscle):
+    """Spots elsewhere would mean that its outline caught an arm, or a leg behind it."""
+    depth = tint(rig, [muscle])
+    left = (rig.rest[:, 0] > 0) & (depth > 0)
+    edges = np.vstack([rig.quads[:, [i, (i + 1) % 4]] for i in range(4)])
+    edges = edges[left[edges].all(1)]
+    _, patch = connected_components(sp.coo_matrix((np.ones(len(edges)), edges.T), (len(depth),) * 2), directed=False)
+    sizes = np.sort(np.bincount(patch[left]))[::-1]
+    assert sizes[0] > 120 and sizes[1:].sum() < .02 * sizes[0]
+    assert np.abs(depth - depth[rig.mirror]).max() < .01                        # both sides alike
+
+
+def test_arm_and_shoulder_muscles_meet_without_a_gap(rig):
+    """The deltoid's three parts cover the whole cap of the shoulder."""
+    whole = tint(rig, ["ad", "md", "pd"])
+    for way in "FOB":
+        assert whole[skin_at(rig, "upperarm01", "lowerarm01", .15, way)] > .003
+
+
+def test_the_designs_arm_is_laid_onto_the_figures(rig):
+    """muscle_relief.py does that by where the arm's edges are in the side picture. After a change of the figure they
+    have to be measured again, or the ribs show up on its arm."""
+    maps, places = np.load(RELIEF), rig.data["places"].astype(float)
+    per_cm, (tall, wide) = float(maps["per_m"]) / 100, maps["front"].shape
+    up, right = (places[:, 1] * tall - 8) / per_cm, (places[:, 2] - .5) * wide / per_cm
+    arm = rig.weights[:, [i for i, n in enumerate(rig.names) if n.startswith(("upperarm", "lowerarm"))]].sum(1) > .6
+    for height, _, _, front, back in ARMS[(ARMS[:, 0] >= 98) & (ARMS[:, 0] <= 136)]:
+        here = right[arm & (np.abs(up - height) < .6)]
+        assert (here.min(), here.max()) == pytest.approx((front, back), abs=.5)
 
 
 def test_a_muscle_without_an_outline_is_refused(rig):

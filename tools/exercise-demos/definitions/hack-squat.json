@@ -1,0 +1,15 @@
+{
+  "id": "hack-squat",
+  "movement": "hack squat",
+  "start": "eccentric",
+  "camera": "seated",
+  "lead": "side",
+  "grip": {"type": "neutral", "deep": 0.014, "stack": 0.3},
+  "pads": {"at": [0.1, 0.215], "deep": [-0.08, 0.085], "slope": 20, "grips": [0.245, -0.255, -0.06, 38]},
+  "elbows": [0.35, -0.5, -1],
+  "neck": 3,
+  "rail": {"lean": 38},
+  "platform": {"slope": 30, "height": 0.24},
+  "stance": {"width": 0.36, "ahead": 0.2, "toesOut": 12},
+  "range": {"knee": [8, 106]}
+}

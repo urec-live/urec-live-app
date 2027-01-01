@@ -11,20 +11,23 @@ CLOSER = 1.25                          # how much closer one view may be than an
 ROWS = {
     "standing": (("front", "Front", 0, 0), ("side", "Side", 90, 0), ("back", "Back", 180, 0)),
     "seated": (("front", "Front", 30, 0), ("side", "Side", 90, 0), ("back", "Back", 150, 0)),
+    "facing": (("front", "Front", 0, 0), ("side", "Side", 90, 0), ("back", "Back", 150, 0)),
+    "sled": (("front", "Front", 48, 8), ("side", "Side", 90, 0), ("back", "Back", 150, 22)),
     "lying": (("front", "Front", 0, 25), ("side", "Side", 90, 0), ("top", "Top", 0, 90)),
+    "prone": (("front", "Front", 0, 18), ("side", "Side", 90, 0), ("top", "Top", 180, 90)),
 }
 
 
 class View:
     """Azimuth 0 looks at the figure's front (from -Y), 90 at its left side; elevation 90 looks straight
-    down, head end at the top. `width` is the picture's width in metres at the target."""
+    down, +Y at the top of the picture (-Y when turned by 180). `width` is the picture's width in metres at the target."""
 
     def __init__(self, name, azimuth, elevation, target=(0, 0, 1), width=2.4, label=None):
         self.name, self.label = name, label or name.title()
         self.azimuth, self.elevation = azimuth, elevation
         a, e = math.radians(azimuth), math.radians(elevation)
         back = np.array([math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)])
-        up = np.array([0, 1.0, 0]) if elevation > 89 else np.array([0, 0, 1.0])
+        up = np.array([-math.sin(a), math.cos(a), 0]) if elevation > 89 else np.array([0, 0, 1.0])
         right = np.cross(up, back)
         right /= np.linalg.norm(right)
         self.axes = np.stack([right, np.cross(back, right), back], 1)       # right, up, towards the camera

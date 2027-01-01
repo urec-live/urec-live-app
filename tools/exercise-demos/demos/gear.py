@@ -3,12 +3,12 @@
 Every piece is drawn in its own axes and placed by a rotation and a position. Metres, like the figure."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable
 
 import numpy as np
 
-from .rig import X, Z, frame, unit
+from .rig import X, Z, frame, turn, unit
 
 BAR = 0.014                        # radius of a barbell's or a cable bar's grip
 
@@ -22,6 +22,12 @@ class Piece:
     distance: Callable             # how far points (in the piece's axes) are outside it; negative inside
     moves: bool = False            # placed anew in every pose
     soft: float = 0.0              # how deep a body may press into it, in metres
+
+
+def moved(piece, rotation=np.eye(3), position=(0, 0, 0)):
+    """The same piece, turned and put somewhere for good."""
+    r, t, distance = np.asarray(rotation, float), np.asarray(position, float), piece.distance
+    return replace(piece, vertices=piece.vertices @ r.T + t, distance=lambda p: distance((p - t) @ r))
 
 
 def turned(a, b, profile, sides=48):
@@ -125,6 +131,159 @@ def barbell(plates=0.225):
                 plate(f"plate {s}", m * .686, m * .734, plates, moves=True),
                 rod(f"clip {s}", [m * .736, 0, 0], [m * .762, 0, 0], .040, "frame", moves=True)]
     return out
+
+
+def fixed_barbell(half=0.50, radius=0.095, head=0.10):
+    """A short bar with fixed round weights, for curls."""
+    out = [rod("bar", [-half, 0, 0], [half, 0, 0], BAR, "steel", moves=True)]
+    for m, s in ((1, "left"), (-1, "right")):
+        out += [rod(f"collar {s}", [m * (half - .012), 0, 0], [m * (half + .004), 0, 0], .030, "steel", moves=True),
+                rod(f"plate {s}", [m * (half + .004), 0, 0], [m * (half + .004 + head), 0, 0], radius, "dark", .010, moves=True)]
+    return out
+
+
+EZ = ((0, 0), (.045, 0), (.155, -.040), (.265, 0), (.40, 0))         # half of a curl bar, from its middle: x and z
+
+
+def ez_barbell(radius=0.080, head=0.085):
+    """A short curl bar with bent grips, in its XZ plane, with fixed round weights."""
+    names = ("middle", "bar", "outer", "sleeve")
+    out = []
+    for m, s in ((1, "left"), (-1, "right")):
+        out += [rod(f"{n} {s}", [m * a[0], 0, a[1]], [m * b[0], 0, b[1]], BAR, "steel", 0, moves=True) for n, a, b in zip(names, EZ, EZ[1:])]
+        end = m * EZ[-1][0]
+        out += [rod(f"collar {s}", [end - m * .016, 0, 0], [end, 0, 0], .028, "steel", moves=True),
+                rod(f"plate {s}", [end, 0, 0], [end + m * head, 0, 0], radius, "dark", .010, moves=True)]
+    return out
+
+
+def dumbbell(name, radius=0.060, head=0.056, handle=0.064):
+    """A round dumbbell along X. Its front end is the one on the index finger's side."""
+    return [rod(name, [-handle, 0, 0], [handle, 0, 0], BAR, "steel", moves=True)] + \
+        [rod(f"{name} {end}", [m * handle, 0, 0], [m * (handle + head), 0, 0], radius, "dark", .009, moves=True) for m, end in ((1, "front"), (-1, "back"))]
+
+
+def dumbbells(**size):
+    return dumbbell("dumbbell left", **size) + dumbbell("dumbbell right", **size)
+
+
+def adjustable_bench(back, tilt=0.0, seat=0.44, hinge=0.10, width=0.28, length=0.80, deep=0.065):
+    """A bench whose back pad leans `back` degrees from flat. The figure sits at y = 0 and faces -Y; the pads meet
+    at y = `hinge`. `tilt` raises the front of the seat."""
+    w, at = width / 2, np.array([0, hinge, seat])
+    up, down = turn(X, back), turn(X, -tilt)
+    top = at + up @ np.array([0, length * .62, -deep - .01])
+    out = [moved(block("seat pad", [-w, -.36, -deep], [w, -.012, 0], "pad", .020, 5, soft=.030), down, at),
+           moved(block("back pad", [-w, .012, -deep], [w, length, 0], "pad", .020, 5, soft=.030), up, at),
+           moved(block("back rail", [-.030, .04, -deep - .045], [.030, length - .08, -deep - .002], "frame"), up, at),
+           moved(block("seat rail", [-.030, -.30, -deep - .045], [.030, -.02, -deep - .002], "frame"), down, at),
+           block("bench rail", [-.035, hinge - .34, .03], [.035, hinge + .62, .085], "frame"),
+           block("bench post", [-.032, hinge - .10, .05], [.032, hinge - .03, seat - deep - .03], "frame"),
+           block("bench foot front", [-.20, hinge - .38, 0], [.20, hinge - .31, .05], "frame"),
+           block("bench foot back", [-.27, hinge + .58, 0], [.27, hinge + .65, .05], "frame")]
+    foot = np.array([0, min(hinge + .55, top[1] + .10), .07])
+    return out + [rod("bench strut", foot, top, .020, "steel")]
+
+
+def low_bench(top, x=0.0, along=(-.62, .62), width=.28, deep=.070, across=False):
+    """A plain flat bench, along Y or across it."""
+    a, b = along
+    size = lambda u, v, z: [v, u, z] if across else [u, v, z]              # noqa: E731
+    w = width / 2
+
+    def box(name, low, high, *rest, **more):
+        low, high = np.array(low, float) + [x, 0, 0], np.array(high, float) + [x, 0, 0]
+        return block(name, np.minimum(low, high), np.maximum(low, high), *rest, **more)
+    out = [box("bench pad", size(-w, a, top - deep), size(w, b, top), "pad", .020, 5, soft=.030),
+           box("bench rail", size(-.032, a + .10, top - deep - .055), size(.032, b - .10, top - deep - .002), "frame")]
+    for n, at in (("front", a + .16), ("back", b - .16)):
+        out += [box(f"bench leg {n}", size(-.032, at - .032, .03), size(.032, at + .032, top - deep - .05), "frame"),
+                box(f"bench foot {n}", size(-.20, at - .035, 0), size(.20, at + .035, .045), "frame")]
+    return out
+
+
+def along(a, b):
+    """A rotation whose Z points from a to b, for cables and ropes of any length."""
+    r = frame(unit(np.asarray(b, float) - a), X if abs(unit(np.asarray(b, float) - a)[0]) < .9 else Z)
+    return r[:, [1, 2, 0]]
+
+
+def stretched(a, b):
+    """Where a piece that is 1 m long along Z goes so that it runs from a to b."""
+    a = np.asarray(a, float)
+    return along(a, b) * [1, 1, np.linalg.norm(np.asarray(b, float) - a)], a
+
+
+class Cable:
+    """An adjustable cable column. The cable leaves a pulley at `pulley`; `facing` turns the column about its
+    upright axis, and at 0 it faces a figure behind it (+Y)."""
+    PLATES, EACH, WHEEL = 13, 0.030, 0.042
+
+    def __init__(self, pulley, facing=0.0, name="", lifted=5, top=2.16, share=0.5):
+        self.pulley, self.turn, self.name = np.asarray(pulley, float), turn(Z, facing), f"{name} " if name else ""
+        self.lifted, self.share = lifted, share
+        n, h = self.name, pulley[2]
+        put = (self.turn, self.pulley * [1, 1, 0])
+        fixed = [rod("pulley", [-.012, 0, h], [.012, 0, h], self.WHEEL, "dark"),
+                 block("carriage", [-.030, -.115, h - .055], [.030, -.020, h + .055], "frame"),
+                 block("post", [-.034, -.175, .04], [.034, -.110, top - .05], "frame"),
+                 block("side left", [.118, -.345, .04], [.158, -.295, top - .05], "frame"),
+                 block("side right", [-.158, -.345, .04], [-.118, -.295, top - .05], "frame"),
+                 block("head", [-.158, -.360, top - .05], [.158, -.105, top], "frame"),
+                 block("foot", [-.235, -.420, 0], [.235, -.060, .045], "frame"),
+                 rod("guide left", [.060, -.320, .04], [.060, -.320, top - .05], .008, "steel"),
+                 rod("guide right", [-.060, -.320, .04], [-.060, -.320, top - .05], .008, "steel")]
+        plates = [block(f"stack {i}", [-.100, -.375, .09 + i * self.EACH], [.100, -.265, .09 + (i + 1) * self.EACH - .004], "dark", .003, 1,
+                        moves=i >= self.PLATES - lifted) for i in range(self.PLATES)]
+        self.pieces = [replace(moved(p, *put), name=n + p.name) for p in fixed + plates]
+        self.pieces.append(rod(n + "cable", [0, 0, 0], [0, 0, 1], .004, "cable", 0, moves=True))
+
+    def start(self, end):
+        """Where the cable leaves the wheel on its way to `end`."""
+        d = self.turn.T @ unit(np.asarray(end, float) - self.pulley)
+        side = np.array([0, -d[2], d[1]])
+        return self.pulley + self.turn @ unit(side if side[1] > 0 else -side if side[1] < 0 else Z) * self.WHEEL
+
+    def placed(self, end, first):
+        """Where the moving pieces are with the cable's end at `end`; the stack rests when it is at `first`."""
+        n = self.name
+        rise = self.share * (np.linalg.norm(end - self.pulley) - np.linalg.norm(first - self.pulley))
+        out = {n + f"stack {i}": (np.eye(3), np.array([0, 0, rise])) for i in range(self.PLATES - self.lifted, self.PLATES)}
+        out[n + "cable"] = stretched(self.start(end), end)
+        return out
+
+
+def pull_bar(half=0.27, name="pull bar"):
+    """A straight cable bar along X, its swivel towards Z."""
+    return [rod(name, [-half, 0, 0], [half, 0, 0], BAR, "steel", moves=True),
+            rod(f"{name} left end", [half, 0, 0], [half + .012, 0, 0], .019, "dark", moves=True),
+            rod(f"{name} right end", [-half - .012, 0, 0], [-half, 0, 0], .019, "dark", moves=True),
+            rod(f"{name} swivel", [0, 0, .012], [0, 0, .070], .010, "steel", moves=True)]
+
+
+def stirrup(name, far=0.125):
+    """A single cable handle: the grip along X, its straps meeting towards Z."""
+    return [rod(name, [-.058, 0, 0], [.058, 0, 0], BAR, "pad", moves=True)] + \
+        [rod(f"{name} strap {e}", [m * .060, 0, -.004], [m * .008, 0, far], .005, "cable", 0, moves=True, soft=.006) for m, e in ((1, "front"), (-1, "back"))] + \
+        [rod(f"{name} ring", [0, 0, far - .008], [0, 0, far + .025], .011, "steel", moves=True)]
+
+
+def v_handle(half=0.062, far=0.15, name="v"):
+    """Two upright grips (along Z) joined in front by a V, whose ring takes the cable towards -Y."""
+    out = []
+    for m, s in ((1, "left"), (-1, "right")):
+        out.append(rod(f"{name} grip {s}", [m * half, 0, -.064], [m * half, 0, .064], BAR, "pad", moves=True))
+        out += [rod(f"{name} arm {s} {e}", [m * half, -.002, h * .062], [m * .010, -far, h * .008], .007, "steel", 0, moves=True, soft=.007) for h, e in ((1, "top"), (-1, "bottom"))]
+    return out + [rod(f"{name} ring", [0, -far + .010, 0], [0, -far - .020, 0], .013, "steel", moves=True)]
+
+
+def rope(name, lead=1):
+    """One end of a rope attachment: the part in the hand along X with its knob, and the strand that leads to the
+    cable from the index finger's side (`lead` 1) or the little finger's (-1)."""
+    a, b = (-.080, -.052) if lead > 0 else (.068, .096)          # the thumb takes a little more room
+    return [rod(name, [min(a, -.052), 0, 0], [max(b, .052), 0, 0], BAR, "pad", .010, moves=True),
+            rod(f"{name} knob", [a, 0, 0], [b, 0, 0], .023, "dark", .008, moves=True, soft=.006),
+            rod(f"{name} strand", [0, 0, 0], [0, 0, 1], BAR * .9, "pad", 0, moves=True, soft=.016)]
 
 
 def flat_bench(top=0.44, width=0.29, foot=-0.24, head=0.98, rack=0.0, hooks=0.94):

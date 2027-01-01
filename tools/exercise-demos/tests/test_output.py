@@ -9,6 +9,7 @@ from conftest import EXERCISES, HERE
 from PIL import Image
 
 from demos import output
+from demos.muscles import OUTLINES
 from demos.timing import positions, schedule
 from demos.views import ROWS, View, fit
 from render import catalog, catalog_entry, own_names
@@ -36,10 +37,14 @@ def test_a_tempo_that_is_not_in_seconds_is_refused():
         schedule(TEMPO, "down", 7)
 
 
-def test_poses_run_from_start_to_end_and_slow_down_at_both():
-    k = positions(20)
-    step = np.diff(k)
-    assert (k[0], k[-1]) == (0, 1) and (step > 0).all()
+def test_poses_run_from_start_to_end_exactly():
+    """The end was once at 0.9999999, which the rules for the end missed."""
+    for k in map(positions, range(2, 61)):
+        assert (k[0], k[-1]) == (0, 1) and (np.diff(k) > 0).all()
+
+
+def test_poses_slow_down_at_both_ends():
+    step = np.diff(positions(20))
     assert np.allclose(step, step[::-1]) and step[0] < .5 * step.max()
 
 
@@ -48,13 +53,17 @@ def test_each_definition_fits_the_catalog(key):
     spec = json.loads((HERE / "definitions" / f"{key}.json").read_text())
     exercise = catalog_entry(key)
     assert spec["id"] == key and spec["lead"] in [v[0] for v in ROWS[spec["camera"]]]
-    loop = schedule(exercise["tempo"], spec["start"], 20)
-    assert sum(ms for _, ms in loop) == 1000 * sum(exercise["tempo"][k] for k in TEMPO)
+    own = spec.get("tempo", {})
+    assert not any(isinstance(exercise["tempo"][k], (int, float)) for k in own)          # the catalog's seconds count
+    tempo = {**exercise["tempo"], **own}
+    assert sum(ms for _, ms in schedule(tempo, spec["start"], 20)) == 1000 * sum(tempo[k] for k in TEMPO)
+    assert set(exercise["muscles"].get("primary", [])) <= set(OUTLINES)
 
 
 def test_top_replaces_back_when_lying():
-    labels = {row: [v[1] for v in views] for row, views in ROWS.items()}
-    assert labels == {"standing": ["Front", "Side", "Back"], "seated": ["Front", "Side", "Back"], "lying": ["Front", "Side", "Top"]}
+    for row, views in ROWS.items():
+        assert [v[1] for v in views] == ["Front", "Side", "Top" if row in ("lying", "prone") else "Back"]
+        assert [v[3] for v in views if v[1] == "Top"] in ([], [90])
 
 
 def test_cameras_look_from_where_they_say():
@@ -133,7 +142,7 @@ def test_the_pilot_manifest_names_exactly_its_files():
     pilot = HERE / "pilot"
     manifest = json.loads((pilot / "manifest.json").read_text())
     named = {v[k] for d in manifest["demos"] for v in d["views"] for k in ("file", "poster")}
-    assert sorted(d["key"] for d in manifest["demos"]) == EXERCISES
+    assert sorted(d["key"] for d in manifest["demos"]) == ["barbell-back-squat", "barbell-bench-press", "lat-pulldown"]
     assert all(d["names"] == own_names(d["key"]) for d in manifest["demos"])
     for name in named:
         data = (pilot / name).read_bytes()

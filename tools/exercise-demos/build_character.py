@@ -13,7 +13,8 @@ differ by a few millimetres. So its sculpted surface is moved onto a clean mesh:
 3. Match its outline to the Muscle balance design's, and smooth the face into a blank mask.
 4. Turn the joints back to the rest pose, give the limbs human proportions, taper the arms at the elbow
    and sculpt in the muscles of the Muscle balance design (muscle_relief.py read them off its pictures).
-5. Save it with the skeleton, the weights and the cut of its briefs.
+5. Work out how the skin round the shoulders follows a raised arm.
+6. Save it with the skeleton, the weights and the cut of its briefs.
 """
 import hashlib
 import json
@@ -693,6 +694,53 @@ def taper_elbows(rig, reach=.11, along=.022, around=9.0):
 
 # ----------------------------------------------------------------
 
+# How the turn of a raised arm spreads over the skin, along a field that runs from the trunk (0) to the arm (1):
+# where the collarbone, the shoulder blade and the arm take over
+GIRDLE = ((.04, .50), (.22, .74), (.42, .98))
+
+
+def raised_weights(rig):
+    """The weights round the shoulders with the arms up, and the vertices they're for. The base mesh's own ones
+    leave the chest and the back behind, so a raised arm blew up the armpit and pinched the shoulder."""
+    v, w, ix, e = rig.rest, rig.weights.astype(float), rig.ix, rig.edges
+    near = 1 / np.maximum(np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1), 1e-4)
+    a = sp.coo_matrix((np.r_[near, near], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(len(v), len(v))).tocsr()
+    lap = (sp.diags(np.asarray(a.sum(1)).ravel()) - a).tocsr()
+
+    def smoothest(known, values):
+        """Carries values on over the rest of the skin, as evenly as possible."""
+        free, out = np.where(~known)[0], np.array(values, float)
+        rest = lap[free]
+        out[free] = spl.splu((rest[:, free] + 1e-9 * sp.identity(len(free))).tocsc()).solve(np.asarray(-(rest[:, known] @ out[known])))
+        return out
+
+    def split(bones):
+        """How skin on any of these bones divides over them."""
+        whole = w[:, bones].sum(1)
+        part = smoothest(whole > .35, w[:, bones] / np.maximum(whole, 1e-9)[:, None])
+        return part / np.maximum(part.sum(1, keepdims=True), 1e-9)
+    out, changed = w.copy(), np.zeros(len(v), bool)
+    neck = w[:, [i for i, b in enumerate(rig.names) if b.startswith(("neck", "head"))]].sum(1)
+    trunk = [ix[b] for b in rig.SPINE]
+    for s, m in zip(SIDES, (1, -1)):
+        joint = rig.joint(f"upperarm01.{s}")
+        along = (v - joint) @ unit(rig.joint(f"lowerarm01.{s}") - joint)
+        arm, blade = ([ix[f"{b}.{s}"] for b in bones] for bones in (("upperarm01", "upperarm02"), ("clavicle", "shoulder01")))
+        limb = w[:, [i for i, b in enumerate(rig.names) if b.endswith("." + s) and b.startswith(("upperarm", "lowerarm", "wrist", "finger", "metacarpal"))]].sum(1)
+        one = (limb > .5) & (along > .10)
+        nil = ~one & ((m * v[:, 0] < .045) | (v[:, 2] < 1.17) | (neck > .5))
+        field = smoothest(one | nil, one)
+        on = np.where((field > 1e-3) & (m * v[:, 0] > 0) & (along < .25))[0]
+        first, second, third = (smoothstep(field[on], *k) for k in GIRDLE)
+        whole = w[on][:, trunk + blade + arm].sum(1)
+        out[np.ix_(on, trunk)] = ((1 - first) * whole)[:, None] * split(trunk)[on]
+        out[np.ix_(on, blade)] = (np.array([first - second, second - third]) * whole).T
+        out[np.ix_(on, arm)] = (third * whole)[:, None] * split(arm)[on]
+        changed[on] = True
+    at = np.where(changed)[0].astype(np.int32)
+    return at, (out[at] / out[at].sum(1, keepdims=True)).round(4)
+
+
 def say(text, started=time.time()):
     print(f"[{time.time() - started:5.0f} s] {text}", flush=True)
 
@@ -814,6 +862,8 @@ def main():
     save(CACHE / "before-elbows.npz", figure)
     plain = taper_elbows(Rig(CACHE / "before-elbows.npz"))
     figure["V"] = plain + normals(plain, quads, cap) * (.5 * (muscles + muscles[figure["mi"]]))[:, None]
+    save(CACHE / "before-shoulders.npz", figure)
+    figure["raised_at"], figure["raised"] = raised_weights(Rig(CACHE / "before-shoulders.npz"))
     save(HERE / "character.npz", figure)
 
     _, faces = np.unique(edges_of(quads, cap), axis=0, return_counts=True)

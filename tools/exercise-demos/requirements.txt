@@ -4,5 +4,6 @@ numpy==2.6.0
 scipy==1.18.1
 pillow==13.0.0
 pytest==9.1.1
+pytest-xdist==3.9.0
 # only for publishing to Cloudflare R2
 boto3==1.45.11

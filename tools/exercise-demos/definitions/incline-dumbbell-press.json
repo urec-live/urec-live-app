@@ -1,0 +1,14 @@
+{
+  "id": "incline-dumbbell-press",
+  "movement": "dumbbell press",
+  "start": "eccentric",
+  "camera": "seated",
+  "lead": "side",
+  "bench": {"back": 30, "seat": 12},
+  "grip": {"type": "neutral", "deep": 0.018, "stack": 0.5},
+  "stance": {"width": 0.56, "ahead": 0.5, "toesOut": 15},
+  "arch": [-2, -3, -3, 0, 0],
+  "blades": {"up": -4, "forward": -12},
+  "arms": {"high": {"upper": [0.05, -0.87, 0.5], "fore": [-0.16, 0, 1], "roll": -15}, "low": {"upper": [0.82, 0.13, -0.55], "fore": [0, 0, 1], "roll": -25}},
+  "range": {"elbow": [85, 122], "behind": [0, 9], "flare": [48, 72]}
+}

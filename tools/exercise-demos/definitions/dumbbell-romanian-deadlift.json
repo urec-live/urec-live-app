@@ -1,0 +1,15 @@
+{
+  "id": "dumbbell-romanian-deadlift",
+  "movement": "deadlift",
+  "start": "eccentric",
+  "camera": "standing",
+  "lead": "side",
+  "load": "dumbbells",
+  "grip": {"type": "overhand", "width": 0.34, "way": [-1, -0.3, 0], "deep": 0.016, "stack": 0.2},
+  "stance": {"width": 0.24, "toesOut": 6},
+  "arch": [-3, -4, -3, 0, 0],
+  "range": {"at": [0, 0.5, 1], "lean": [1, 38, 72], "knee": [10, 16, 22], "elbow": 5, "bottom": {"lean": [60, 80], "knee": [15, 32], "height": [28, 50]}},
+  "elbows": [0.6, 0.8, 0],
+  "path": {"clear": 0.006},
+  "blades": {"up": 0, "forward": [0, 4]}
+}

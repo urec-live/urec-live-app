@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.optimize import least_squares
 
-from .rig import SIDES, X, Y, Arm, Rig, frame, turn, unit
+from .rig import SIDES, X, Y, Arm, Rig, cross, frame, length, turn, unit
 
 # Which way the index-finger side of the left hand points along the bar. The right hand mirrors it.
 GRIPS = {"overhand": -X, "underhand": X, "neutral": -Y}
@@ -129,7 +129,8 @@ class Grip:
     def hold(self, pose, s, point, bar, elbow, stack=0.5):
         """Closes hand `s` on the bar at `point` (on its axis, under the middle of the hand) and bends the
         arm to fit. `bar` is the bar's direction towards the index finger, `elbow` where the elbow points.
-        `stack` tilts the hand: 0 keeps it straight on the forearm, 1 puts the bar right over the forearm."""
+        `stack` tilts the hand: 0 keeps it straight on the forearm, 1 puts the bar right over the forearm.
+        Returns the trunk and this arm, solved."""
         rig, h = self.rig, self.hand[s]
         bar, point = unit(bar), np.asarray(point, float)
         reach = h["centre"] - h["wrist"]
@@ -139,13 +140,13 @@ class Grip:
         pose.fingers[s] = h["curls"]
         for _ in range(12):
             flat = unit(ahead - bar * (ahead @ bar))
-            palm = np.cross(flat, bar) if s == "L" else np.cross(bar, flat)
+            palm = cross(flat, bar) if s == "L" else cross(bar, flat)
             along = flat * np.cos(np.radians(tilt)) - palm * np.sin(np.radians(tilt))
             hand = frame(bar, along) @ rest.T
             pose.arms[s] = Arm(point - hand @ reach, hand, np.asarray(elbow, float))
-            solved = rig.solve(pose)
+            solved = rig.solve(pose, s)
             now = unit(solved.at[rig.ix[f"wrist.{s}"]] - solved.at[rig.ix[f"lowerarm01.{s}"]])
-            if np.linalg.norm(now - ahead) < 1e-4:
+            if length(now - ahead) < 1e-4:
                 break
             ahead = now
         return solved

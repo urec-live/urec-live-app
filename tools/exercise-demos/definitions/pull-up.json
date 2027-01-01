@@ -1,0 +1,15 @@
+{
+  "id": "pull-up",
+  "movement": "pull-up",
+  "start": "concentric",
+  "camera": "standing",
+  "lead": "back",
+  "bar": 2.34,
+  "grip": {"type": "overhand", "width": 0.62, "deep": 0.016, "stack": [0.3, 0.6]},
+  "legs": {"hip": 14, "knee": 24, "point": 26},
+  "arch": [-1, -2, -2, -1, 0],
+  "range": {"elbow": [7, 142], "lean": [0, -24], "leaning": [0, 0.7], "neck": [-4, 4]},
+  "elbows": {"hang": [0.75, -0.65, 0], "top": [0.3, -0.45, -1]},
+  "path": {"below": [0.585, 0.135]},
+  "blades": {"up": [22, -4], "forward": [4, -12], "first": [0, 0.6]}
+}

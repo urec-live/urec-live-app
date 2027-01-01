@@ -1,0 +1,14 @@
+{
+  "id": "dumbbell-bench-press",
+  "movement": "dumbbell press",
+  "start": "eccentric",
+  "camera": "lying",
+  "lead": "side",
+  "bench": {"back": 0},
+  "grip": {"type": "neutral", "deep": 0.018, "stack": 0.5},
+  "stance": {"width": 0.56, "ahead": 0.42, "toesOut": 15},
+  "arch": [-4, -5, -4, 0, 0],
+  "blades": {"up": -4, "forward": -14},
+  "arms": {"high": {"upper": [0.05, -1, -0.02], "fore": [-0.16, 0, 1], "roll": -15}, "low": {"upper": [0.84, 0.16, -0.5], "fore": [0, 0, 1], "roll": -25}},
+  "range": {"elbow": [80, 106], "behind": [0, 9], "flare": [50, 72]}
+}

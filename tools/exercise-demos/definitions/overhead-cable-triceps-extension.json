@@ -1,0 +1,15 @@
+{
+  "id": "overhead-cable-triceps-extension",
+  "movement": "elbow extension",
+  "start": "concentric",
+  "camera": "seated",
+  "lead": "side",
+  "attachment": "rope",
+  "pulley": [0, 0.9, 1.0],
+  "facing": 180,
+  "grip": {"type": "neutral", "deep": 0.016, "stack": 0.2, "roll": 0},
+  "stance": {"width": 0.26, "step": 0.34, "toesOut": 8, "knee": 12, "lean": 8},
+  "range": {"upperArm": [166, 170], "out": [14, 9], "elbow": [112, 9], "allowed": [150, 190]},
+  "fold": [0, 1, 0],
+  "blades": {"up": 24}
+}

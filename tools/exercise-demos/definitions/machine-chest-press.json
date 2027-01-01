@@ -1,0 +1,15 @@
+{
+  "id": "machine-chest-press",
+  "movement": "lever press",
+  "start": "concentric",
+  "camera": "seated",
+  "lead": "side",
+  "grip": {"type": "overhand", "width": 0.64, "deep": 0.016, "stack": 0.5},
+  "bench": {"back": 78, "tilt": 4, "height": 0.46},
+  "stance": {"width": 0.36, "ahead": 0.42, "toesOut": 10},
+  "blades": {"up": 0, "forward": [-8, 2]},
+  "lever": {"pivot": [-0.42, 0.1], "start": [-0.3, -0.13], "way": 1, "out": 0.43},
+  "elbows": {"start": [0.8, 0.55, -0.45], "end": [0.75, 0.25, -0.75]},
+  "range": {"elbow": 8},
+  "form": {"elbow": [88, 122], "out": [35, 68], "ahead": [-45, 20], "end": [30, 66]}
+}

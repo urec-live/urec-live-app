@@ -1,0 +1,17 @@
+{
+  "id": "seated-leg-curl",
+  "movement": "knee machine",
+  "start": "concentric",
+  "camera": "seated",
+  "lead": "side",
+  "grip": {"type": "neutral", "deep": 0.014, "stack": 0.3},
+  "bench": {"back": 74, "tilt": 4, "height": 0.6, "front": 0.4},
+  "knee": 0.06,
+  "roller": {"side": 1, "up": 0.05, "radius": 0.045},
+  "foot": 2,
+  "thighPad": {"behind": 0.13, "radius": 0.045},
+  "handles": {"x": 0.3, "y": 0.07, "z": 0.535, "tilt": 24},
+  "elbows": [0.25, 1, 0.1],
+  "range": {"knee": [8, 104]},
+  "form": {"start": [3, 15], "end": [92, 112]}
+}

@@ -1,0 +1,13 @@
+{
+  "id": "hip-abduction-machine",
+  "movement": "hip abduction",
+  "start": "concentric",
+  "camera": "facing",
+  "lead": "front",
+  "grip": {"type": "neutral", "deep": 0.014, "stack": 0.3},
+  "bench": {"back": 68, "tilt": 5, "height": 0.47, "front": 0.4, "width": 0.42},
+  "knee": 0.06,
+  "handles": {"x": 0.31, "y": 0.12, "z": 0.41, "tilt": 26},
+  "elbows": [0.25, 1, 0.1],
+  "range": {"knee": 78, "open": [-4, 34]}
+}

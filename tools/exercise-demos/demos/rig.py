@@ -6,10 +6,13 @@ the rest pose (arms out to the sides, legs slightly apart) to where it is now.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 import numpy as np
+import scipy.sparse as sp
 
 CHARACTER = Path(__file__).resolve().parent.parent / "character.npz"
 SIDES = ("L", "R")
@@ -18,47 +21,64 @@ X, Y, Z = np.eye(3)
 
 # ---------------------------------------------------------------- small maths
 
+# A pose takes thousands of these, so they're written out for single vectors: numpy's general ones are ten times slower.
+
+def length(v):
+    return math.sqrt(v @ v)
+
+
 def unit(v):
     v = np.asarray(v, float)
-    return v / max(np.linalg.norm(v), 1e-12)
+    return v / max(length(v), 1e-12)
+
+
+def cross(a, b):
+    (ax, ay, az), (bx, by, bz) = a.tolist(), b.tolist()
+    return np.array([ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx])
 
 
 def turn(axis, degrees):
     """Rotation about an axis (right-hand rule)."""
-    a, r = unit(axis), np.radians(degrees)
-    k = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
-    return np.eye(3) + np.sin(r) * k + (1 - np.cos(r)) * k @ k
+    (x, y, z), r = unit(axis).tolist(), math.radians(degrees)
+    c, s = math.cos(r), math.sin(r)
+    t = 1 - c
+    return np.array([[c + x * x * t, x * y * t - z * s, x * z * t + y * s],
+                     [y * x * t + z * s, c + y * y * t, y * z * t - x * s],
+                     [z * x * t - y * s, z * y * t + x * s, c + z * z * t]])
 
 
 def to_rotvec(m):
-    q = to_quat(m[None])[0]
-    q = -q if q[0] < 0 else q                      # the short way round
-    s = np.linalg.norm(q[1:])
-    return np.zeros(3) if s < 1e-12 else q[1:] / s * 2 * np.arctan2(s, q[0])
+    (a, b, c), (d, e, f), (g, h, i) = m.tolist()
+    t = (1 + a + e + i, 1 + a - e - i, 1 - a + e - i, 1 - a - e + i)
+    k = t.index(max(t))
+    q = ((t[0], h - f, c - g, d - b), (h - f, t[1], b + d, c + g), (c - g, b + d, t[2], f + h), (d - b, c + g, f + h, t[3]))[k]
+    v = np.array(q[1:]) * (-1 if q[0] < 0 else 1)                   # the short way round
+    s = length(v)
+    return np.zeros(3) if s < 1e-12 * max(t) else v / s * 2 * math.atan2(s, abs(q[0]))
 
 
 def part(m, share):
     """This share of a rotation, along its own axis."""
     v = to_rotvec(m)
-    a = np.linalg.norm(v)
-    return np.eye(3) if a < 1e-12 else turn(v / a, np.degrees(a) * share)
+    a = length(v)
+    return np.eye(3) if a < 1e-12 else turn(v / a, math.degrees(a) * share)
 
 
 def between(a, b):
     """The shortest rotation from direction a to direction b."""
     a, b = unit(a), unit(b)
-    c = np.cross(a, b)
-    s = np.linalg.norm(c)
+    c = cross(a, b)
+    s = length(c)
     if s < 1e-9:
-        return np.eye(3) if a @ b > 0 else turn(np.cross(a, X if abs(a[0]) < 0.9 else Y), 180)
-    return turn(c / s, np.degrees(np.arctan2(s, a @ b)))
+        return np.eye(3) if a @ b > 0 else turn(cross(a, X if abs(a[0]) < 0.9 else Y), 180)
+    return turn(c / s, math.degrees(math.atan2(s, a @ b)))
 
 
 def frame(main, side):
     """Columns: main direction, the part of side across it, and their cross product."""
-    m = unit(main)
-    s = unit(np.asarray(side, float) - m * (np.asarray(side, float) @ m))
-    return np.stack([m, s, np.cross(m, s)], 1)
+    m, side = unit(main), np.asarray(side, float)
+    s = unit(side - m * (side @ m))
+    return np.array([m, s, cross(m, s)]).T
 
 
 def swing_twist(rel, axis):
@@ -67,9 +87,15 @@ def swing_twist(rel, axis):
     return swing, swing.T @ rel
 
 
+def ease(a, low=0.0, high=1.0):
+    """From 0 to 1 between low and high, starting and stopping gently."""
+    u = np.clip((a - low) / (high - low), 0, 1)
+    return u * u * (3 - 2 * u)
+
+
 def angle(a, b):
     a, b = unit(a), unit(b)
-    return float(np.degrees(np.arctan2(np.linalg.norm(np.cross(a, b)), a @ b)))
+    return math.degrees(math.atan2(length(cross(a, b)), a @ b))
 
 
 def to_quat(m):
@@ -142,6 +168,10 @@ class Solved:
 class Rig:
     SPINE = ("spine05", "spine04", "spine03", "spine02", "spine01")
     NECK = ("neck01", "neck02", "neck03")
+    # The flesh that bunches up beside the neck as an arm goes overhead. For each lump: how far it moves, how
+    # far that reaches along and across the arm, its middle seen from the shoulder joint (along the arm, towards
+    # the neck) and which way it moves (towards the neck, along the arm). Metres.
+    BUNCH = ((.055, .085, .050, .055, -.005, 1, 0), (.040, .045, .040, -.010, .040, .25, 1))
 
     def __init__(self, path=CHARACTER):
         z = np.load(path)
@@ -150,6 +180,9 @@ class Rig:
         self.ix = {n: i for i, n in enumerate(self.names)}
         self.parent, self.head, self.tail = z["parent"], z["head"].astype(float), z["tail"].astype(float)
         self.weights, self.mirror = z["W"].astype(np.float32), z["mi"]
+        self.raised = self.weights.copy()                  # the weights with the arms up
+        if "raised" in z:                                  # not yet, while the figure is being built
+            self.raised[z["raised_at"]] = z["raised"]
         self.data = z
         self._measure()
         self._prepare_skin()
@@ -174,7 +207,7 @@ class Rig:
                 leg=dict(upper=kn - hp, fore=an - kn, hinge=unit(np.cross(ahead, kn - hp))), flat=flat)
 
         # the sole: how high the ankle is when the foot stands flat, and the vertices that touch the floor
-        self.sole = {}
+        self.sole, self._palms = {}, {}
         for s in SIDES:
             i = self.ix[f"foot.{s}"]
             foot = self.weights[:, [k for k, n in enumerate(self.names) if n == f"foot.{s}" or (n.startswith("toe") and n.endswith("." + s))]]
@@ -182,6 +215,24 @@ class Rig:
             high = ((self.rest[on] - self.head[i]) @ self.limb[s]["flat"].T)[:, 2]
             self.ankle_height = -float(np.sort(high)[:30].mean())
             self.sole[s] = on[high < -self.ankle_height + 0.006]
+
+    @cached_property
+    def ball(self):
+        """The joints of the toes, seen from the ankle of a flat foot."""
+        flat = self.limb["L"]["flat"]
+        return np.mean([flat @ (self.joint(f"toe{n}-1.L") - self.joint("foot.L")) for n in (1, 2, 3)], 0) * [0, 1, 1]
+
+    def palm(self, s):
+        """The skin that a flat hand rests on, and the middle of it, in the rest pose."""
+        if s not in self._palms:
+            axes = self.hand_axes(s)
+            middle = axes["knuckles"].mean(0) - axes["along"] * .025
+            v = self.rest - middle
+            near = np.where((np.abs(v @ axes["across"]) < .028) & (np.abs(v @ axes["along"]) < .024) & (np.abs(v @ axes["palm"]) < .05))[0]
+            deep = v[near] @ axes["palm"]
+            level = np.percentile(deep, 97)
+            self._palms[s] = near[deep > level - .004], middle + axes["palm"] * level
+        return self._palms[s]
 
     def flat_foot(self, s, out=0.0):
         """The rotation of a foot that stands flat, its toes turned out by so many degrees."""
@@ -193,7 +244,8 @@ class Rig:
 
     # ------------------------------------------------------------ solving
 
-    def solve(self, pose: Pose) -> Solved:
+    def solve(self, pose: Pose, only=None) -> Solved:
+        """Works out every bone. With `only` a side, just the trunk and that arm: quicker, for finding a hand's place."""
         n = len(self.names)
         G, at, done = np.tile(np.eye(3), (n, 1, 1)), np.zeros((n, 3)), np.zeros(n, bool)
         fixed, angles, reach = {}, {}, {}
@@ -231,8 +283,13 @@ class Rig:
             blade = chest @ turn(Y, -m * pose.shoulder_up[s]) @ turn(Z, -m * pose.shoulder_forward[s])
             put(f"clavicle.{s}", blade)
             place(self.ix[f"clavicle.{s}"])
+            if only and s != only:
+                continue
             if s in pose.arms:
                 self._arm(s, pose.arms[s], blade, chest, put, place, at, angles, reach)
+            if only:
+                place(self.ix[f"wrist.{s}"])
+                return Solved(G, at, angles, reach)
             place(root)
             if s in pose.legs:
                 self._leg(s, pose.legs[s], pose.pelvis, put, place, at, angles, reach)
@@ -257,13 +314,13 @@ class Rig:
     def _two_bones(self, start, target, a, b, pole):
         """The middle joint of a two-bone chain, and how far the target was out of reach."""
         d = target - start
-        dist = np.linalg.norm(d)
+        dist = length(d)
         longest, shortest = (a + b) * 0.9995, abs(a - b) * 1.001
-        reach = np.clip(dist, shortest, longest)
+        reach = min(max(dist, shortest), longest)
         d = unit(d)
         end = start + d * reach
         x = (a * a - b * b + reach * reach) / (2 * reach)
-        h = np.sqrt(max(a * a - x * x, 0))
+        h = math.sqrt(max(a * a - x * x, 0))
         side = unit(pole - d * (pole @ d))
         return start + d * x + side * h, end, abs(dist - reach), side
 
@@ -279,13 +336,16 @@ class Rig:
             start = at[c] + blade @ (self.head[i] - self.head[c]) + cap @ (self.joint(f"upperarm01.{s}") - self.head[i])
             elbow, wrist, miss, side = self._two_bones(start, arm.wrist, a, b, arm.elbow)
             upper, fore = elbow - start, wrist - elbow
-            hinge = np.cross(upper, fore)
-            hinge = unit(hinge) if np.linalg.norm(hinge) > 1e-4 * a * b else unit(np.cross(side, unit(wrist - start)))
+            hinge = cross(upper, fore)
+            hinge = unit(hinge) if length(hinge) > 1e-4 * a * b else unit(cross(side, unit(wrist - start)))
             g = frame(upper, hinge) @ frame(limb["upper"], limb["hinge"]).T
             swing, twist = swing_twist(blade.T @ g, unit(limb["upper"]))
             cap = blade @ part(swing, 0.30)
         reach[f"hand.{s}"] = miss
-        put(f"upperarm01.{s}", blade @ swing @ part(twist, 0.35), start)
+        u = chest.T @ unit(upper)
+        high = angle(u, -Z)
+        # overhead, the arm's turn about itself would drag the chest round the shoulder
+        put(f"upperarm01.{s}", blade @ swing @ part(twist, 0.35 - 0.30 * ease(high, 95, 160)), start)
         put(f"upperarm02.{s}", blade @ swing @ part(twist, 0.85), start + g @ (self.joint(f"upperarm02.{s}") - self.joint(f"upperarm01.{s}")))
         f = frame(fore, hinge) @ frame(limb["fore"], limb["hinge"]).T
         wrist_swing, roll = swing_twist(f.T @ arm.hand, unit(limb["fore"]))
@@ -294,9 +354,8 @@ class Rig:
         put(f"wrist.{s}", arm.hand, wrist)
         # anatomical angles, for the checks
         m = 1 if s == "L" else -1
-        u = chest.T @ unit(upper)
         angles[f"elbow.{s}"] = angle(upper, fore)
-        angles[f"arm_raise.{s}"] = angle(u, -Z)
+        angles[f"arm_raise.{s}"] = high
         angles[f"arm_out.{s}"] = float(np.degrees(np.arctan2(m * u[0], -u[1])))   # 0 ahead, 90 to the side, over 90 behind
         angles[f"forearm_roll.{s}"] = float(np.degrees(to_rotvec(roll) @ unit(limb["fore"]))) * m
         # the wrist, from how the forearm runs into the hand
@@ -313,7 +372,7 @@ class Rig:
         knee, ankle, miss, side = self._two_bones(start, leg.ankle, a, b, leg.knee)
         reach[f"foot.{s}"] = miss
         upper, fore = knee - start, ankle - knee
-        hinge = np.cross(side, unit(ankle - start))
+        hinge = cross(side, unit(ankle - start))
         g = frame(upper, hinge) @ frame(limb["upper"], limb["hinge"]).T
         swing, twist = swing_twist(pelvis.T @ g, unit(limb["upper"]))
         put(f"upperleg01.{s}", pelvis @ swing @ part(twist, 0.45), start)
@@ -333,11 +392,12 @@ class Rig:
         angles[f"hip_out.{s}"] = float(np.degrees(np.arcsin(np.clip(m * u[0], -1, 1))))
         shin = -unit(fore)
         angles[f"ankle.{s}"] = float(np.degrees(np.arctan2(shin @ ahead, shin @ sole_up)))   # shin leaning over the foot
-        # how far the knee points away from the toes, seen from above; a nearly straight leg has no such direction
+        # how far the knee points away from the toes, looking down on the sole; a nearly straight leg has no such
+        # direction, and over an upright shin a knee a little to the side says little
         angles[f"knee_over_toes.{s}"] = 0.0
         if angles[f"knee.{s}"] > 35:
-            toes, out = unit(ahead * [1, 1, 0]), unit((knee - ankle) * [1, 1, 0])
-            angles[f"knee_over_toes.{s}"] = m * float(np.degrees(np.arctan2(np.cross(toes, out) @ Z, toes @ out)))
+            out = knee - ankle
+            angles[f"knee_over_toes.{s}"] = m * math.degrees(math.atan2(cross(ahead, out) @ sole_up, max(abs(ahead @ out), 0.12)))
 
     # ------------------------------------------------------------ hands
 
@@ -358,8 +418,6 @@ class Rig:
     # ------------------------------------------------------------ skin
 
     def _prepare_skin(self):
-        import scipy.sparse as sp
-
         n = len(self.rest)
         q, t = self.quads, self.tris
         e = np.vstack([q[:, [i, (i + 1) % 4]] for i in range(4)] + [t[:, [i, (i + 1) % 3]] for i in range(3)])
@@ -369,52 +427,91 @@ class Rig:
         self.average = sp.diags(1 / np.asarray(A.sum(1)).ravel()) @ A
         self.neighbour = A.indices[A.indptr[:-1]]
         # Joints fold and crease; bones don't. Smooth where several bones share the skin.
-        share = (self.weights ** 2).sum(1)
-        mixed = np.clip((1 - share) / 0.45, 0, 1)
-        for _ in range(8):
-            mixed = np.maximum(mixed, 0.5 * (mixed + self.average @ mixed))
         finger = self.weights[:, [i for i, b in enumerate(self.names) if b.startswith(("finger", "toe", "metacarpal"))]].sum(1)
-        self.mush = mixed * (1 - 0.85 * np.clip(finger, 0, 1))
+
+        def folds(weights):
+            mixed = np.clip((1 - (weights ** 2).sum(1)) / 0.45, 0, 1)
+            for _ in range(8):
+                mixed = np.maximum(mixed, 0.5 * (mixed + self.average @ mixed))
+            return mixed * (1 - 0.85 * np.clip(finger, 0, 1))
+        self._mush = folds(self.weights), folds(self.raised)
+        # Dual quaternions keep limbs round at a twist, plain blending keeps bent joints from bulging. This is how
+        # much of the first is used; less of it round a raised shoulder.
+        girdle = self.raised[:, [i for i, b in enumerate(self.names) if b.startswith(("clavicle", "shoulder"))]].sum(1)
+        self._volume = np.full(n, 0.75), 0.75 - 0.45 * np.clip(girdle / 0.6, 0, 1)
+        # few bones move any one point, so both sets of weights are kept as sparse ones with the same pattern
+        pattern = sp.csr_matrix((self.weights > 0) | (self.raised > 0))
+        self._of, self._bones, self._starts = np.repeat(np.arange(n), np.diff(pattern.indptr)), pattern.indices, pattern.indptr
+        self._w = self.weights[self._of, self._bones].astype(float), self.raised[self._of, self._bones].astype(float)
         self._pivot = self.weights.argmax(1)
-        base = self._smoothed(self.rest)
+        corners = np.concatenate([q.T.ravel(), t.T.ravel()])
+        face = np.concatenate([np.tile(np.arange(len(q)), 4), np.tile(len(q) + np.arange(len(t)), 3)])
+        self._faces = sp.csr_matrix((np.ones(len(corners)), (corners, face)), shape=(n, len(q) + len(t)))
+        base = self.smoothed(self.rest)
         self._delta = np.einsum("nji,nj->ni", self._frames(base), self.rest - base)
 
-    def _smoothed(self, v, rounds=14):
+    def smoothed(self, v, rounds=14):
         for _ in range(rounds):
             v = v + 0.5 * (self.average @ v - v)
         return v
 
+    def normals(self, v):
+        q, t = self.quads, self.tris
+        across = np.vstack([cross_rows(v[q[:, 2]] - v[q[:, 0]], v[q[:, 3]] - v[q[:, 1]]), cross_rows(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])])
+        out = self._faces @ across
+        return out / np.maximum(np.sqrt(np.einsum("ij,ij->i", out, out)), 1e-12)[:, None]
+
     def _frames(self, v):
-        normal = normals(v, self.quads, self.tris)
+        normal = self.normals(v)
         t = v[self.neighbour] - v
         t -= normal * np.einsum("ij,ij->i", t, normal)[:, None]
-        t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-12)
-        return np.stack([normal, t, np.cross(normal, t)], 2)
+        t /= np.maximum(np.sqrt(np.einsum("ij,ij->i", t, t)), 1e-12)[:, None]
+        return np.stack([normal, t, cross_rows(normal, t)], 2)
 
-    def skin(self, solved: Solved, volume=0.75):
-        """The deformed surface. Dual quaternions keep limbs round at a twist, plain blending keeps
-        bent joints from bulging; `volume` mixes the two. Then joints are smoothed while the sculpted
-        detail is put back (a delta mush)."""
+    def skin(self, solved: Solved):
+        """The deformed surface: every point follows its bones, then joints are smoothed while the sculpted
+        detail is put back (a delta mush). As an arm goes up, its turn is spread over the collarbone and the
+        shoulder blade too."""
+        left, right = (ease(solved.angles.get(f"arm_raise.{s}", 0.0), 25, 85) for s in SIDES)
+        v, up = self.rest, np.where(self.rest[:, 0] > 0, left, right)
+        (volume, mush), (w0, w1) = (a + up * (b - a) for a, b in (self._volume, self._mush)), self._w
+        w, volume, size = w0 + up[self._of] * (w1 - w0), volume[:, None], (len(v), len(self.names))
         G, move = solved.turn, solved.at - np.einsum("bij,bj->bi", solved.turn, self.head)
-        W, v = self.weights, self.rest
-        plain = np.einsum("vb,bij->vij", W, G, optimize=True)
-        linear = np.einsum("vij,vj->vi", plain, v) + W @ move
+        plain = sp.csr_matrix((w, self._bones, self._starts), size) @ np.hstack([G.reshape(-1, 9), move])
+        linear = np.einsum("vij,vj->vi", plain[:, :9].reshape(-1, 3, 3), v) + plain[:, 9:]
         q = to_quat(G)
         dual = 0.5 * quat_mul(np.concatenate([np.zeros((len(move), 1)), move], 1), q)
-        sign = np.sign(q[self._pivot] @ q.T)
-        sign[sign == 0] = 1
-        w = W * sign
-        real, du = w @ q, w @ dual
-        norm = np.linalg.norm(real, axis=1, keepdims=True)
-        real, du = real / norm, du / norm
-        du -= real * np.einsum("ij,ij->i", real, du)[:, None]
+        sign = np.where(q @ q.T < 0, -1.0, 1.0)[self._pivot[self._of], self._bones]
+        both = sp.csr_matrix((w * sign, self._bones, self._starts), size) @ np.hstack([q, dual])
+        both /= np.sqrt(np.einsum("ij,ij->i", both[:, :4], both[:, :4]))[:, None]
+        real, du = both[:, :4], both[:, 4:]
+        du = du - real * np.einsum("ij,ij->i", real, du)[:, None]
         r, xyz = real[:, :1], real[:, 1:]
-        turned = v + 2 * np.cross(xyz, np.cross(xyz, v) + r * v)
-        shift = 2 * (r * du[:, 1:] - du[:, :1] * xyz + np.cross(xyz, du[:, 1:]))
+        turned = v + 2 * cross_rows(xyz, cross_rows(xyz, v) + r * v)
+        shift = 2 * (r * du[:, 1:] - du[:, :1] * xyz + cross_rows(xyz, du[:, 1:]))
         out = volume * (turned + shift) + (1 - volume) * linear
-        base = self._smoothed(out)
+        base = self.smoothed(out)
         mushed = base + np.einsum("nij,nj->ni", self._frames(base), self._delta)
-        return out + self.mush[:, None] * (mushed - out)
+        return self._bunch(solved, out + mush[:, None] * (mushed - out))
+
+    def _bunch(self, solved, v):
+        for s, m in zip(SIDES, (1, -1)):
+            high = ease(solved.angles.get(f"arm_raise.{s}", 0.0), 95, 170)
+            if high < 1e-3:
+                continue
+            joint, elbow, low, neck = (solved.at[self.ix[b]] for b in (f"upperarm01.{s}", f"lowerarm01.{s}", "neck01", "neck03"))
+            along = unit(elbow - joint)
+            to = frame(along, neck - joint)                            # along the arm, towards the neck, and across both
+            near = np.where(np.linalg.norm(v - joint, axis=1) < 0.30)[0]
+            at = (v[near] - joint) @ to
+            beside = high * ease(m * ((v[near] - low) @ solved.turn[self.ix["spine01"]][:, 0]), .03, .10)
+            move = np.zeros((len(near), 3))
+            for far, long, wide, x, y, towards, up in self.BUNCH:
+                lump = np.exp(-(((at - [x, y, 0]) / [long, wide, 1.3 * wide]) ** 2).sum(1) / 2)
+                move += (far * beside * lump)[:, None] * unit([up, towards, 0])
+            v = v.copy()
+            v[near] += move @ to.T
+        return v
 
 
 def bend_in_plane(start, end, a, b, normal, usual):
@@ -422,12 +519,12 @@ def bend_in_plane(start, end, a, b, normal, usual):
     the knee over the toes, or the forearm under the bar. Close to straight, where that plane says little,
     it goes back to the usual direction."""
     d = end - start
-    far = np.clip(np.linalg.norm(d), abs(a - b) * 1.001, (a + b) * 0.9995)
+    far = min(max(length(d), abs(a - b) * 1.001), (a + b) * 0.9995)
     d = unit(d)
     x = (a * a - b * b + far * far) / (2 * far)
     h = np.sqrt(max(a * a - x * x, 1e-10))
     u = unit(usual - d * (usual @ d))
-    v = np.cross(d, u)
+    v = cross(d, u)
     along, across, goal = h * (normal @ u), h * (normal @ v), normal @ (end - start - d * x)
     size = max(np.hypot(along, across), 1e-9)
     middle, half = np.arctan2(across, along), np.arccos(np.clip(goal / size, -1, 1))
@@ -442,6 +539,12 @@ def mirrored(m):
     """The same rotation on the other side of the body."""
     f = np.diag([-1.0, 1, 1])
     return f @ m @ f
+
+
+def cross_rows(a, b):
+    """Cross products of two lists of vectors."""
+    (ax, ay, az), (bx, by, bz) = a.T, b.T
+    return np.stack([ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx], 1)
 
 
 def normals(v, quads, tris=None):

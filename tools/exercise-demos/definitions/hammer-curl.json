@@ -1,0 +1,12 @@
+{
+  "id": "hammer-curl",
+  "movement": "curl",
+  "start": "concentric",
+  "camera": "standing",
+  "lead": "side",
+  "load": "dumbbells",
+  "grip": {"type": "neutral", "deep": 0.016, "stack": 0.2},
+  "stance": {"width": 0.32, "toesOut": 10, "knee": 9, "lean": 0},
+  "range": {"upperArm": [2, 7], "out": 9, "elbow": [9, 126]},
+  "fold": [0.05, -1, 0]
+}

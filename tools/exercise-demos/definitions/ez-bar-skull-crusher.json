@@ -1,0 +1,14 @@
+{
+  "id": "ez-bar-skull-crusher",
+  "movement": "skull crusher",
+  "start": "eccentric",
+  "camera": "lying",
+  "lead": "side",
+  "bench": {"back": 0},
+  "grip": {"type": "overhand", "deep": 0.016, "stack": 0.3},
+  "stance": {"width": 0.56, "ahead": 0.42, "toesOut": 15},
+  "arch": [-3, -4, -3, 0, 0],
+  "blades": {"up": 0, "forward": -4},
+  "elbows": [0.12, -1, 0.6],
+  "range": {"upperArm": [98, 104], "elbow": [8, 105]}
+}

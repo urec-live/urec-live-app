@@ -1,0 +1,15 @@
+{
+  "id": "chin-up",
+  "movement": "pull-up",
+  "start": "concentric",
+  "camera": "standing",
+  "lead": "side",
+  "bar": 2.34,
+  "grip": {"type": "underhand", "width": 0.4, "deep": 0.016, "stack": [0.3, 0.5]},
+  "legs": {"hip": 14, "knee": 24, "point": 26},
+  "arch": [-1, -2, -2, -1, 0],
+  "range": {"elbow": [7, 142], "lean": [0, -24], "leaning": [0, 0.7], "neck": [-4, 4]},
+  "elbows": {"hang": [-0.1, -1, 0], "top": [0.05, -0.7, -1]},
+  "path": {"below": [0.585, 0.135]},
+  "blades": {"up": [22, -4], "forward": [4, -10], "first": [0, 0.6]}
+}

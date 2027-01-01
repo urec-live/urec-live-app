@@ -1,0 +1,13 @@
+{
+  "id": "cable-triceps-pushdown",
+  "movement": "elbow extension",
+  "start": "concentric",
+  "camera": "seated",
+  "lead": "side",
+  "attachment": "bar",
+  "pulley": [0, -0.62, 2.02],
+  "grip": {"type": "overhand", "width": 0.36, "deep": 0.016, "stack": 0.35},
+  "stance": {"width": 0.32, "toesOut": 10, "knee": 12, "lean": 8},
+  "range": {"upperArm": [17, 14], "elbow": [108, 9], "allowed": [4, 26]},
+  "elbows": [0.2, 1, -0.3]
+}

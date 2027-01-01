@@ -1,0 +1,16 @@
+{
+  "id": "decline-push-up",
+  "movement": "push-up",
+  "start": "eccentric",
+  "camera": "prone",
+  "lead": "side",
+  "bench": 0.42,
+  "neck": -5,
+  "line": -7,
+  "stance": {"width": 0.2, "toes": 0.02, "ankle": 25, "knee": 4, "hands": 0.58},
+  "grip": {"type": "overhand", "along": [-0.12, -1, -0.025]},
+  "elbows": [0.75, 0.8, 0.35],
+  "range": {"arms": -0.56, "elbow": 7, "chest": 0.035},
+  "path": {"hands": 0.0},
+  "blades": {"up": 0, "forward": [10, -8]}
+}

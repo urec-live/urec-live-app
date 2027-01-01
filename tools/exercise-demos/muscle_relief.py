@@ -24,9 +24,29 @@ PICTURES = {"front": ((33, 23, 328, 470), ((1, 0, 0), (0, 0, 1), (0, -1, 0))),
             "back": ((400, 700, 697, 1160), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)))}
 
 
+# The design's arms hang further back than the figure's. By height, where the front and the back of an arm are in the
+# side picture: first in the design, then on the figure. Centimetres, as in demos/muscles.py.
+ARMS = np.array([
+    (152, 0, 9, 0, 9), (150, -.3, 10.4, -2.4, 10.4), (148, -1.8, 11.6, -4.2, 11.7), (146, -2.25, 12.6, -5.9, 11.5), (144, -2.2, 12.9, -6.7, 10.9),
+    (142, -1.8, 12.7, -6.7, 10), (140.4, -.8, 12.3, -6, 9.2), (139.4, -.1, 12.5, -2.6, 9.1), (138, .6, 13, -1.9, 9.2), (136, .1, 13.6, -1.8, 9.2),
+    (134, .05, 13.6, -2.4, 8.8), (132, .15, 13.5, -3.3, 8.3), (130, .2, 13.1, -4.4, 7.6), (128, .45, 12.4, -5.3, 6.6), (126, .9, 12.05, -5.95, 5.7),
+    (124, 1.5, 11.95, -6.2, 4.6), (122, 2.4, 11.7, -5.8, 4.4), (120.2, 3.7, 11.7, -4.9, 5.3), (118, 3, 11.75, -4.4, 5.95), (116, 2.2, 11.4, -4, 6.05),
+    (114, 1.9, 11.2, -3.75, 5.95), (112, 1.65, 11, -3.65, 5.6), (110, 1.55, 10.6, -3.7, 5.3), (108, 1.7, 10, -3.85, 4.7), (106, 1.75, 9.3, -4.15, 3.9),
+    (104, 1.5, 8.3, -4.5, 2.9), (102, 1.1, 7.4, -4.85, 2.1), (100, .5, 6.6, -5.2, 1.4), (98, .1, 6, -5.3, .6), (94, .1, 6, .1, 6)])[::-1]
+HAND = (-.042, .070), (.790, .975)                   # where the design's hand lies on its thigh, in metres
+
+
 def linear(c):
     c = c / 255
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def on_arm(up, right):
+    """For places on the figure in the side picture, in metres: whether an arm is there, and where that spot of the
+    arm is in the design."""
+    a0, a1, b0, b1 = (np.interp(100 * up, ARMS[:, 0], ARMS[:, k]) / 100 for k in (1, 2, 3, 4))
+    arm = (right > b0) & (right < b1) & (up > .94) & (up < 1.52)
+    return arm, np.where(arm, a0 + (right - b0) * (a1 - a0) / (b1 - b0), right), np.minimum(np.abs(right - b0), np.abs(right - b1)), a1
 
 
 def outline(p):
@@ -151,7 +171,15 @@ def main():
         centre = (xs.min() + xs.max() + 1) / 2
         # the picture, resampled to the height map's pixels
         i, j = np.mgrid[0:TALL, 0:WIDE]
-        at = [bottom - .5 - (TALL - i - 8.5) / PER_M * scale, centre - .5 + (j + .5 - WIDE / 2) / PER_M * scale]
+        up, right, sound = (TALL - i - 8.5) / PER_M, (j + .5 - WIDE / 2) / PER_M, 1
+        if name == "side":
+            arm, right, seam, back = on_arm(up, right)
+            # beside an arm the two don't match to the pixel, and behind the figure's comes what is left of the design's
+            beside = np.clip((seam - .004) / .016, 0, 1) * np.where(arm | (right < 0), 1, np.clip((right - back - .005) / .02, 0, 1))
+            sound = np.where((up > .94) & (up < 1.50), beside, 1)
+            off = np.hypot(*(np.maximum(0, np.maximum(low - q, q - high)) for (low, high), q in zip(HAND, (right, up))))
+            sound = np.where(arm, sound, sound * np.clip(off / .015, 0, 1))
+        at = [bottom - .5 - up * scale, centre - .5 + right * scale]
         light = nd.map_coordinates(linear(p) @ [.2126, .7152, .0722], at, order=1, mode="nearest")
         seen = nd.map_coordinates(body.astype(float), at, order=1) > .5
         depth = surface(v, tris, axes, middle)
@@ -168,7 +196,7 @@ def main():
         crease = np.where(mask, np.clip(1 - soft, 0, .6), 0)
         # nothing is certain next to an outline, where the picture and the body don't match to the pixel
         step = np.maximum(*[np.abs(np.nan_to_num(np.gradient(np.where(np.isfinite(depth), depth, 9), axis=k), nan=9)) for k in (0, 1)])
-        sure = good * np.clip((nd.distance_transform_edt(mask & (step < .014)) - 2) / 5, 0, 1)
+        sure = good * np.clip((nd.distance_transform_edt(mask & (step < .014)) - 2) / 5, 0, 1) * sound
         print(f"{name}: {mask.sum()} pixels, heights {(1000 * np.percentile(rise[mask], [2, 50, 98])).round(1)} mm, shading explained {explained:.2f}")
         fade = np.minimum(1, sure * 2)
         rise = (rise - spread(rise, mask, 16)) * mask                      # the three pictures agree on the average

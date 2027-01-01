@@ -53,7 +53,8 @@ class Demo:
         self.exercise = catalog_entry(key)
         self.rig = rig
         self.movement = MOVEMENTS[self.spec["movement"]](rig, self.spec)
-        self.schedule = schedule(self.exercise["tempo"], self.spec["start"], count)
+        # a definition may put a number where the catalog's tempo only has words
+        self.schedule = schedule({**self.exercise["tempo"], **self.spec.get("tempo", {})}, self.spec["start"], count)
         self.frames = [self.movement.frame(k) for k in positions(count)]
         self.skins = [rig.skin(f.solved) for f in self.frames]
         self.views = fit(self.spec["camera"], self.everything())
@@ -62,6 +63,8 @@ class Demo:
         """Every point that has to stay in the picture."""
         points = [v[::7] for v in self.skins]
         for p in self.movement.gear:
+            if p.name in self.movement.cropped:
+                continue
             places = [f.gear[p.name] for f in self.frames] if p.moves else [(np.eye(3), np.zeros(3))]
             points += [p.vertices @ np.asarray(r).T + t for r, t in places]
         return np.vstack(points)

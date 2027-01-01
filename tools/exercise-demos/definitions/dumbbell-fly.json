@@ -1,0 +1,14 @@
+{
+  "id": "dumbbell-fly",
+  "movement": "dumbbell fly",
+  "start": "concentric",
+  "camera": "lying",
+  "lead": "front",
+  "bench": {"back": 0},
+  "grip": {"type": "neutral", "deep": 0.018, "stack": 0.3},
+  "stance": {"width": 0.56, "ahead": 0.42, "toesOut": 15},
+  "arch": [-4, -5, -4, 0, 0],
+  "blades": {"up": -4, "forward": [-14, -8]},
+  "arms": {"closed": [0.08, -1, -0.05], "open": [1, 0.03, -0.22], "roll": 78},
+  "range": {"elbow": 22}
+}

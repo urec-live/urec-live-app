@@ -1,0 +1,13 @@
+{
+  "id": "straight-arm-pulldown",
+  "movement": "straight-arm pulldown",
+  "start": "concentric",
+  "camera": "seated",
+  "lead": "side",
+  "pulley": [0, -1.0, 2.05],
+  "grip": {"type": "overhand", "width": 0.42, "deep": 0.016, "stack": 0.3},
+  "stance": {"width": 0.32, "toesOut": 10, "knee": 14, "lean": 20},
+  "range": {"upperArm": [142, 26], "elbow": 14},
+  "elbows": [0.6, 0.5, -0.6],
+  "blades": {"up": [20, 0], "forward": [6, -4]}
+}

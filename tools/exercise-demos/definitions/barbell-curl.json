@@ -1,0 +1,12 @@
+{
+  "id": "barbell-curl",
+  "movement": "curl",
+  "start": "concentric",
+  "camera": "standing",
+  "lead": "side",
+  "load": "barbell",
+  "grip": {"type": "underhand", "width": 0.43, "deep": 0.016, "stack": 0.2},
+  "stance": {"width": 0.32, "toesOut": 10, "knee": 9, "lean": 0},
+  "range": {"upperArm": [6, 10], "elbow": [8, 130]},
+  "elbows": [-0.11, 1, -0.2]
+}

@@ -3,9 +3,9 @@ from copy import copy, deepcopy
 
 import numpy as np
 import pytest
-from conftest import the_rig
 
 from demos.checks import Checker
+from demos.rig import Y, turn
 from demos.timing import positions
 
 
@@ -19,18 +19,10 @@ def test_every_check_passes(demo):
     assert failed(demo) == set()
 
 
-@pytest.mark.parametrize("count", [5, 12, 20, 39])
-def test_no_form_rule_goes_missing_with_another_number_of_poses(demo, count):
-    """Rules for the end of the movement once vanished because the last pose was at 0.9999999."""
-    checker = Checker(demo.rig, demo.movement)
-    frames = [demo.movement.frame(k) for k in positions(count)]
-    assert {r.name for r in checker.form(frames)} == {r.name for r in checker.form(demo.frames)}
-
-
-def test_each_exercise_has_rules_of_its_own_for_the_end(demo):
-    names = {r.name for r in Checker(demo.rig, demo.movement).form(demo.frames)}
-    assert {"squat": "form: hip above the knee", "bench press": "form: upper arm from the trunk at the chest",
-            "lat pulldown": "form: bar above the collarbone notch"}[demo.spec["movement"]] in names
+def test_each_exercise_has_rules_for_an_end_of_the_movement(demo):
+    """Such rules once vanished, because the last pose was at 0.9999999."""
+    first, middle, last = ({rule[0] for rule in demo.frames[i].form} for i in (0, 3, 6))
+    assert (first | last) - middle
 
 
 def test_no_joint_twitches_in_a_full_render(demo):
@@ -39,20 +31,49 @@ def test_no_joint_twitches_in_a_full_render(demo):
     assert np.linalg.norm(np.diff(joints, 2, axis=0), axis=2).max() < 9 / 19 ** 2
 
 
+ONE_ARM = {"cable-lateral-raise", "one-arm-dumbbell-row"}
+ONE_FOOT_AHEAD = {"bulgarian-split-squat", "cable-fly", "face-pull", "one-arm-dumbbell-row", "overhead-cable-triceps-extension"}
+
+
 def test_both_sides_move_alike(demo):
+    bones = () if demo.spec["id"] in ONE_ARM else ("lowerarm01", "wrist")
+    bones += () if demo.spec["id"] in ONE_FOOT_AHEAD else ("lowerleg01", "foot")
     for solved in (f.solved for f in demo.frames):
-        for bone in ("lowerarm01", "wrist", "lowerleg01", "foot"):
-            left, right = (solved.at[the_rig().ix[f"{bone}.{s}"]] for s in "LR")
-            assert np.allclose(left, right * [-1, 1, 1], atol=2e-3)
+        for bone in bones:
+            left, right = (solved.at[demo.rig.ix[f"{bone}.{s}"]] for s in "LR")
+            assert np.allclose(left, right * [-1, 1, 1], atol=2e-3), bone
+
+
+def test_the_body_keeps_its_volume(demo):
+    """Skin that caves in at a joint or balloons there shows here first."""
+    t = np.vstack([demo.rig.quads[:, [0, 1, 2]], demo.rig.quads[:, [0, 2, 3]], demo.rig.tris])
+    rest, *posed = (np.einsum("ij,ij->", v[t[:, 0]], np.cross(v[t[:, 1]], v[t[:, 2]])) for v in (demo.rig.rest, *demo.skins))
+    assert .93 < min(posed) / rest and max(posed) / rest < 1.08
+
+
+def test_equipment_looks_like_what_the_checks_measure(demo):
+    """Every piece's surface lies on its own distance function, and its faces look outwards."""
+    for p in demo.movement.gear:
+        off = p.distance(p.vertices)
+        assert off.max() < .0015 and off.min() > -.008, p.name                                 # a plate's face is sunk 7 mm
+        volume = sum(np.dot(a, np.cross(b, c)) for f in p.faces for a, b, c in [p.vertices[[f[0], f[i], f[i + 1]]] for i in range(1, len(f) - 1)])
+        assert volume > 0, p.name
 
 
 # ------------------------------------------------------------ broken on purpose, with the squat
 
 def test_notices_a_hand_off_the_bar(squat):
     frames = deepcopy(squat.frames)
-    point, way = frames[3].holds["L"]
-    frames[3].holds["L"] = (point + [0, 0, .01], way)
+    frames[3].holds["L"].point += [0, 0, .01]
     assert "hands off the bar" in failed(squat, frames)
+
+
+def test_notices_a_bar_that_slides_or_turns_in_the_hands(squat):
+    frames = deepcopy(squat.frames)
+    r, t = frames[4].gear["bar"]
+    frames[4].gear["bar"] = (r, t + [.004, 0, 0])
+    frames[5].gear["bar"] = (r @ turn(Y, 2), frames[5].gear["bar"][1])
+    assert {"hands sliding along the bar", "hands turned on the bar"} <= failed(squat, frames)
 
 
 def test_notices_a_sliding_foot_and_a_lifted_heel(squat):
@@ -62,6 +83,27 @@ def test_notices_a_sliding_foot_and_a_lifted_heel(squat):
     skins[4][sole] += [0, 0, .008]
     assert {"left foot sliding", "left heel off the floor"} <= failed(squat, skins=skins)
     assert "right foot sliding" not in failed(squat, skins=skins)
+
+
+def test_notices_the_ball_of_a_foot_leaving_the_step(calves):
+    skins = [v.copy() for v in calves.skins]
+    skins[3][calves.rig.sole["R"]] += [0, 0, .006]
+    wrong = failed(calves, skins=skins)
+    assert "right ball of the foot off the step" in wrong and "left ball of the foot off the step" not in wrong
+
+
+def test_notices_a_palm_leaving_the_floor_or_sliding(push_up):
+    skins = [v.copy() for v in push_up.skins]
+    palm = push_up.rig.palm("L")[0]
+    skins[2][palm] += [0, 0, .008]
+    skins[4][palm] += [0, .004, 0]
+    wrong = failed(push_up, skins=skins)
+    assert {"left palm off the floor", "left palm sliding"} <= wrong and "right palm sliding" not in wrong
+
+
+def test_notices_a_body_hovering_over_its_seat(calves):
+    skins = [v + [0, 0, .04] for v in calves.skins]
+    assert "gap above the seat pad" in failed(calves, skins=skins)
 
 
 def test_notices_the_bar_going_through_the_body(squat):
