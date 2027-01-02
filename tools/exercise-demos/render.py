@@ -84,10 +84,12 @@ class Demo:
 
         scene = Scene(size, samples)
         # an exercise for one arm or leg at a time works one side
-        Figure(self.rig, scene, tint(self.rig, self.primary(), self.spec.get("works")) if tinted and self.primary() else None)
+        figure = Figure(self.rig, scene, tint(self.rig, self.primary(), self.spec.get("works")) if tinted and self.primary() else None)
         scene.floor()
         for p in self.movement.gear:
             scene.add(p.name, p.vertices, p.faces, p.material, sharp=35)
+        poses = range(len(self.frames)) if poses is None else poses
+        clothes = {i: figure.clothes.lay(self.skins[i], self.movement.gear, self.frames[i].gear) for i in poses}
         pictures = {}
         for view in self.views:
             if only and view.name not in only:
@@ -97,8 +99,8 @@ class Demo:
             for p in self.movement.gear:
                 scene.see_through(p.name, 0.32 if p.name in faint else None, 0.955 * np.abs(p.vertices[:, 1]).max() if "plate" in p.name else 0)
             pictures[view.name] = {}
-            for i in range(len(self.frames)) if poses is None else poses:
-                scene.move("figure", self.skins[i])
+            for i in poses:
+                figure.show(self.skins[i], clothes[i])
                 for name, (rotation, position) in self.frames[i].gear.items():
                     scene.place(name, rotation, position)
                 pictures[view.name][i] = scene.shoot()

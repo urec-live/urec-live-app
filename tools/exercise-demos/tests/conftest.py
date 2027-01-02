@@ -9,6 +9,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")          # several processes 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 
+from demos.clothes import Clothes  # noqa: E402
 from demos.rig import Rig  # noqa: E402
 from render import Demo  # noqa: E402
 
@@ -29,6 +30,11 @@ def the_rig():
     return Rig()
 
 
+@lru_cache
+def the_clothes():
+    return Clothes(the_rig())
+
+
 @lru_cache(8)
 def the_demo(key, count=7):
     return Demo(key, the_rig(), count)
@@ -37,6 +43,11 @@ def the_demo(key, count=7):
 @pytest.fixture
 def rig():
     return the_rig()
+
+
+@pytest.fixture
+def clothes():
+    return the_clothes()
 
 
 @pytest.fixture(params=EXERCISES)

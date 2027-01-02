@@ -14,7 +14,7 @@ differ by a few millimetres. So its sculpted surface is moved onto a clean mesh:
 4. Turn the joints back to the rest pose, give the limbs human proportions, taper the arms at the elbow
    and sculpt in the muscles of the Muscle balance design (muscle_relief.py read them off its pictures).
 5. Work out how the skin round the shoulders follows a raised arm.
-6. Save it with the skeleton, the weights and the cut of its briefs.
+6. Save it with the skeleton and the weights. Its clothes are made in demos/clothes.py.
 """
 import hashlib
 import json
@@ -751,8 +751,8 @@ LEG_BACK = ((0, .020, .030, .050, .075, .110, .150, .25), (.868, .874, .892, .91
 
 
 def briefs(posed, L, arms):
-    """How far inside the briefs each vertex lies, in metres (negative outside): below the waistband's upper
-    edge, and above the leg openings. The figure's material draws the edges where these are 0."""
+    """How far inside the design's briefs each vertex lies, in metres (negative outside): below the waistband's upper
+    edge, and above the leg openings. What the design shows there is cloth, so it isn't sculpted in."""
     x, y, z = np.abs(posed[:, 0]), posed[:, 1], posed[:, 2]
     back = smoothstep(y, -.03, .06)
     top = (1 - back) * (1.054 + .034 * np.clip(x / .145, 0, 1.1) ** 2) + back * (1.081 + .006 * np.clip(x / .145, 0, 1.1) ** 2)
@@ -857,7 +857,7 @@ def main():
     share *= (1 - smoothstep(worn.min(1), -.004, .008))[:, None]
     muscles *= 1 - smoothstep(worn.min(1), -.004, .008)
     figure = to_rest(q, w, bones, x, fit)
-    figure.update(quads=quads, tris=cap, briefs=.5 * (worn + worn[figure["mi"]]), places=places, share=.5 * (share + share[figure["mi"]]))
+    figure.update(quads=quads, tris=cap, places=places, share=.5 * (share + share[figure["mi"]]))
     human_proportions(figure)
     save(CACHE / "before-elbows.npz", figure)
     plain = taper_elbows(Rig(CACHE / "before-elbows.npz"))

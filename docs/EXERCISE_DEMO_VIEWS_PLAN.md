@@ -124,6 +124,7 @@ The owner knows proper lifting form and approves every exercise before it enters
 | Planned | Built | Why |
 | --- | --- | --- |
 | Repair the mannequin's mesh, add shorts | Its shape on a clean, closed CC0 mesh (MakeHuman's) that has fingers and a skeleton. Outline and muscles matched to the design, thighs and upper arms a little longer, briefs in the body's colour | The open edges and lumpy thighs tore when bent, and with short thighs a squat can't look right. The design shows briefs, not shorts |
+| The briefs (from January 2027 on) | A light sleeveless top and gray shorts in every render, with the muscles coloured on the cloth too | The owner asked for it after the pilot |
 | A Blender armature | Our own posing code; Blender only renders | Hands and feet land exactly, and the checks and tests run without Blender |
 | The mesh's muscle regions for the tint | Outlines traced over the design. Every exercise is tinted, and each muscle is traced when its first exercise needs it | The mesh's regions are rough boxes |
 | 70 mm lens | 120 mm | The near plate looked much bigger than the far one |

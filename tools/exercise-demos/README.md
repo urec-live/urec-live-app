@@ -1,8 +1,8 @@
 # Exercise demos
 
-Renders each exercise once, done by the green mannequin, from three angles: Front, Side and Back (Top when
-lying). The results are small looping WebP pictures. The app only plays those files: **nothing in the app may
-import from this folder**. The full plan is in `docs/EXERCISE_DEMO_VIEWS_PLAN.md`.
+Renders each exercise once, done by the green mannequin in a sleeveless top and shorts, from three angles: Front,
+Side and Back (Top when lying). The results are small looping WebP pictures. The app only plays those files:
+**nothing in the app may import from this folder**. The full plan is in `docs/EXERCISE_DEMO_VIEWS_PLAN.md`.
 
 ## Set up
 
@@ -84,6 +84,7 @@ photos are in the same storage.
 | `demos/moves/` | The movements, and the form rules each has to keep. `base.py` has what they share |
 | `demos/checks.py` | The automatic checks |
 | `demos/rig.py`, `demos/grip.py` | The skeleton, the skin and hands that close round a bar |
+| `demos/clothes.py` | The sleeveless top and the shorts |
 | `demos/gear.py`, `demos/machines.py` | Equipment, each piece with its own collision shape |
 | `demos/scene.py` | Lights, materials and rendering. The only file here that needs Blender |
 | `demos/views.py`, `demos/timing.py` | Cameras, and how long each pose stays |
@@ -101,6 +102,16 @@ screenshot isn't in this repository; ask the owner for it. If the design changes
 then `muscle_relief.py <screenshot>`, then `build_character.py --quick`. The places of the three pictures in
 the screenshot are at the top of `muscle_relief.py`, and so is where the arm lies in the Side picture: the
 design's arm hangs further back than the figure's.
+
+## Change the clothes
+
+The figure wears them in every render; there's no way to leave them off. The neckline and the armholes are outlined
+at the top of `demos/clothes.py`, the hems are in `Clothes` below. The colours are `CLOTHES` in `demos/scene.py`. Muscles
+are coloured on the cloth as well.
+
+The cloth isn't simulated. In each pose it's laid over the skin anew: pulled smooth, kept outside the skin, and
+pressed in by equipment and arms. So it doesn't swing or wrinkle. After a change, run `python figure.py` and look at the
+squat and the arms overhead, then run the tests: they look for skin coming through in every exercise.
 
 ## Licences
 

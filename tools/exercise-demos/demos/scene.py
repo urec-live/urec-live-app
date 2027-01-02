@@ -42,6 +42,8 @@ MATERIALS = {
     "pad": ("#2B3330", 0.62, 0.0),          # upholstery
     "cable": ("#15191A", 0.45, 0.0),
 }
+# The clothes: their colour, and how far inside the upper and the lower edge the stitches run, in metres
+CLOTHES = {"top": ("#D9DFD3", 0.012, 0.018), "shorts": ("#64756F", 0.034, 0.018)}
 
 
 def linear(colour):
@@ -112,7 +114,9 @@ class Scene:
         skin = nodes["Principled BSDF"]
         solid, _, ghost = name.partition(":")                     # "dark:0.2" is see-through dark, "dark:0.2:0.19" a ring
         if solid == "figure":
-            self._skin(nodes, links, skin)
+            self._skin(Nodes(nodes, links), skin)
+        elif solid in CLOTHES:
+            self._cloth(Nodes(nodes, links), skin, *CLOTHES[solid])
         else:
             colour, rough, metal = MATERIALS[solid]
             skin.inputs["Base Color"].default_value = (*linear(colour), 1)
@@ -140,77 +144,53 @@ class Scene:
             rim.inputs["To Min"].default_value, rim.inputs["To Max"].default_value = .03, alpha
             links.new(rim.outputs["Result"], skin.inputs["Alpha"])
 
-    def _skin(self, nodes, links, skin):
-        """Matte sage green, tinted where a muscle is highlighted, with briefs in the same colour: their
-        edges, their seams and the step from cloth to skin are drawn here, so they stay crisp at any size."""
-        def attribute(name):
-            node = nodes.new("ShaderNodeAttribute")
-            node.attribute_name = name
-            return node.outputs["Fac"]
-
-        def math_(kind, a, b=0.0, c=0.0):
-            node = nodes.new("ShaderNodeMath")
-            node.operation = kind
-            for socket, value in zip(node.inputs, (a, b, c)):
-                if isinstance(value, (int, float)):
-                    socket.default_value = value
-                else:
-                    links.new(value, socket)
-            return node.outputs[0]
-
-        def step(value, low, high):
-            node = nodes.new("ShaderNodeMapRange")
-            node.interpolation_type = "SMOOTHSTEP"
-            links.new(value, node.inputs["Value"])
-            node.inputs["From Min"].default_value, node.inputs["From Max"].default_value = low, high
-            return node.outputs["Result"]
-
-        def line(value, at, half):
-            """1 on a line, fading out to both sides."""
-            return math_("SUBTRACT", 1.0, step(math_("ABSOLUTE", math_("SUBTRACT", value, at)), 0.0, half))
-
-        waist, leg = attribute("waist"), attribute("leg")
-        inside = math_("MINIMUM", waist, leg)
-        cloth = step(inside, -0.0016, 0.0016)
-        edge = line(inside, -0.0012, 0.0045)
-        seam = math_("MULTIPLY", math_("MAXIMUM", line(waist, 0.026, 0.0035), math_("MULTIPLY", line(leg, 0.010, 0.0028), 0.45)), cloth)
-        groove = math_("MAXIMUM", math_("MULTIPLY", edge, 0.42), math_("MULTIPLY", seam, 0.22))
-
-        # the muscle lines that are finer than the mesh, from the height maps read off the design
+    def _skin(self, n, skin):
+        """Matte sage green, with the muscle lines that are finer than the mesh, from the height maps read off the
+        design."""
         maps = np.load(RELIEF)
         fine, crease = 0.0, 0.0
         for view, where in (("front", "across"), ("back", "across"), ("side", "along")):
-            place = nodes.new("ShaderNodeAttribute")
-            place.attribute_name = where
-            share = attribute(view)
+            place, share = n.attribute(where, "Vector"), n.attribute(view)
             for kind, scale in (("_fine", 1e-5), ("_crease", 1 / 255)):
-                image = nodes.new("ShaderNodeTexImage")
+                image = n.new("TexImage")
                 image.image, image.interpolation, image.extension = picture(view + kind, maps[view + kind] * scale), "Cubic", "CLIP"
-                links.new(place.outputs["Vector"], image.inputs["Vector"])
-                part = math_("MULTIPLY", image.outputs["Color"], share)
+                n.link(place, image.inputs["Vector"])
+                part = n.math("MULTIPLY", image.outputs["Color"], share)
                 if kind == "_fine":
-                    fine = math_("ADD", fine, part)
+                    fine = n.math("ADD", fine, part)
                 else:
-                    crease = math_("ADD", crease, part)
-        groove = math_("MAXIMUM", groove, math_("MINIMUM", math_("MULTIPLY", crease, CREASES), 0.55))
-
-        mix = nodes.new("ShaderNodeMix")
-        mix.data_type = "RGBA"
-        mix.inputs["A"].default_value = (*linear(FIGURE), 1)
-        mix.inputs["B"].default_value = (*linear(self.tint), 1)
-        links.new(step(attribute("tint"), -0.0025, 0.0025), mix.inputs["Factor"])
-        dark = nodes.new("ShaderNodeMix")
-        dark.data_type, dark.blend_type = "RGBA", "MULTIPLY"
-        links.new(groove, dark.inputs["Factor"])
-        links.new(mix.outputs["Result"], dark.inputs["A"])
-        dark.inputs["B"].default_value = (0.16, 0.20, 0.17, 1)
-        links.new(dark.outputs["Result"], skin.inputs["Base Color"])
-        bump = nodes.new("ShaderNodeBump")
-        bump.inputs["Distance"].default_value = 1.0                 # heights are in metres
-        cut = math_("SUBTRACT", math_("MULTIPLY", cloth, 0.0022), math_("MULTIPLY", seam, 0.0008))
-        links.new(math_("ADD", cut, math_("MULTIPLY", fine, FINE)), bump.inputs["Height"])
-        links.new(bump.outputs["Normal"], skin.inputs["Normal"])
+                    crease = n.math("ADD", crease, part)
+        self._colour(n, skin, FIGURE, n.math("MINIMUM", n.math("MULTIPLY", crease, CREASES), 0.55), n.math("MULTIPLY", fine, FINE))
         skin.inputs["Roughness"].default_value = 0.62
+
+    def _cloth(self, n, skin, colour, upper_stitch, lower_stitch):
+        """Plain fabric. The sheet is cut along the garment's edges here, and its stitches are drawn beside them."""
+        upper, lower = n.attribute("upper"), n.attribute("lower")
+        edge = n.math("MINIMUM", upper, lower)
+        seam = n.math("MAXIMUM", n.line(upper, upper_stitch, .0022), n.line(lower, lower_stitch, .0022))
+        groove = n.math("MAXIMUM", n.math("MULTIPLY", n.line(edge, 0, .004), .40), n.math("MULTIPLY", seam, .30))
+        self._colour(n, skin, colour, groove, n.math("MULTIPLY", seam, -.0008))
+        n.link(n.step(edge, -.0005, .0005), skin.inputs["Alpha"])
+        skin.inputs["Roughness"].default_value = 0.85
+
+    def _colour(self, n, skin, colour, groove, height):
+        """Colours the figure or its clothes: amber where a muscle is highlighted, darker in grooves, `height` metres
+        of relief."""
+        mix = n.new("Mix")
+        mix.data_type = "RGBA"
+        mix.inputs["A"].default_value = (*linear(colour), 1)
+        mix.inputs["B"].default_value = (*linear(self.tint), 1)
+        n.link(n.step(n.attribute("tint"), -0.0025, 0.0025), mix.inputs["Factor"])
+        dark = n.new("Mix")
+        dark.data_type, dark.blend_type = "RGBA", "MULTIPLY"
+        n.link(groove, dark.inputs["Factor"])
+        n.link(mix.outputs["Result"], dark.inputs["A"])
+        dark.inputs["B"].default_value = (0.16, 0.20, 0.17, 1)
+        n.link(dark.outputs["Result"], skin.inputs["Base Color"])
+        bump = n.new("Bump")
+        bump.inputs["Distance"].default_value = 1.0                 # heights are in metres
+        n.link(height, bump.inputs["Height"])
+        n.link(bump.outputs["Normal"], skin.inputs["Normal"])
         skin.inputs["Specular IOR Level"].default_value = 0.10
 
     def add(self, name, vertices, faces, material, smooth=True, sharp=None):
@@ -298,6 +278,42 @@ class Scene:
         alpha = rgba[:, :, 3:]
         out = rgba[:, :, :3] * alpha + self.background * (1 - alpha)
         return (out * 255 + 0.5).clip(0, 255).astype(np.uint8)
+
+
+class Nodes:
+    """Shorthand for building a material out of nodes."""
+
+    def __init__(self, nodes, links):
+        self.nodes, self.link = nodes, links.new
+
+    def new(self, kind):
+        return self.nodes.new(f"ShaderNode{kind}")
+
+    def attribute(self, name, as_="Fac"):
+        node = self.new("Attribute")
+        node.attribute_name = name
+        return node.outputs[as_]
+
+    def math(self, kind, a, b=0.0):
+        node = self.new("Math")
+        node.operation = kind
+        for socket, value in zip(node.inputs, (a, b)):
+            if isinstance(value, (int, float)):
+                socket.default_value = value
+            else:
+                self.link(value, socket)
+        return node.outputs[0]
+
+    def step(self, value, low, high):
+        node = self.new("MapRange")
+        node.interpolation_type = "SMOOTHSTEP"
+        self.link(value, node.inputs["Value"])
+        node.inputs["From Min"].default_value, node.inputs["From Max"].default_value = low, high
+        return node.outputs["Result"]
+
+    def line(self, value, at, half):
+        """1 on a line, fading out to both sides."""
+        return self.math("SUBTRACT", 1.0, self.step(self.math("ABSOLUTE", self.math("SUBTRACT", value, at)), 0.0, half))
 
 
 def picture(name, values):
