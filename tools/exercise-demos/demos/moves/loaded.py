@@ -96,6 +96,7 @@ class HackSquat(UnderPads):
         for m, s in ((1, "left"), (-1, "right")):
             x = m * .27
             fixed += [strut(f"rail {s}", a + X * x, b + X * x, .022), strut(f"rail post {s}", b + X * x, [x, b[1] + .05, .03], .022),
+                      strut(f"rail post {s} low", a + X * x, [x, a[1], .03], .022),
                       block(f"floor rail {s}", [x - .028, -.34, 0], [x + .028, b[1] + .12, .045], "frame"),
                       strut(f"platform post {s}", at + r @ np.array([x, -.17, -.030]), [x, (at + r @ np.array([0, -.17, 0]))[1], .03], .020),
                       strut(f"platform post {s} back", at + r @ np.array([x, .085, -.030]), [x, (at + r @ np.array([0, .085, 0]))[1], .03], .020)]

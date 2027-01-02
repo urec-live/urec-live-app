@@ -8,6 +8,6 @@
   "grip": {"type": "neutral", "deep": 0.018, "stack": 0.5},
   "stance": {"width": 0.5, "ahead": 0.44, "toesOut": 15},
   "blades": {"up": [4, 28], "forward": -2},
-  "arms": {"high": {"upper": [0.15, -0.05, 1], "fore": [-0.06, 0, 1], "roll": -10}, "low": {"upper": [0.85, -0.42, -0.3], "fore": [0, 0, 1], "roll": -25}},
-  "range": {"elbow": [92, 122], "behind": [-16, -4], "flare": [60, 85]}
+  "arms": {"high": {"upper": [0.15, -0.05, 1], "fore": [-0.06, 0, 1], "roll": -10}, "low": {"upper": [0.74, -0.36, -0.57], "fore": [0, 0, 1], "roll": -25}},
+  "range": {"elbow": [112, 134], "behind": [-16, -4], "flare": [42, 64]}
 }

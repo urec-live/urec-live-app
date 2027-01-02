@@ -54,7 +54,8 @@ class Demo:
         self.rig = rig
         self.movement = MOVEMENTS[self.spec["movement"]](rig, self.spec)
         # a definition may put a number where the catalog's tempo only has words
-        self.schedule = schedule({**self.exercise["tempo"], **self.spec.get("tempo", {})}, self.spec["start"], count)
+        self.tempo = {**self.exercise["tempo"], **self.spec.get("tempo", {})}
+        self.schedule = schedule(self.tempo, self.spec["start"], count)
         self.frames = [self.movement.frame(k) for k in positions(count)]
         self.skins = [rig.skin(f.solved) for f in self.frames]
         self.views = fit(self.spec["camera"], self.everything())
@@ -146,11 +147,12 @@ def main():
         for v in views:
             files.append((v, output.keep(a.out / folder, f"{v.name}.webp", output.loop(pictures[v.name], demo.schedule)),
                           output.keep(a.out / folder, f"{v.name}-poster.webp", output.poster(pictures[v.name][0]))))
-        tempo = demo.exercise["tempo"]
+        tempo, ours = demo.tempo, demo.spec.get("tempo", {})
         phases = ("eccentric", "concentric") if demo.spec["start"] == "eccentric" else ("concentric", "eccentric")
         lines = [f"Tempo from the catalog: {tempo['startingPosition']} s start, {tempo[phases[0]]} s {phases[0]}, "
                  f"{tempo['bottom']} s at the end, {tempo[phases[1]]} s {phases[1]} back. {len(demo.frames)} poses, "
-                 f"{sum(ms for _, ms in demo.schedule) / 1000:g} s per loop."]
+                 f"{sum(ms for _, ms in demo.schedule) / 1000:g} s per loop."
+                 + "".join(f" The {tempo[k]} s {'at the end' if k == 'bottom' else k} are ours: the catalog has words there." for k in ours)]
         if demo.primary() and not a.plain:
             named = [catalog()["muscleDefinitions"][m] for m in demo.primary()]
             lines.append("Coloured: " + "; ".join(f"{m['muscle']} ({', '.join(m['regionsOrHeads'])})" if m["regionsOrHeads"] else m["muscle"] for m in named) + ".")

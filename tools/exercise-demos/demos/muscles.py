@@ -50,23 +50,23 @@ OUTLINES = {
                  (-7.4, 140.2), (-9, 141.1), (-12, 142.6), (-18, 143)),
     },
     "ad": {
-        "front": ((13, 149.2), (14.5, 150.2), (16.4, 151.5), (20.5, 149.6), (22.6, 146.5), (23.6, 143.5), (24, 140.5), (24.2, 137.5),
-                  (24.2, 134.6), (23.7, 132.5), (22.7, 133.2), (21.9, 134.7), (20.6, 136.1), (19.4, 136.8), (18.1, 137.5), (17.6, 138.9),
+        "front": ((13, 149.2), (13.8, 150.2), (14.6, 151.5), (17.6, 149.6), (20.9, 146.5), (22.1, 143.5), (22.6, 140.5), (22.8, 137.5),
+                  (23.3, 134.6), (23.7, 132.5), (22.7, 133.2), (21.9, 134.7), (20.6, 136.1), (19.4, 136.8), (18.1, 137.5), (17.6, 138.9),
                   (17.1, 141.3), (16.1, 143.8), (14.6, 146.2), (13.1, 148.1)),
-        "side": ((.8, 151.6), (0, 148.5), (-.4, 145), (-.2, 141), (.3, 137.5), (.8, 134), (-.1, 135.6), (-1.2, 137.4), (-2.6, 139),
-                 (-4.4, 140.2), (-6.4, 141), (-6.8, 143), (-6.4, 145.4), (-4.6, 147.8), (-2.8, 149.8), (-.6, 151.4)),
+        "side": ((-.6, 151.6), (-1.9, 148.5), (-2.6, 145), (-2.2, 141), (-1.1, 137.5), (.4, 134), (-.4, 135.6), (-1.6, 137.4), (-2.8, 139),
+                 (-4.4, 140.2), (-6.4, 141), (-6.8, 143), (-6.4, 145.4), (-4.6, 147.8), (-2.8, 149.8), (-1.4, 151.2)),
     },
     "md": {
-        "front": ((16.4, 151.5), (20.5, 149.6), (22.6, 146.5), (23.6, 143.5), (24, 140.5), (24.2, 137.5), (24.2, 134.6), (23.7, 132.5),
+        "front": ((14.6, 151.5), (17.6, 149.6), (20.9, 146.5), (22.1, 143.5), (22.6, 140.5), (22.8, 137.5), (23.3, 134.6), (23.7, 132.5),
                   (24.4, 133.6), (25.2, 135.6), (32, 138), (32, 152)),
-        "side": ((.8, 151.6), (0, 148.5), (-.4, 145), (-.2, 141), (.3, 137.5), (.8, 134), (1.5, 133.9), (2.2, 134.2), (3.8, 137.6), (5.4, 142.4),
-                 (6.6, 147), (7.7, 151.2), (4.6, 152.4)),
-        "back": ((18.6, 151), (21, 148), (22.8, 144.6), (23.8, 141), (24.3, 138), (24.6, 136.3), (32, 136), (32, 152)),
+        "side": ((-.6, 151.6), (-1.9, 148.5), (-2.6, 145), (-2.2, 141), (-1.1, 137.5), (.4, 134), (1.5, 133.9), (2.2, 134.2), (4.4, 137.6), (6.4, 142.4),
+                 (7.6, 147), (8.5, 151.2), (4.6, 152.4)),
+        "back": ((17.6, 151), (20.1, 148), (22.1, 144.6), (23.3, 141), (24.1, 138), (24.6, 136.3), (32, 136), (32, 152)),
     },
     "pd": {
-        "back": ((12.2, 148.7), (14.6, 149.4), (18.6, 151), (21, 148), (22.8, 144.6), (23.8, 141), (24.3, 138), (24.6, 136.3), (23.2, 137.5),
+        "back": ((12.2, 148.7), (14.6, 149.4), (17.6, 151), (20.1, 148), (22.1, 144.6), (23.3, 141), (24.1, 138), (24.6, 136.3), (23.2, 137.5),
                  (21, 138.3), (19.2, 138.6), (18.2, 139.8), (17.5, 141.2), (16.3, 142.9), (14.9, 144.7), (13.4, 146.7)),
-        "side": ((7.7, 151.2), (6.6, 147), (5.4, 142.4), (3.8, 137.6), (2.2, 134.2), (3.2, 135), (4.7, 137.1), (6.4, 138.7), (8.1, 139.6),
+        "side": ((8.5, 151.2), (7.6, 147), (6.4, 142.4), (4.4, 137.6), (2.2, 134.2), (3.2, 135), (4.7, 137.1), (6.4, 138.7), (8.1, 139.6),
                  (9.2, 140.2), (10.3, 142.5), (11.1, 145.2), (11.7, 148), (9.9, 150)),
     },
     "tri": {
@@ -163,20 +163,26 @@ def inside(points, outline):
     return np.where((up & (points[:, None, 0] < cross)).sum(1) % 2, far, -far)
 
 
+def standing(rig):
+    """Where each vertex is as the figure stands in the design's pictures: centimetres to its left, back and up."""
+    maps = np.load(RELIEF)
+    per_m, (tall, wide) = float(maps["per_m"]), maps["front"].shape
+    places = rig.data["places"].astype(float)
+    return np.stack([-100 * np.sign(rig.rest[:, 0]) * (places[:, 0] - .5) * wide / per_m, 100 * (places[:, 2] - .5) * wide / per_m,
+                     100 * (places[:, 1] * tall - 8) / per_m], 1)
+
+
 def tint(rig, muscles, side=None, edge=0.03, rounds=6):
     """How far inside these muscles each vertex lies, in metres (negative outside), for the material to colour. With
     `side` L or R, only on that side of the body."""
     missing = [m for m in muscles if m not in OUTLINES]
     if missing:
         raise ValueError(f"no outline drawn yet for: {', '.join(missing)}")
-    maps = np.load(RELIEF)
-    per_m, (tall, wide) = float(maps["per_m"]), maps["front"].shape
-    places = rig.data["places"].astype(float)
-    up = 100 * (places[:, 1] * tall - 8) / per_m
-    at = {view: np.stack([100 * sign * (places[:, k] - .5) * wide / per_m, up], 1) for view, k, sign in (("front", 0, -1), ("back", 0, -1), ("side", 2, 1))}
-    half = np.sign(rig.rest[:, 0])
+    where, half = standing(rig), np.sign(rig.rest[:, 0])
+    up, beside = where[:, 2], np.stack([half * where[:, 0], where[:, 2]], 1)
+    at = {"front": beside, "back": beside, "side": where[:, 1:]}
     # which way the skin faces, as the figure stands in the pictures and without its folds: the one under the chest faces back
-    n = normals(rig.smoothed(np.stack([half * at["front"][:, 0], at["side"][:, 0], up], 1), 40), rig.quads, rig.tris)
+    n = normals(rig.smoothed(where, 40), rig.quads, rig.tris)
     facing = {"front": -n[:, 1], "back": n[:, 1], "side": n[:, 0] * half}
     weight = {view: np.clip(f, 0, 1) ** 2 + 1e-3 for view, f in facing.items()}
     limbs, trunk = (rig.weights[:, [i for i, b in enumerate(rig.names) if b.startswith(bones)]].sum(1) for bones in

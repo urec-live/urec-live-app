@@ -293,6 +293,7 @@ class LegPress(OnMachine):
         a, b = near + down * (low + .05) + self.up * -.10, far + down * (low + .05) + self.up * .42
         for m, s in ((1, "left"), (-1, "right")):
             rails += [strut(f"rail {s}", a + X * m * .27, b + X * m * .27, .024), strut(f"rail post {s}", b + X * m * .27 - self.up * .04, [m * .27, b[1] + .02, .03], .024),
+                      strut(f"rail post {s} low", a + X * m * .27 + self.up * .03, [m * .27, a[1], .03], .022),
                       block(f"rail base {s}", [m * .27 - .03, b[1] - .06, 0], [m * .27 + .03, .30, .045], "frame")]
         rails += [strut("rail foot", [-.30, b[1] + .0, .03], [.30, b[1], .03], .026), strut("rail head", b - X * .27 - self.up * .04, b + X * .27 - self.up * .04, .022),
                   strut("rail start", a - X * .27 + self.up * .03, a + X * .27 + self.up * .03, .022)]

@@ -21,11 +21,13 @@ def chair(back, tilt=0.0, height=0.46, hinge=0.10, front=0.40, width=0.40, lengt
     up, down = turn(X, back), turn(X, -tilt)
     behind = at + up @ np.array([0, length * .55, -deep - .02])
     y0, y1 = base or (hinge - front * .8, behind[1] + .12)
+    lean = np.radians(tilt)
+    under = height + .17 * np.tan(lean) - (deep + .03) / np.cos(lean)      # where the post meets the rail under the seat
     return [moved(block("seat pad", [-w, -front, -deep], [w, -.012, 0], "pad", .022, 5, soft=.030), down, at),
             moved(block("back pad", [-b, .012, -deep], [b, length, 0], "pad", .022, 5, soft=.030), up, at),
             moved(block("back rail", [-.030, .06, -deep - .045], [.030, length - .10, -deep - .002], "frame"), up, at),
             moved(block("seat rail", [-.030, -front + .06, -deep - .045], [.030, -.02, -deep - .002], "frame"), down, at),
-            block("seat post", [-.034, hinge - .17, .03], [.034, hinge - .10, height - deep - .03], "frame"),
+            block("seat post", [-.034, hinge - .17, .03], [.034, hinge - .10, under], "frame"),
             strut("back post", [0, behind[1] + .06, .04], behind, .024),
             block("base rail", [-.034, y0, 0], [.034, y1, .05], "frame"),
             block("base front", [-.22, y0 - .035, 0], [.22, y0 + .035, .045], "frame")]
