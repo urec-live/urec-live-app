@@ -111,7 +111,7 @@ are coloured on the cloth as well.
 
 The cloth isn't simulated. In each pose it's laid over the skin anew: pulled smooth, kept outside the skin, and
 pressed in by equipment and arms. So it doesn't swing or wrinkle. After a change, run `python figure.py` and look at the
-squat and the arms overhead, then run the tests: they look for skin coming through in every exercise.
+squat and the arms overhead, then run the tests: they look for skin coming through and ragged edges in every exercise.
 
 ## Licences
 

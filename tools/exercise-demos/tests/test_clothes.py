@@ -41,21 +41,30 @@ def test_no_skin_shows_between_the_top_and_the_shorts(rig, clothes):
     assert np.maximum(clothes.top.edge, clothes.shorts.edge)[middle].min() > 0
 
 
-def sticking_out(points, facing, cloth, garment):
-    """How far points are outside a garment, in metres, measured from the nearest part of it that is seen and faces the
-    same way. The other leg of the shorts doesn't count."""
-    a, b, c, d = cloth[garment.faces[(garment.edge[garment.at][garment.faces] > .001).all(1)]].transpose(1, 0, 2)
+def sticking_out(points, facing, home, cloth, garment):
+    """How far points are outside a garment, in metres, measured from the nearest part of it that is seen, faces the
+    same way and is in the same place on the standing figure. So the other leg of the shorts doesn't count, and neither
+    does a thigh that lies against the belly."""
+    faces = garment.faces[(garment.edge[garment.at][garment.faces] > .001).all(1)]
+    a, b, c, d = cloth[faces].transpose(1, 0, 2)
     middle, out = (a + b + c + d) / 4, np.cross(c - a, d - b)
     out /= np.linalg.norm(out, axis=1)[:, None]
     near = cKDTree(middle).query(points, 40)[1]
-    along = np.einsum("ijk,ik->ij", out[near], facing) > .3
-    nearest = near[np.arange(len(near)), along.argmax(1)]
-    return np.where(along.any(1), np.einsum("ij,ij->i", points - middle[nearest], out[nearest]), 0)
+    there = np.linalg.norm(garment.home[faces].mean(1)[near] - home[:, None], axis=2) < .04
+    there &= np.einsum("ijk,ik->ij", out[near], facing) > .3
+    nearest = near[np.arange(len(near)), there.argmax(1)]
+    return np.where(there.any(1), np.einsum("ij,ij->i", points - middle[nearest], out[nearest]), 0)
 
 
-def test_nothing_shows_through_the_clothes(rig, clothes, demo):
-    """Neither the skin nor the shorts under the top, at the start, halfway and at the end of every exercise. Inside a
-    pad it doesn't matter."""
+def uneven(cloth, garment):
+    """How far the points along a garment's edges are from the middle of the points around them, in metres."""
+    edge = garment.edge[garment.at]
+    return np.linalg.norm(cloth - garment._around @ cloth, axis=1)[(edge > 0) & (edge < .03)]
+
+
+def test_the_clothes_sit_well(rig, clothes, demo):
+    """In every exercise: nothing shows through them, neither the skin nor the shorts under the top (inside a pad it
+    doesn't matter), and their edges aren't ragged, not even where the hips fold."""
     top, shorts, drawn = clothes.top, clothes.shorts, clothes.drawn
     under_shorts = drawn[(shorts.edge[drawn] > .004) & (top.edge[drawn] < .002)]
     waist = np.unique(shorts.faces)
@@ -63,10 +72,11 @@ def test_nothing_shows_through_the_clothes(rig, clothes, demo):
     for skin, frame in list(zip(demo.skins, demo.frames))[::3]:
         worn, out = clothes.lay(skin, demo.movement.gear, frame.gear), rig.normals(skin)
         pressed = clothes._pressed(skin, out, demo.movement.gear, frame.gear)
+        assert max(uneven(worn[garment.name], garment).max() for garment in clothes.sheets) < .0035
         for points, of, garment in ((skin, under_shorts, shorts), (skin, drawn[top.edge[drawn] > .004], top), (worn["shorts"], waist, top)):
-            points, facing = points[of], out[of if points is skin else shorts.at[of]]
+            points, at = points[of], of if points is skin else shorts.at[of]
             seen = pressed(points) <= 0
-            assert sticking_out(points[seen], facing[seen], worn[garment.name], garment).max() < .001
+            assert sticking_out(points[seen], out[at[seen]], clothes.home[at[seen]], worn[garment.name], garment).max() < .001
 
 
 def test_a_bar_on_the_back_presses_the_top_in(clothes, squat):

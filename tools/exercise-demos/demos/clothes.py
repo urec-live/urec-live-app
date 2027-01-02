@@ -33,15 +33,14 @@ THIN = 0.0015                      # metres: what's left between the skin and so
 
 class Sheet:
     """One garment. `upper` and `lower` say how far inside its upper and lower edges each point lies, in metres
-    (negative outside), `off` how far from the skin it stays and `pull` how smooth it's pulled. One can look up a
-    wide opening, `up` metres."""
+    (negative outside), `covered` how far under all the clothes, `off` how far from the skin the garment stays and
+    `pull` how smooth it's pulled."""
 
-    def __init__(self, rig, name, upper, lower, off, pull, arms, up=0.0):
+    def __init__(self, rig, name, upper, lower, covered, off, pull, arms):
         self.rig, self.name, self.upper, self.lower = rig, name, upper, lower
-        self.covers = np.minimum(upper, lower - up)
         self.edge = edge = np.minimum(upper, lower)
         self.at = at = np.where((edge > -SPARE) & (arms < .5))[0]
-        self.off, self.deep = off[at], ease(self.covers[at], HIDDEN + .005, HIDDEN + .03)[:, None]
+        self.off, self.deep = off[at], ease(covered[at], HIDDEN + .005, HIDDEN + .03)[:, None]
         own = np.full(len(edge), -1)
         own[at] = np.arange(len(at))
         seen = own[rig.quads[(edge[rig.quads] > -.012).any(1)]]
@@ -56,15 +55,15 @@ class Sheet:
     def lay(self, skin, even, press, clear, under=None, rounds=24):
         """Where the cloth is over a skin in any pose. `even` is the skin without its fine relief. `press` tells how
         deep points are inside something that presses on the cloth, `clear` how far outside what can be seen under it.
-        `under` is how far off the skin (x, y, z) what it lies over is."""
+        `under` is where what it lies over is, nan where there's nothing."""
         broad = skin.copy()
         broad[self.at] = self._pull(skin[self.at])
         n, off = self.rig.normals(broad)[self.at], self.off           # the way out: across a crease, not into it
-        if under is not None:
-            off = np.maximum(off, np.einsum("ij,ij->i", under[self.at], n) + .004)
         body = skin[self.at]
-        # the skin under the middle of the cloth isn't drawn, so there it may follow the body without its relief
-        least = body + self.deep * (even[self.at] - body) + n * off[:, None]
+        ground = body + self.deep * (even[self.at] - body)            # where the skin isn't drawn, without its fine relief
+        if under is not None:
+            off = np.fmax(off, np.einsum("ij,ij->i", under[self.at] - ground, n) + .006)
+        least = ground + n * off[:, None]
         aim = least.copy()
         for _ in range(rounds):                                       # pulled smooth, and out again where that went inside
             cloth = self._pull(aim)
@@ -76,10 +75,10 @@ class Sheet:
         rest = body + along - self._pull(along)                       # pulling also draws the whole sheet together: undone
         for _ in range(3):
             far -= np.minimum(self._spread(press(rest + far[:, None] * n), 8), (far - THIN).clip(0))
-        close = np.where((self.covers[self.at] < HIDDEN + .01) & (self.edge[self.at] > -.003))[0]
+        k = np.where(self.over & (self.edge[self.at] > -.003))[0]
         for _ in range(2):
             push = np.zeros(len(far))
-            push[close] = (THIN - clear(rest[close] + far[close, None] * n[close], n[close])).clip(0, .01)
+            push[k] = (THIN - clear(rest[k] + far[k, None] * n[k], n[k], self.home[k])).clip(0, .01)
             far += self._spread(push, 16)
         return rest + far[:, None] * n
 
@@ -90,16 +89,17 @@ class Sheet:
         return push
 
 
-def outside(surface, out, near=.03):
-    """Tells how far points are outside a surface, given the way out at each of its points. With `facing`, the points'
-    own way out, a surface that faces another way doesn't count: a thigh folded against the belly isn't under the top."""
+def outside(surface, out, home=None, near=.03):
+    """Tells how far points are outside a surface, given the way out at each of its points. `home` is where the surface
+    is on the standing figure, for points that are clothes: with their own way out and home, only what belongs under
+    them counts. That's neither the other leg nor a thigh folded against the belly."""
     tree = cKDTree(surface)
 
-    def measure(points, facing=None):
+    def measure(points, facing=None, theirs=None):
         d, j = tree.query(points, distance_upper_bound=near)
         on = np.isfinite(d)
         if facing is not None:
-            on[on] = np.einsum("ij,ij->i", out[j[on]], facing[on]) > .3
+            on[on] = (np.einsum("ij,ij->i", out[j[on]], facing[on]) > .3) & (np.linalg.norm(home[j[on]] - theirs[on], axis=1) < .04)
         far = np.full(len(points), near)
         far[on] = np.einsum("ij,ij->i", points[on] - surface[j[on]], out[j[on]])
         return far
@@ -108,7 +108,7 @@ def outside(surface, out, near=.03):
 
 class Clothes:
     def __init__(self, rig):
-        self.rig = rig
+        self.rig, self.home = rig, standing(rig) / 100
         x, y, z = standing(rig).T
         at, back = np.stack([np.abs(x), z], 1), ease(y, -3, 6)
         self.arms, pressing = (rig.weights[:, [i for i, b in enumerate(rig.names) if b.startswith(bones)]].sum(1) for bones in (ARMS, PRESSING))
@@ -122,35 +122,39 @@ class Clothes:
             return np.where(self.arms > .5, -.08, field)
         neck = edge((1 - back) * inside(at, TOP_FRONT) + back * inside(at, TOP_BACK))
         hem, waist, leg = edge(z - 100.5 + 1.5 * back), edge(104.8 + 2 * back - z), edge(z - 70)
-        self.top = Sheet(rig, "top", neck, hem, .003 + .002 * ease(125 - z, 0, 15), SNUG + (PULL - SNUG) * ease(neck, .01, .07), self.arms)
-        self.shorts = Sheet(rig, "shorts", waist, leg, .004 + .006 * ease(96 - z, 0, 20), np.full(len(z), PULL), self.arms, up=.07)
+        # one can look up the legs of the shorts, but not into their waist, which is under the top
+        covered = np.maximum(np.minimum(neck, hem), np.minimum(waist + .07, leg - .07))
+        self.top = Sheet(rig, "top", neck, hem, covered, .003 + .002 * ease(125 - z, 0, 15), SNUG + (PULL - SNUG) * ease(neck, .01, .07), self.arms)
+        self.shorts = Sheet(rig, "shorts", waist, leg, covered, .004 + .006 * ease(96 - z, 0, 20), np.full(len(z), PULL), self.arms)
         self.sheets = self.shorts, self.top                           # the top hangs over the shorts
         under = (self.top.edge[self.shorts.at][self.shorts.faces] > HIDDEN).all(1)
         self.shorts.faces = self.shorts.faces[~under]
-        covered = np.maximum(self.top.covers, self.shorts.covers)
         self.bare = ~(covered[rig.quads] > HIDDEN).all(1)             # the skin's faces that can be seen
         self.drawn = np.unique(rig.quads[self.bare])
+        beneath = self.drawn, np.r_[self.drawn, self.shorts.at[np.unique(self.shorts.faces)]]
+        for sheet, seen in zip(self.sheets, beneath):                 # which of its points have something drawn under them
+            sheet.home, sheet.over = self.home[sheet.at], np.isin(sheet.at, seen)
 
     def lay(self, skin, pieces=(), places=None):
         """The garments over a skin in any pose, as {name: points}. `pieces` of equipment stand at `places`."""
         even = self.rig.smoothed(skin, 60)
         out = self.rig.normals(skin)
         press = self._pressed(skin, out, pieces, places or {})
-        bare = outside(skin[self.drawn], out[self.drawn])
+        bare = outside(skin[self.drawn], out[self.drawn], self.home[self.drawn])
         shorts = self.shorts.lay(skin, even, press, bare)
         # the top over them
         on, over = self.shorts.edge[self.shorts.at] > -.006, skin.copy()
         over[self.shorts.at] = shorts
         seen = self.shorts.at[np.unique(self.shorts.faces)]
-        worn = outside(over[seen], self.rig.normals(over)[seen])
-        under = np.zeros_like(skin)
-        under[self.shorts.at[on]] = (shorts - skin[self.shorts.at])[on]
+        worn = outside(over[seen], self.rig.normals(over)[seen], self.home[seen])
+        under = np.full_like(skin, np.nan)
+        under[self.shorts.at[on]] = shorts[on]
         return {"shorts": shorts, "top": self.top.lay(skin, even, press, lambda *p: np.minimum(bare(*p), worn(*p)), under)}
 
     def _pressed(self, skin, out, pieces, places):
         """How deep points are inside the equipment or an arm. It's told a little deeper for equipment: cloth right at
         its surface would flicker through it."""
-        arm, solid = outside(skin[self.pressing], out[self.pressing], .025), []
+        arm, solid = outside(skin[self.pressing], out[self.pressing], near=.025), []
         for p in pieces:
             r, t = places.get(p.name, (np.eye(3), np.zeros(3)))
             v = p.vertices @ np.asarray(r).T + t
